@@ -4,6 +4,13 @@ SERVER_URL = 'http://overvodka.com/api/'
 -- Ключ кастомки
 SERVER_KEY = GetDedicatedServerKeyV3('overvodka')
 
+if IsInToolsMode() then
+    local overvodka_key = LoadKeyValues("scripts/overvodka_key.txt")
+    if overvodka_key then
+        SERVER_KEY = overvodka_key["CustomDedicatedKey"]
+    end
+end
+
 -- Сколько милисекунд ждать ответ от сервера за каждую попытку соединения
 SERVER_ONE_TRY_WAIT_TIME = 10000
 

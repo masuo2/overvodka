@@ -29,7 +29,7 @@ function Server:Init()
 end
 
 function Server:OnGameEnded(Teams, VictoryTeam)
-  if IsInToolsMode() or GameRules:IsCheatMode() then
+  if GameRules:IsCheatMode() then
     OvervodkaGameMode:FinalizeGameEnd(VictoryTeam)
     return
   end
@@ -603,7 +603,7 @@ function Server:RecordChatWheelChanges(PlayerID, LineID, ItemID)
 end
 
 function Server:SendRequest(url, data, callback, debugEnabled, attempt)
-    if IsInToolsMode() or GameRules:IsCheatMode() then return end
+    if GameRules:IsCheatMode() and not IsInToolsMode() then return end
 
     local current_attempt = attempt and attempt or 1
 

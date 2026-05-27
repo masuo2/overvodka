@@ -212,6 +212,7 @@ function modifier_sans_e:OnCreated( params )
 				"modifier_generic_stunned_lua",
 				{ duration = self.duration }
 			)
+			self:CreateErrorSansNets()
 		end
 		self.frametime = FrameTime()
 		self:StartIntervalThink(FrameTime())
@@ -219,6 +220,34 @@ function modifier_sans_e:OnCreated( params )
 		Timers:CreateTimer(FrameTime(), function()
 			self.duration = self:GetRemainingTime()
 		end)
+	end
+end
+
+function modifier_sans_e:CreateErrorSansNets()
+	local caster = self:GetCaster()
+	local parent = self:GetParent()
+	if not caster:HasModifier("modifier_overvodka_store_skin_15") then return end
+
+	local caster_attachments = {
+		"attach_attack1",
+		"attach_attack2",
+		"attack_finger1",
+		"attack_finger2",
+		"attach_finger3",
+		"attach_finger4",
+	}
+
+	for i = #caster_attachments, 2, -1 do
+		local j = RandomInt(1, i)
+		caster_attachments[i], caster_attachments[j] = caster_attachments[j], caster_attachments[i]
+	end
+
+	for i = 1, math.min(5, #caster_attachments) do
+		local attach_name = caster_attachments[i]
+		local particle = ParticleManager:CreateParticle("particles/error_sans/error_sans_nets.vpcf", PATTACH_CUSTOMORIGIN, caster)
+		ParticleManager:SetParticleControlEnt(particle, 0, caster, PATTACH_POINT_FOLLOW, attach_name, caster:GetAbsOrigin(), true)
+		ParticleManager:SetParticleControlEnt(particle, 1, parent, PATTACH_POINT_FOLLOW, "attach_hitloc", parent:GetAbsOrigin() + Vector(0, 0, RandomInt(-50, 150)), true)
+		self:AddParticle(particle, false, false, -1, false, false)
 	end
 end
 
@@ -473,11 +502,7 @@ function modifier_sans_pathing:IsPurgeException() return false end
 
 function modifier_sans_pathing:CheckState()
 	return {
-		[MODIFIER_STATE_ALLOW_PATHING_THROUGH_TREES] = true,
-		[MODIFIER_STATE_ALLOW_PATHING_THROUGH_CLIFFS] = true,
-		[MODIFIER_STATE_ALLOW_PATHING_THROUGH_FISSURE] = true,
-		[MODIFIER_STATE_ALLOW_PATHING_THROUGH_OBSTRUCTIONS] = true,
-		[MODIFIER_STATE_ALLOW_PATHING_THROUGH_BASE_BLOCKER] = true,
+		[MODIFIER_STATE_FLYING_FOR_PATHING_PURPOSES_ONLY] = true,
 	}
 end
 

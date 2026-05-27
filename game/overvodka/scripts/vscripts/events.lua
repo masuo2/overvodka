@@ -840,7 +840,7 @@ function OvervodkaGameMode:GiveZhenyaPresentReward(hero)
     local playerID = hero:GetPlayerID()
     if playerID == nil or playerID == -1 then return end
     local roll = RandomInt(1, 100)
-	if IsInToolsMode() or GameRules:IsCheatMode() then roll = 1 end
+	if GameRules:IsCheatMode() then roll = 1 end
     if roll <= 66 then
         self:GiveZhenyaGold(hero, 500)
     elseif roll <= 88 then

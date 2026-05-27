@@ -148,16 +148,22 @@ function modifier_item_nikes_active:OnCreated()
     self.ability = self:GetAbility()
     if not self.ability or self.ability:IsNull() then return end
     self.phase_movement_speed = self.ability:GetSpecialValueFor("phase_movement_speed")
+    self.slow_resist = self.ability:GetSpecialValueFor("slow_resist")
 end
 
 function modifier_item_nikes_active:DeclareFunctions()
     return {
         MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE,
+        MODIFIER_PROPERTY_SLOW_RESISTANCE_STACKING,
     }
 end
 
 function modifier_item_nikes_active:GetModifierMoveSpeedBonus_Percentage()
     return self.phase_movement_speed or 0
+end
+
+function modifier_item_nikes_active:GetModifierSlowResistance_Stacking()
+    return self.slow_resist or 0
 end
 
 function modifier_item_nikes_active:CheckState()

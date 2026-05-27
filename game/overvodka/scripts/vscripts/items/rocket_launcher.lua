@@ -7,6 +7,11 @@ function item_rocket_launcher:OnVectorCastStart(vStartLocation, vDirection)
 
     local caster = self:GetCaster()
     local point = vStartLocation
+    if not vDirection or vDirection:Length2D() < 0.01 then
+        vDirection = caster:GetForwardVector()
+    else
+        vDirection = vDirection:Normalized()
+    end
     if (point - caster:GetAbsOrigin()):Length2D() < 1 then
         local forward = caster:GetForwardVector()
         point = point + forward * 100
@@ -22,8 +27,12 @@ function item_rocket_launcher:OnVectorCastStart(vStartLocation, vDirection)
     spawnPos.z = GetGroundHeight(spawnPos, caster)
     local bombardiro = CreateUnitByName("npc_bombardiro", spawnPos, true, caster, caster, caster:GetTeamNumber())
     if not bombardiro then return end
+    FindClearSpaceForUnit(bombardiro, spawnPos, false)
+    bombardiro.bombardiro_disable_default_fly = true
+    bombardiro:SetForwardVector(vDirection)
     local fly_ability = bombardiro:FindAbilityByName("bombardiro_fly")
     if fly_ability then fly_ability:SetLevel(0) end
+    bombardiro:RemoveModifierByName("modifier_bombardiro_fly")
     local bombs_ability = bombardiro:FindAbilityByName("bombardiro_bombs")
     if bombs_ability then bombs_ability:SetLevel(1) end
 
@@ -42,6 +51,9 @@ function modifier_bombardiro_fly_rocket_launcher:IsHidden()      return true end
 function modifier_bombardiro_fly_rocket_launcher:IsPurgable()    return false end
 function modifier_bombardiro_fly_rocket_launcher:RemoveOnDeath() return false end
 
+local BOMBARDIRO_BOMB_DELAY = 2.0
+local BOMBARDIRO_CLEANUP_BUFFER = 0.3
+
 function modifier_bombardiro_fly_rocket_launcher:OnCreated(kv)
     if not IsServer() then return end
     Timers:CreateTimer(1.0, function()
@@ -59,12 +71,18 @@ function modifier_bombardiro_fly_rocket_launcher:OnCreated(kv)
     local dir_x = kv.dir_x or 0
     local dir_y = kv.dir_y or 0
     self.direction = Vector(dir_x, dir_y, 0):Normalized()
+    if self.direction:Length2D() < 0.01 then
+        self.direction = parent:GetForwardVector()
+    end
     local center = Vector(target_x, target_y, 0)
     center.z = GetGroundHeight(center, parent)
     self.center = center
     local endPoint = center + self.direction * self.fly_distance
     endPoint.z = GetGroundHeight(endPoint, parent)
     self.endPoint = endPoint
+    self.cleanup_started = false
+    self.last_bomb_time = nil
+    parent:SetForwardVector(self.direction)
     Timers:CreateTimer(0.03, function()
         if parent and not parent:IsNull() and parent:IsAlive() then
             ExecuteOrderFromTable({
@@ -91,12 +109,34 @@ function modifier_bombardiro_fly_rocket_launcher:OnCreated(kv)
     local speed = self:GetAbsoluteMoveSpeed(parent)
     local max_time = (self.fly_distance * 2) / speed + 2.0
     Timers:CreateTimer(max_time, function()
-        if parent and not parent:IsNull() and parent:IsAlive() then
-            parent:ForceKill(false)
-            UTIL_Remove(parent)
-        end
+        self:BeginCleanup()
     end)
     self:StartIntervalThink(0.05)
+end
+
+function modifier_bombardiro_fly_rocket_launcher:BeginCleanup()
+    if not IsServer() then return end
+    if self.cleanup_started then return end
+
+    self.cleanup_started = true
+
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+
+    local delay = BOMBARDIRO_CLEANUP_BUFFER
+    if self.last_bomb_time then
+        delay = math.max(delay, self.last_bomb_time + BOMBARDIRO_BOMB_DELAY + BOMBARDIRO_CLEANUP_BUFFER - GameRules:GetGameTime())
+    end
+
+    parent:AddNoDraw()
+    parent:Stop()
+    self:StartIntervalThink(-1)
+
+    Timers:CreateTimer(delay, function()
+        if parent and not parent:IsNull() then
+            parent:ForceKill(false)
+        end
+    end)
 end
 
 function modifier_bombardiro_fly_rocket_launcher:GetAbsoluteMoveSpeed(parent)
@@ -133,6 +173,9 @@ function modifier_bombardiro_fly_rocket_launcher:OnIntervalThink()
         self:Destroy()
         return
     end
+    if self.cleanup_started then
+        return
+    end
 
     local pos = parent:GetAbsOrigin()
     for _, team in ipairs(self.ALL_TEAMS) do
@@ -153,6 +196,7 @@ function modifier_bombardiro_fly_rocket_launcher:OnIntervalThink()
         if #enemies > 0 then
             for _, enemy in ipairs(enemies) do
                 if enemy and enemy:IsAlive() then
+                    self.last_bomb_time = GameRules:GetGameTime()
                     parent:CastAbilityOnPosition(enemy:GetAbsOrigin(), bombardiro_bombs, -1)
                 end
             end
@@ -160,17 +204,15 @@ function modifier_bombardiro_fly_rocket_launcher:OnIntervalThink()
     end
     local dist2 = (pos - self.endPoint):Length2D()
     if dist2 < 50 then
-        parent:ForceKill(false)
-        UTIL_Remove(parent)
-        self:Destroy()
+        self:BeginCleanup()
     end
 end
 
 function modifier_bombardiro_fly_rocket_launcher:OnDestroy()
     if not IsServer() then return end
+    if self.cleanup_started then return end
     local parent = self:GetParent()
     if parent and not parent:IsNull() then
         parent:ForceKill(false)
-        UTIL_Remove(parent)
     end
 end

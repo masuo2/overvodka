@@ -1,4 +1,4 @@
-<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc40:version{da0ab1f8-9722-4910-94b8-10b6a08c0934} -->
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc41:version{12fc9d44-453a-4ae4-b4d9-7e2ac0bbd4e0} -->
 {
 	rootNode = 
 	{
@@ -81,8 +81,8 @@
 								surface_property = ""
 								translation_only = false
 								group_id = 0
-								hitbox_mins = [ -37.90329, -35.389229, -20.891232 ]
-								hitbox_maxs = [ 37.895065, 24.663651, 32.583042 ]
+								hitbox_mins = [ -37.90329, -35.38923, -20.891232 ]
+								hitbox_maxs = [ 37.895065, 24.66365, 32.583042 ]
 							},
 							{
 								_class = "Hitbox"
@@ -91,7 +91,7 @@
 								surface_property = ""
 								translation_only = false
 								group_id = 0
-								hitbox_mins = [ -31.684031, -18.135204, -20.848299 ]
+								hitbox_mins = [ -31.68403, -18.135204, -20.848299 ]
 								hitbox_maxs = [ 32.667183, 36.848217, 29.044497 ]
 							},
 							{
@@ -101,8 +101,8 @@
 								surface_property = ""
 								translation_only = false
 								group_id = 0
-								hitbox_mins = [ -32.947685, -19.209644, -30.245319 ]
-								hitbox_maxs = [ 32.939461, 37.385952, 26.217159 ]
+								hitbox_mins = [ -32.947685, -19.209644, -30.24532 ]
+								hitbox_maxs = [ 32.93946, 37.385952, 26.21716 ]
 							},
 							{
 								_class = "Hitbox"
@@ -111,7 +111,7 @@
 								surface_property = ""
 								translation_only = false
 								group_id = 0
-								hitbox_mins = [ -41.254372, -18.421207, -31.356449 ]
+								hitbox_mins = [ -41.25437, -18.421207, -31.35645 ]
 								hitbox_maxs = [ 45.875435, 32.708214, 21.593472 ]
 							},
 							{
@@ -121,7 +121,7 @@
 								surface_property = ""
 								translation_only = false
 								group_id = 0
-								hitbox_mins = [ -19.335529, -4.332901, -21.18766 ]
+								hitbox_mins = [ -19.33553, -4.332901, -21.18766 ]
 								hitbox_maxs = [ 29.072704, 38.939056, 25.972477 ]
 							},
 							{
@@ -402,7 +402,7 @@
 								translation_only = false
 								group_id = 0
 								hitbox_mins = [ -27.816284, -18.175766, -31.530182 ]
-								hitbox_maxs = [ 26.468979, 44.589642, 22.173794 ]
+								hitbox_maxs = [ 26.468979, 44.58964, 22.173794 ]
 							},
 							{
 								_class = "Hitbox"
@@ -412,7 +412,7 @@
 								translation_only = false
 								group_id = 0
 								hitbox_mins = [ -22.332073, -13.894035, -22.911423 ]
-								hitbox_maxs = [ 34.362354, 53.450462, 29.443451 ]
+								hitbox_maxs = [ 34.362354, 53.450462, 29.44345 ]
 							},
 							{
 								_class = "Hitbox"
@@ -452,7 +452,7 @@
 								translation_only = false
 								group_id = 0
 								hitbox_mins = [ -11.740736, -11.049473, -12.418638 ]
-								hitbox_maxs = [ 11.751545, 35.956108, 18.797398 ]
+								hitbox_maxs = [ 11.751545, 35.95611, 18.797398 ]
 							},
 							{
 								_class = "Hitbox"
@@ -652,7 +652,7 @@
 						weight_list_name = ""
 						fade_in_time = 0.2
 						fade_out_time = 0.2
-						looping = true
+						looping = false
 						delta = false
 						worldSpace = false
 						hidden = false
@@ -834,7 +834,7 @@
 						is_default_idle_anim = false
 						activity_name = "ACT_DOTA_ATTACK"
 						activity_weight = 1
-						weight_list_name = ""
+						weight_list_name = "default"
 						fade_in_time = 0.2
 						fade_out_time = 0.2
 						looping = false

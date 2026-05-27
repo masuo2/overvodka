@@ -721,7 +721,7 @@ function Guides:SetCached(cache, key, data, ttl)
 end
 
 function Guides:SendRequest(endpoint, payload, callback)
-    if IsInToolsMode() or GameRules:IsCheatMode() then
+    if GameRules:IsCheatMode() and not IsInToolsMode() then
         if callback then
             callback(nil)
         end

@@ -311,6 +311,7 @@ function modifier_rostik_r_fire:IsStunDebuff() return false end
 function modifier_rostik_r_fire:IsPurgable() return false end
 
 function modifier_rostik_r_fire:OnCreated( kv )
+	self.slow = self:GetAbility():GetSpecialValueFor("fire_slow")
 	if not IsServer() then return end
 	local interval = kv.interval
 	local damage = kv.damage
@@ -321,6 +322,7 @@ function modifier_rostik_r_fire:OnCreated( kv )
 end
 
 function modifier_rostik_r_fire:OnRefresh( kv )
+	self.slow = self:GetAbility():GetSpecialValueFor("fire_slow")
 	if not IsServer() then return end
 	local damage = kv.damage
 	local damage_type = kv.damage_type
@@ -331,6 +333,16 @@ end
 
 function modifier_rostik_r_fire:OnIntervalThink()
 	ApplyDamage( self.damageTable )
+end
+
+function modifier_rostik_r_fire:DeclareFunctions()
+	return {
+		MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE,
+	}
+end
+
+function modifier_rostik_r_fire:GetModifierMoveSpeedBonus_Percentage()
+	return -(self.slow or 0)
 end
 
 function modifier_rostik_r_fire:GetEffectName()

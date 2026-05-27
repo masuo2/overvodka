@@ -1,4 +1,4 @@
-<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc40:version{da0ab1f8-9722-4910-94b8-10b6a08c0934} -->
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc41:version{12fc9d44-453a-4ae4-b4d9-7e2ac0bbd4e0} -->
 {
 	rootNode = 
 	{
@@ -63,6 +63,51 @@
 						weight = 1.0
 						ignore_rotation = false
 					},
+					{
+						_class = "Attachment"
+						name = "attach_attack2"
+						parent_bone = "CC_Base_L_Hand"
+						relative_origin = [ 0.0, 0.0, 0.0 ]
+						relative_angles = [ 0.0, 0.0, 0.0 ]
+						weight = 1.0
+						ignore_rotation = false
+					},
+					{
+						_class = "Attachment"
+						name = "attach_finger1"
+						parent_bone = "CC_Base_R_Hand"
+						relative_origin = [ -6.3871994, 10.586163, 11.36068 ]
+						relative_angles = [ 0.0, 0.0, 0.0 ]
+						weight = 1.0
+						ignore_rotation = false
+					},
+					{
+						_class = "Attachment"
+						name = "attach_finger2"
+						parent_bone = "CC_Base_R_Hand"
+						relative_origin = [ -2.7634544, 27.614376, -8.324671 ]
+						relative_angles = [ 0.0, 0.0, 0.0 ]
+						weight = 1.0
+						ignore_rotation = false
+					},
+					{
+						_class = "Attachment"
+						name = "attach_finger3"
+						parent_bone = "CC_Base_R_Hand"
+						relative_origin = [ -85.122986, 18.067638, 23.74515 ]
+						relative_angles = [ 0.0, 0.0, 0.0 ]
+						weight = 1.0
+						ignore_rotation = false
+					},
+					{
+						_class = "Attachment"
+						name = "attach_finger4"
+						parent_bone = "CC_Base_R_Hand"
+						relative_origin = [ -63.99653, 1.5414238, 36.594566 ]
+						relative_angles = [ 0.0, 0.0, 0.0 ]
+						weight = 1.0
+						ignore_rotation = false
+					},
 				]
 			},
 			{
@@ -81,8 +126,8 @@
 								surface_property = ""
 								translation_only = false
 								group_id = 0
-								hitbox_mins = [ -37.776031, -43.480034, -30.629223 ]
-								hitbox_maxs = [ 37.775909, 20.697346, 31.628448 ]
+								hitbox_mins = [ -37.77603, -43.480034, -30.629223 ]
+								hitbox_maxs = [ 37.77591, 20.697346, 31.628448 ]
 							},
 							{
 								_class = "Hitbox"
@@ -102,7 +147,7 @@
 								translation_only = false
 								group_id = 0
 								hitbox_mins = [ -18.448833, -19.339825, -22.932323 ]
-								hitbox_maxs = [ 17.0863, 16.603695, 25.047649 ]
+								hitbox_maxs = [ 17.0863, 16.603695, 25.04765 ]
 							},
 							{
 								_class = "Hitbox"
@@ -121,7 +166,7 @@
 								surface_property = ""
 								translation_only = false
 								group_id = 0
-								hitbox_mins = [ -47.612541, -26.699005, -23.829865 ]
+								hitbox_mins = [ -47.61254, -26.699005, -23.829865 ]
 								hitbox_maxs = [ 21.845282, 29.251522, 27.53817 ]
 							},
 							{
@@ -152,7 +197,7 @@
 								translation_only = false
 								group_id = 0
 								hitbox_mins = [ -37.77607, -21.819397, -16.926483 ]
-								hitbox_maxs = [ 37.775841, 13.761562, 28.33345 ]
+								hitbox_maxs = [ 37.77584, 13.761562, 28.33345 ]
 							},
 							{
 								_class = "Hitbox"
@@ -162,7 +207,7 @@
 								translation_only = false
 								group_id = 0
 								hitbox_mins = [ -40.632233, -29.881264, -27.350262 ]
-								hitbox_maxs = [ 40.632019, 32.475628, 33.273144 ]
+								hitbox_maxs = [ 40.63202, 32.475628, 33.273144 ]
 							},
 							{
 								_class = "Hitbox"
@@ -201,7 +246,7 @@
 								surface_property = ""
 								translation_only = false
 								group_id = 0
-								hitbox_mins = [ -32.596924, -49.399651, -26.042782 ]
+								hitbox_mins = [ -32.596924, -49.39965, -26.042782 ]
 								hitbox_maxs = [ 29.793251, 31.41147, 24.107021 ]
 							},
 							{
@@ -212,7 +257,7 @@
 								translation_only = false
 								group_id = 0
 								hitbox_mins = [ -10.510269, -16.413452, -12.86784 ]
-								hitbox_maxs = [ 12.001312, 23.598961, 11.547243 ]
+								hitbox_maxs = [ 12.001312, 23.59896, 11.547243 ]
 							},
 							{
 								_class = "Hitbox"
@@ -222,7 +267,7 @@
 								translation_only = false
 								group_id = 0
 								hitbox_mins = [ -9.754929, -17.288094, -10.751034 ]
-								hitbox_maxs = [ 11.799538, 35.898621, 18.900265 ]
+								hitbox_maxs = [ 11.799538, 35.89862, 18.900265 ]
 							},
 							{
 								_class = "Hitbox"
@@ -231,7 +276,7 @@
 								surface_property = ""
 								translation_only = false
 								group_id = 0
-								hitbox_mins = [ -20.324928, -26.366119, -23.778145 ]
+								hitbox_mins = [ -20.324928, -26.36612, -23.778145 ]
 								hitbox_maxs = [ 28.059551, 26.01252, 25.675106 ]
 							},
 							{
@@ -272,7 +317,7 @@
 								translation_only = false
 								group_id = 0
 								hitbox_mins = [ -11.799812, -17.287647, -10.750984 ]
-								hitbox_maxs = [ 9.754158, 35.898579, 18.900213 ]
+								hitbox_maxs = [ 9.754158, 35.89858, 18.900213 ]
 							},
 						]
 					},

@@ -1,10 +1,38 @@
 LinkLuaModifier("modifier_gaster_blaster", "heroes/sans/gaster_blaster", LUA_MODIFIER_MOTION_NONE)
 
+local ERROR_SANS_LASER_GLITCH_DISTANCE = 3000
+local ERROR_SANS_LASER_GLITCH_DURATION = 0.8
+local error_sans_laser_glitch_shot_id = 0
+
+local function SendErrorSansLaserGlitch(caster, start_position, direction, laser_width)
+    if not IsServer() then return end
+    if not caster or caster:IsNull() then return end
+    if not caster:HasModifier("modifier_overvodka_store_skin_15") then return end
+    if not start_position or not direction then return end
+
+    error_sans_laser_glitch_shot_id = error_sans_laser_glitch_shot_id + 1
+    direction = direction:Normalized()
+
+    CustomGameEventManager:Send_ServerToAllClients("error_sans_laser_glitch", {
+        shot_id = error_sans_laser_glitch_shot_id,
+        start_x = start_position.x,
+        start_y = start_position.y,
+        start_z = start_position.z,
+        dir_x = direction.x,
+        dir_y = direction.y,
+        dir_z = direction.z,
+        width = laser_width,
+        distance = ERROR_SANS_LASER_GLITCH_DISTANCE,
+        duration = ERROR_SANS_LASER_GLITCH_DURATION,
+    })
+end
+
 gaster_blaster = class({})
 
 function gaster_blaster:Precache(context)
     PrecacheResource("particle", "particles/sans_laser.vpcf", context)
     PrecacheResource("particle", "particles/sans_laser_arcana.vpcf", context)
+    PrecacheResource("particle", "particles/error_sans/sans_laser_error.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_gyrocopter/gyro_guided_missile.vpcf", context)
     PrecacheResource("particle", "particles/gaster_blaster_spawn_arcana.vpcf", context)
     PrecacheResource("soundfile", "soundevents/gaster_blaster_start.vsndevts", context)
@@ -41,14 +69,14 @@ function gaster_blaster:OnVectorCastStart(vStartLocation, direction_new)
     local laser_width = self:GetSpecialValueFor("laser_width")
     local caster_origin = caster:GetAbsOrigin()
     local unit_name = "npc_gaster_blaster"
-    if caster:HasArcana() then
+    if caster:HasArcana() or caster:HasModifier("modifier_overvodka_store_skin_15") then
         unit_name = "npc_gaster_blaster_arcana"
     end
     local dmg = self:GetSpecialValueFor("damage") + self:GetSpecialValueFor("int_damage") * self:GetCaster():GetIntellect(false) * 0.01
     AddFOWViewer(caster:GetTeamNumber(), target_point, self:GetSpecialValueFor("blaster_vision"), 2, false)
     local function CreateBlaster(position, direction)
         local blaster = CreateUnitByName(unit_name, position, false, caster, caster, caster:GetTeamNumber())
-        if caster:HasArcana() then
+        if caster:HasArcana() or caster:HasModifier("modifier_overvodka_store_skin_15") then
             local arcana_particle = ParticleManager:CreateParticle("particles/gaster_blaster_spawn_arcana.vpcf", PATTACH_ABSORIGIN_FOLLOW, blaster)
             ParticleManager:SetParticleControl(arcana_particle, 0, blaster:GetAbsOrigin())
             ParticleManager:ReleaseParticleIndex(arcana_particle)
@@ -71,8 +99,14 @@ function gaster_blaster:OnVectorCastStart(vStartLocation, direction_new)
                 local particle_name
                 if caster:HasArcana() then
                     particle_name = "particles/sans_laser_arcana.vpcf"
+                    blaster:EmitSound("gaster_blaster_shoot_arcana")
+                elseif caster:HasModifier("modifier_overvodka_store_skin_15") then
+                    particle_name = "particles/sans_laser_arcana.vpcf"
+                    blaster:EmitSound("gaster_blaster_shoot_error")
+                    SendErrorSansLaserGlitch(caster, blaster:GetAbsOrigin() + Vector(0, 0, 75), direction, laser_width)
                 else
                     particle_name = "particles/sans_laser.vpcf"
+                    blaster:EmitSound("gaster_blaster_shoot")
                 end
                 local particle = ParticleManager:CreateParticle(particle_name, PATTACH_CUSTOMORIGIN, nil)
                 ParticleManager:SetParticleControl(particle, 0, blaster:GetAbsOrigin() + Vector(0, 0, 75))
@@ -81,11 +115,6 @@ function gaster_blaster:OnVectorCastStart(vStartLocation, direction_new)
                 ParticleManager:SetParticleAlwaysSimulate( particle )
 	            ParticleManager:SetParticleShouldCheckFoW( particle, false )
                 ParticleManager:ReleaseParticleIndex(particle)
-                if caster:HasArcana() then
-                    blaster:EmitSound("gaster_blaster_shoot_arcana")
-                else
-                    blaster:EmitSound("gaster_blaster_shoot")
-                end
                 local dmg_r = dmg * self:GetCaster():FindAbilityByName("sans_r"):GetSpecialValueFor("blasters_damage_pct") * 0.01
                 local damage_table = {
                     attacker = caster,
@@ -102,7 +131,7 @@ function gaster_blaster:OnVectorCastStart(vStartLocation, direction_new)
         end)
     end
     local blaster = CreateUnitByName(unit_name, target_point, false, caster, caster, caster:GetTeamNumber())
-    if caster:HasArcana() then
+    if caster:HasArcana() or caster:HasModifier("modifier_overvodka_store_skin_15") then
         local arcana_particle = ParticleManager:CreateParticle("particles/gaster_blaster_spawn_arcana.vpcf", PATTACH_ABSORIGIN_FOLLOW, blaster)
         ParticleManager:SetParticleControl(arcana_particle, 0, blaster:GetAbsOrigin())
         ParticleManager:ReleaseParticleIndex(arcana_particle)
@@ -130,8 +159,14 @@ function gaster_blaster:OnVectorCastStart(vStartLocation, direction_new)
             local particle_name
             if caster:HasArcana() then
                 particle_name = "particles/sans_laser_arcana.vpcf"
+                blaster:EmitSound("gaster_blaster_shoot_arcana")
+            elseif caster:HasModifier("modifier_overvodka_store_skin_15") then
+                particle_name = "particles/sans_laser_arcana.vpcf"
+                blaster:EmitSound("gaster_blaster_shoot_error")
+                SendErrorSansLaserGlitch(caster, blaster:GetAbsOrigin() + Vector(0, 0, 75), direction_new, laser_width)
             else
                 particle_name = "particles/sans_laser.vpcf"
+                blaster:EmitSound("gaster_blaster_shoot")
             end
             local particle = ParticleManager:CreateParticle(particle_name, PATTACH_CUSTOMORIGIN, nil)
             ParticleManager:SetParticleControl(particle, 0, blaster:GetAbsOrigin() + Vector(0, 0, 75))
@@ -140,11 +175,6 @@ function gaster_blaster:OnVectorCastStart(vStartLocation, direction_new)
             ParticleManager:SetParticleAlwaysSimulate( particle )
 	        ParticleManager:SetParticleShouldCheckFoW( particle, false )
             ParticleManager:ReleaseParticleIndex(particle)
-            if caster:HasArcana() then
-                blaster:EmitSound("gaster_blaster_shoot_arcana")
-            else
-                blaster:EmitSound("gaster_blaster_shoot")
-            end
             local damage_table = {
                 attacker = caster,
                 damage = dmg,
@@ -185,7 +215,7 @@ function modifier_gaster_blaster:IsPurgable() return false end
 function modifier_gaster_blaster:OnCreated()
     if not IsServer() then return end
     local parent = self:GetParent()
-    if self:GetCaster():HasArcana() then
+    if self:GetCaster():HasArcana() or self:GetCaster():HasModifier("modifier_overvodka_store_skin_15") then
         parent:EmitSound("gaster_blaster_start_arcana")
     else
         parent:EmitSound("gaster_blaster_start")

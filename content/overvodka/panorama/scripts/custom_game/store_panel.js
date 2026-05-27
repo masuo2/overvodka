@@ -52,6 +52,7 @@ const StoreBody = $("#StoreBody");
         "skin_14",
         "skin_10",
         "sans_arcana",
+        "skin_15",
         "skin_11",
         "skin_12",
         "invincible_arcana",

@@ -39,18 +39,7 @@ function UpdateLevelPanelMax(ability_panel, hero)
     let ButtonSize = ability_panel.FindChildTraverse("ButtonSize")
     if (ButtonSize)
     {
-        let playerId = Players.GetLocalPlayer()
-        let max_effect = ButtonSize.FindChildTraverse("max_effect")
-        if (max_effect == null)
-        {
-            if (IsPlayerSubscribed(playerId)){
-                max_effect = $.CreatePanel("DOTAScenePanel", ButtonSize, "max_effect", { style: "width:100%;height:100%;opacity:0;z-index:1;", map: "maps/sans_arcana.vmap", particleonly:"false", hittest:"false", camera:"camera_1" });
-            }
-            else
-            {
-                max_effect = $.CreatePanel("DOTAScenePanel", ButtonSize, "max_effect", { style: "width:100%;height:100%;opacity:0;z-index:1;", map: "maps/max_level.vmap", particleonly:"false", hittest:"false", camera:"camera_1" });
-            }
-        }
+        let max_effect = EnsureScenePanel(ButtonSize, "max_effect", FindModifierByName(hero, "modifier_sans_arcana") != "none" ? "maps/sans_arcana.vmap" : "maps/max_level.vmap")
         let ability_name = ability_panel.FindChildTraverse("AbilityImage").abilityname
         let ability = Entities.GetAbilityByName( hero, ability_name )
         if (ability && FindModifierByName(hero, "modifier_sans_r") != "none")

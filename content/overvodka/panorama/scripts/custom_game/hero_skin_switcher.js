@@ -75,6 +75,11 @@ function HasHeroFacet(heroName) {
     return !!heroShortName && !HEROES_WITH_NO_FACET[heroShortName];
 }
 
+function IsHeroSkinSwitcherGameState() {
+    return Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_HERO_SELECTION) ||
+        Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_STRATEGY_TIME);
+}
+
 function EnsureHeroSkinSwitcherOriginalParent() {
     if (
         HeroSkinSwitcherOriginalParent &&
@@ -421,7 +426,7 @@ function RefreshHeroSkinSwitcherState() {
     const heroName = GetHeroSkinSwitcherLocalHeroName();
     const localPlayerId = GetOvervodkaLocalPlayerID();
     const config = GetHeroSkinConfig(heroName);
-    const shouldShow = Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_STRATEGY_TIME) && !!config;
+    const shouldShow = IsHeroSkinSwitcherGameState() && !!config;
     const heroHasFacet = HasHeroFacet(heroName);
 
     HeroSkinSwitcherRoot.SetHasClass("Visible", shouldShow);

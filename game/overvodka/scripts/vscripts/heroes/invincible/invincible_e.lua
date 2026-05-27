@@ -2,6 +2,14 @@ invincible_e = class({})
 LinkLuaModifier( "modifier_invincible_e_buff", "heroes/invincible/invincible_e", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_invincible_e_debuff", "heroes/invincible/invincible_e", LUA_MODIFIER_MOTION_NONE )
 
+local function SetStolenDamage(modifier, kv)
+    kv = kv or {}
+    modifier.stolen_damage = math.floor((tonumber(kv.stolen_damage) or 0) + 0.5)
+    if IsServer() then
+        modifier:SetStackCount(modifier.stolen_damage)
+    end
+end
+
 function invincible_e:GetIntrinsicModifierName()
 	return "modifier_generic_orb_effect_lua"
 end
@@ -59,10 +67,17 @@ function invincible_e:OnOrbImpact( params )
 			end
 		end
 	end
-	if caster:HasShard() and target and not target:IsNull() and not target:IsDebuffImmune() then
+	if caster:HasShard() and IsValid(target) and not target:IsDebuffImmune() then
 		local shard_duration = self:GetSpecialValueFor("shard_duration")
-		target:AddNewModifier( caster, self, "modifier_invincible_e_debuff", { duration = shard_duration } )
-		caster:AddNewModifier( caster, self, "modifier_invincible_e_buff", { duration = shard_duration } )
+        local steal_pct = self:GetSpecialValueFor("pct_damage")
+        local target_damage = target:GetAverageTrueAttackDamage(nil) or 0
+        local existing_debuff = target:FindModifierByNameAndCaster("modifier_invincible_e_debuff", caster)
+        if IsValid(existing_debuff) then
+            target_damage = target_damage + existing_debuff:GetStackCount()
+        end
+        local stolen_damage = math.max(0, target_damage * steal_pct * 0.01)
+		target:AddNewModifier( caster, self, "modifier_invincible_e_debuff", { duration = shard_duration, stolen_damage = stolen_damage } )
+		caster:AddNewModifier( caster, self, "modifier_invincible_e_buff", { duration = shard_duration, stolen_damage = stolen_damage } )
 	end
 end
 
@@ -72,27 +87,31 @@ function modifier_invincible_e_debuff:IsHidden() return false end
 function modifier_invincible_e_debuff:IsDebuff() return true end
 function modifier_invincible_e_debuff:IsPurgable() return true end
 
-function modifier_invincible_e_debuff:OnCreated()
+function modifier_invincible_e_debuff:OnCreated(kv)
+    SetStolenDamage(self, kv)
     if not IsServer() then return end
     self:StartIntervalThink(0.1)
 end
 
+function modifier_invincible_e_debuff:OnRefresh(kv)
+    SetStolenDamage(self, kv)
+end
+
 function modifier_invincible_e_debuff:OnIntervalThink()
     if not IsServer() then return end
-    if not self:GetParent() or self:GetParent():IsNull() then return end
-    if not self:GetCaster() or self:GetCaster():IsNull() then return end
+    if not IsValid(self:GetParent(), self:GetCaster()) then return end
     if not self:GetParent():IsAlive() then return end
     AddFOWViewer(self:GetCaster():GetTeamNumber(), self:GetParent():GetAbsOrigin(), 150, 0.15, false)
 end
 
 function modifier_invincible_e_debuff:DeclareFunctions()
     return {
-        MODIFIER_PROPERTY_DAMAGEOUTGOING_PERCENTAGE,
+        MODIFIER_PROPERTY_PREATTACK_BONUS_DAMAGE,
     }
 end
 
-function modifier_invincible_e_debuff:GetModifierDamageOutgoing_Percentage()
-    return -self:GetAbility():GetSpecialValueFor("pct_damage")
+function modifier_invincible_e_debuff:GetModifierPreAttack_BonusDamage()
+    return -self:GetStackCount()
 end
 
 function modifier_invincible_e_debuff:GetEffectName()
@@ -110,17 +129,21 @@ function modifier_invincible_e_buff:IsDebuff() return false end
 function modifier_invincible_e_buff:IsPurgable() return true end
 
 function modifier_invincible_e_buff:OnCreated(kv)
-    if not IsServer() then return end
+    SetStolenDamage(self, kv)
+end
+
+function modifier_invincible_e_buff:OnRefresh(kv)
+    SetStolenDamage(self, kv)
 end
 
 function modifier_invincible_e_buff:DeclareFunctions()
     return {
-        MODIFIER_PROPERTY_DAMAGEOUTGOING_PERCENTAGE,
+        MODIFIER_PROPERTY_PREATTACK_BONUS_DAMAGE,
     }
 end
 
-function modifier_invincible_e_buff:GetModifierDamageOutgoing_Percentage()
-    return self:GetAbility():GetSpecialValueFor("pct_damage")
+function modifier_invincible_e_buff:GetModifierPreAttack_BonusDamage()
+    return self:GetStackCount()
 end
 
 function modifier_invincible_e_buff:GetEffectName()

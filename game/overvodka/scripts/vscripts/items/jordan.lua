@@ -31,7 +31,8 @@ function modifier_item_jordan:OnCreated()
 
     self.bonus_movement_speed = self.ability:GetSpecialValueFor("bonus_movement_speed")
     self.bonus_damage         = self.ability:GetSpecialValueFor("bonus_damage")
-    self.bonus_all_stats      = self.ability:GetSpecialValueFor("bonus_all_stats")
+    self.bonus_str            = self.ability:GetSpecialValueFor("bonus_str")
+    self.bonus_agi            = self.ability:GetSpecialValueFor("bonus_agi")
     self.bonus_int            = self.ability:GetSpecialValueFor("bonus_int")
     self.bonus_health         = self.ability:GetSpecialValueFor("bonus_health")
     self.bonus_armor          = self.ability:GetSpecialValueFor("bonus_armor")
@@ -106,13 +107,13 @@ end
 
 function modifier_item_jordan:GetModifierBonusStats_Strength()
     if self:GetAbility() then
-        return self.bonus_all_stats
+        return self.bonus_str
     end
 end
 
 function modifier_item_jordan:GetModifierBonusStats_Agility()
     if self:GetAbility() then
-        return self.bonus_all_stats
+        return self.bonus_agi
     end
 end
 

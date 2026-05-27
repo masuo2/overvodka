@@ -5210,7 +5210,7 @@
 	}
 	"npc_dota_misolo_web"
 	{
-		"BaseClass"					"npc_dota_creature"
+		"BaseClass"					"npc_dota_broodmother_web"
 		"Model"						"models/development/invisiblebox.vmdl"
 		"ModelScale"				"0.01"
 		"Level"						"1"

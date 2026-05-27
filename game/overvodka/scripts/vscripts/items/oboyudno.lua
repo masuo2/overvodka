@@ -38,7 +38,8 @@ function modifier_item_oboyudno:DeclareFunctions()
 		MODIFIER_PROPERTY_PHYSICAL_ARMOR_BONUS,
 		MODIFIER_PROPERTY_ATTACKSPEED_BONUS_CONSTANT,
 		MODIFIER_PROPERTY_PREATTACK_BONUS_DAMAGE,
-		MODIFIER_PROPERTY_STATS_INTELLECT_BONUS,
+		MODIFIER_PROPERTY_MANA_BONUS,
+		MODIFIER_PROPERTY_MANA_REGEN_CONSTANT,
 		MODIFIER_PROPERTY_HEALTH_REGEN_CONSTANT,
 		MODIFIER_EVENT_ON_ATTACK_LANDED	
 	}
@@ -64,9 +65,14 @@ function modifier_item_oboyudno:GetModifierPreAttack_BonusDamage()
     return self:GetAbility():GetSpecialValueFor('bonus_damage_stats')
 end
 
-function modifier_item_oboyudno:GetModifierBonusStats_Intellect()
+function modifier_item_oboyudno:GetModifierManaBonus()
     if not self:GetAbility() then return end
-    return self:GetAbility():GetSpecialValueFor('bonus_int_stats')
+    return self:GetAbility():GetSpecialValueFor('bonus_mana_stats')
+end
+
+function modifier_item_oboyudno:GetModifierConstantManaRegen()
+    if not self:GetAbility() then return end
+    return self:GetAbility():GetSpecialValueFor('bonus_mana_regen_stats')
 end
 
 function modifier_item_oboyudno:OnAttackLanded(params)
