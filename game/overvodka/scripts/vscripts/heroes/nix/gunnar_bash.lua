@@ -5,7 +5,6 @@ gunnar_bash = class({})
 
 function gunnar_bash:Precache( context )
 	PrecacheResource( "particle", "particles/econ/items/spirit_breaker/spirit_breaker_weapon_ti8/spirit_breaker_bash_ti8.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/gunnar.vsndevts", context )
 end
 
 function gunnar_bash:Spawn()

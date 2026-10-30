@@ -8,26 +8,31 @@
     </styles>
 
     <Panel class="HeroSkinSwitcherRoot" hittest="false">
-        <Panel id="HeroSkinSwitcher" hittest="true">
-            <Panel id="HeroSkinSwitcherWarning" hittest="false">
-                <Label id="HeroSkinSwitcherWarningLabel" text="#HeroSkinToggle_PrimeOnly" />
+        <Panel id="HeroCustomizationStack" hittest="false">
+            <Panel id="OvervodkaFacetSwitcher" hittest="true">
+                <Label id="OvervodkaFacetSwitcherTitle" text="#OvervodkaFacets_Title" />
+                <Panel id="OvervodkaFacetSwitcherButtons" hittest="true" />
             </Panel>
-            <Label id="HeroSkinSwitcherTitle" text="#HeroSkinToggle_Title" />
-            <Panel id="HeroSkinSwitcherButtons" hittest="true">
-                <Button id="HeroSkinBaseButton" hittest="true">
-                    <Label id="HeroSkinBaseButtonLabel" />
-                </Button>
-                <Button id="HeroSkinSpecialButton" hittest="true">
-                    <Label id="HeroSkinSpecialButtonLabel" />
-                </Button>
-            </Panel>
-            <Panel id="HeroSkinSubscribeButton" hittest="true">
-                <Panel class="HeroSkinSubscribeButtonGlow" hittest="false" />
-                <Panel class="HeroSkinSubscribeButtonShine" hittest="false" />
-                <Panel class="HeroSkinSubscribeButtonWrapper" hittest="false">
-                    <Image id="HeroSkinSubscribeButtonIcon" class="HeroSkinSubscribeTelegramIcon" src="file://{images}/custom_game/tg_icon.png"/>
-                    <Label id="HeroSkinSubscribeButtonLabel" class="HeroSkinSubscribeButtonText" text="#Store_Need_Prime_Button" />
-                    <Label id="HeroSkinSubscribeButtonPrice" class="HeroSkinSubscribeButtonPrice" text="" />
+            <Panel id="HeroSkinSwitcher" hittest="true">
+                <Panel id="HeroSkinSwitcherWarning" hittest="false">
+                    <Label id="HeroSkinSwitcherWarningLabel" text="#HeroSkinToggle_PrimeOnly" />
+                </Panel>
+                <Label id="HeroSkinSwitcherTitle" text="#HeroSkinToggle_Title" />
+                <Panel id="HeroSkinSwitcherButtons" hittest="true">
+                    <Button id="HeroSkinBaseButton" hittest="true">
+                        <Label id="HeroSkinBaseButtonLabel" />
+                    </Button>
+                    <Button id="HeroSkinSpecialButton" hittest="true">
+                        <Label id="HeroSkinSpecialButtonLabel" />
+                    </Button>
+                </Panel>
+                <Panel id="HeroSkinSubscribeButton" hittest="true">
+                    <Panel class="HeroSkinSubscribeButtonGlow" hittest="false" />
+                    <Panel class="HeroSkinSubscribeButtonShine" hittest="false" />
+                    <Panel class="HeroSkinSubscribeButtonWrapper" hittest="false">
+                        <Label id="HeroSkinSubscribeButtonLabel" class="HeroSkinSubscribeButtonText" text="#Store_Need_Prime_Button" />
+                        <Label id="HeroSkinSubscribeButtonPrice" class="HeroSkinSubscribeButtonPrice" text="" />
+                    </Panel>
                 </Panel>
             </Panel>
         </Panel>

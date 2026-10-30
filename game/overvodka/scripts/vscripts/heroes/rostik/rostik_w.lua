@@ -3,6 +3,15 @@ LinkLuaModifier("modifier_ability_zuus_arc_lightning", "heroes/rostik/rostik_w",
 
 rostik_w = class ({})
 
+function rostik_w:Precache(context)
+	PrecacheResource("particle", "particles/rostik_w.vpcf", context)
+	PrecacheResource("particle", "particles/rostik_q_lightning.vpcf", context)
+	PrecacheResource("particle", "particles/mk_ti9_immortal_army_radius_b_rostik.vpcf", context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_zuus.vsndevts", context)
+end
+
+
+
 function rostik_w:GetAOERadius()
 	return self:GetSpecialValueFor("target_radius")
 end
@@ -75,16 +84,6 @@ function modifier_rostik_w_casting:OnIntervalThink()
 	end
 
 	EmitSoundOnLocationWithCaster(point, "rostik_w_bolt", self.caster)	
-end
-
-function modifier_rostik_w_casting:DeclareFunctions()
-    return {
-        MODIFIER_PROPERTY_OVERRIDE_ANIMATION
-    }
-end
-
-function modifier_rostik_w_casting:GetOverrideAnimation()
-    return ACT_DOTA_OVERRIDE_ABILITY_2
 end
 
 

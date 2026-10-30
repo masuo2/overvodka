@@ -5,8 +5,7 @@ LinkLuaModifier("modifier_speed_cr7_buff", "heroes/speed/speed_cr7", LUA_MODIFIE
 function speed_cr7:Precache(context)
     PrecacheResource("particle", "particles/econ/items/omniknight/omni_ti8_head/omniknight_repel_buff_ti8.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/jakiro/jakiro_ti10_immortal/jakiro_ti10_macropyre_projectile_flame_child_blue.vpcf", context)
-    PrecacheResource( "particle", "particles/golmy_2.vpcf", context )
-    PrecacheResource( "soundfile", "soundevents/speed_cr7.vsndevts", context )
+    PrecacheResource( "particle", "particles/heroes/speed/speed_cr7_overhead.vpcf", context )
     PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_brewmaster.vsndevts", context )
 end
 
@@ -32,10 +31,7 @@ function speed_cr7:OnSpellStart()
     for i = 0, caster:GetAbilityCount() - 1 do
         local ability = caster:GetAbilityByIndex(i)
         if ability and ability ~= self then
-            local remaining_cd = ability:GetCooldownTimeRemaining()
-            local new_cd = math.max(remaining_cd - cooldown_reduction, 0)
-            ability:EndCooldown()
-            ability:StartCooldown(new_cd)
+            Cooldowns:ReduceRemaining(ability, cooldown_reduction)
         end
     end
     caster:AddNewModifier(caster, self, "modifier_speed_cr7_buff", {duration = self:GetSpecialValueFor("duration")})
@@ -50,7 +46,7 @@ end
 function modifier_speed_cr7_buff:OnCreated()
     if not IsServer() then return end
     if self:GetParent():HasModifier("modifier_overvodka_store_skin_5") then
-        local p = ParticleManager:CreateParticle("particles/golmy_2.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
+        local p = ParticleManager:CreateParticle("particles/heroes/speed/speed_cr7_overhead.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
         self:AddParticle(p, false, false, -1, false, false)
     end
 end

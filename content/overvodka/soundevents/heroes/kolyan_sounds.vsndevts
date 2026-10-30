@@ -1,0 +1,179 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+	"kolyan_e_1" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_e_1.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.906939
+		}
+	"kolyan_e_2" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_e_2.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.906939
+		}
+	"kolyan_innate" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_innate.vsnd",
+			]
+			volume = "1.500000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.810499
+		}
+	"kolyan_innate_2" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_innate_2.vsnd",
+			]
+			volume = "1.500000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 9.44
+		}
+	"kolyan_q" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_q.vsnd",
+			]
+			volume = "4.500000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 5.25
+		}
+	"kolyan_r_cast" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_r_cast.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.515102
+		}
+	"kolyan_r" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_r.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 21.65551
+		}
+	"kolyan_r_shoot" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_r_shoot.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.150000"
+			pitch_rand_max = "-0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.515102
+		}
+	"kolyan_w_1" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_w_1.vsnd",
+			]
+			volume = "5.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.783651
+		}
+	"kolyan_w_2" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_w_2.vsnd",
+			]
+			volume = "5.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.39424
+		}
+	"kolyan_w_3" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kolyan_w_3.vsnd",
+			]
+			volume = "5.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.419025
+		}
+}

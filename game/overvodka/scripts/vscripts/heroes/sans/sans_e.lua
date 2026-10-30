@@ -8,6 +8,22 @@ LinkLuaModifier("modifier_sans_e_thinker_blue", "heroes/sans/sans_e", LUA_MODIFI
 
 sans_e = class({})
 
+function sans_e:Precache(context)
+	PrecacheResource("particle", "particles/sans_wall_e.vpcf", context)
+	PrecacheResource("particle", "particles/sans_wall_e_blue.vpcf", context)
+	PrecacheResource("particle", "particles/sans_wall_e_orange.vpcf", context)
+	PrecacheResource("particle", "particles/sans_wall_e_arcana.vpcf", context)
+	PrecacheResource("particle", "particles/sans_wall_e_blue_arcana.vpcf", context)
+	PrecacheResource("particle", "particles/sans_wall_e_orange_arcana.vpcf", context)
+	PrecacheResource("particle", "particles/sans_e_arcana.vpcf", context)
+	PrecacheResource("particle", "particles/sans_e_land_arcana.vpcf", context)
+	PrecacheResource("particle", "particles/sans_e_marker_arcana.vpcf", context)
+	PrecacheResource("particle", "particles/sans_e.vpcf", context)
+	PrecacheResource("particle", "particles/sans_e_land.vpcf", context)
+	PrecacheResource("particle", "particles/sans_e_marker.vpcf", context)
+	PrecacheResource("particle", "particles/error_sans/error_sans_nets.vpcf", context)
+end
+
 function sans_e:IsHiddenWhenStolen() return false end
 function sans_e:IsRefreshable() return true end
 function sans_e:IsStealable() return true end
@@ -34,6 +50,11 @@ end
 function sans_e:OnSpellStart( params )
 	local caster = self:GetCaster()
 	if caster:HasModifier( "modifier_sans_e_caster" ) then
+		if not IsValid(self.target_modifier) then
+			caster:RemoveModifierByName("modifier_sans_e_caster")
+			return
+		end
+
 		EmitSoundOn( "sans_e_start", caster )
 		local target_loc = self:GetCursorPosition()
 		local maximum_distance
@@ -66,8 +87,7 @@ function sans_e:OnSpellStart( params )
 		ParticleManager:SetParticleControl( self.telekinesis_marker_pfx, 2, self.target_origin )
 		ParticleManager:SetParticleControl( self.target_modifier.tele_pfx, 1, target_loc )
 
-		self.target_modifier.final_loc = target_loc
-		self.target_modifier.changed_target = true
+		self.target_modifier:SetLandingPosition(target_loc)
 		self:EndCooldown()
 	else
 		self.target = self:GetCursorTarget()
@@ -101,6 +121,10 @@ function sans_e:OnSpellStart( params )
 		end
 		
 		self.target_modifier = self.target:AddNewModifier( caster, self, "modifier_sans_e", { duration = duration } )
+		if not IsValid(self.target_modifier) then
+			self.target_modifier = nil
+			return
+		end
 
 		if is_ally then
 			self.target_modifier.is_ally = true
@@ -116,8 +140,6 @@ function sans_e:OnSpellStart( params )
 		ParticleManager:SetParticleControlEnt( self.target_modifier.tele_pfx, 1, self.target, PATTACH_POINT_FOLLOW, "attach_hitloc", self.target:GetAbsOrigin(), true )
 		ParticleManager:SetParticleControl( self.target_modifier.tele_pfx, 2, Vector(duration,0,0) )
 		self.target_modifier:AddParticle( self.target_modifier.tele_pfx, false, false, 1, false, false )
-		self.target_modifier.final_loc = self.target_origin
-		self.target_modifier.changed_target = false
 		caster:AddNewModifier( caster, self, "modifier_sans_e_caster", { duration = duration + FrameTime() } )
 		self:EndCooldown()
 	end
@@ -168,10 +190,12 @@ function modifier_sans_e_caster:IsStunDebuff() return false end
 -------------------------------------------
 
 function modifier_sans_e_caster:OnDestroy()
+	if not IsServer() then return end
 	local ability = self:GetAbility()
-	if ability.telekinesis_marker_pfx then
+	if ability and ability.telekinesis_marker_pfx then
 		ParticleManager:DestroyParticle(ability.telekinesis_marker_pfx, false)
 		ParticleManager:ReleaseParticleIndex(ability.telekinesis_marker_pfx)
+		ability.telekinesis_marker_pfx = nil
 	end
 end
 
@@ -188,39 +212,52 @@ function modifier_sans_e:IsStunDebuff() return false end
 function modifier_sans_e:IsMotionController() return true end
 function modifier_sans_e:GetMotionControllerPriority() return DOTA_MOTION_CONTROLLER_PRIORITY_MEDIUM end
 
-function modifier_sans_e:OnCreated( params )
-	if IsServer() then
-		local caster = self:GetCaster()
-		local ability = self:GetAbility()
-		self.parent = self:GetParent()
-		if self.parent ~= caster then
-			local effect_immune = (self.parent.IsDebuffImmune and self.parent:IsDebuffImmune()) or self.parent:IsMagicImmune()
-			if effect_immune then
-				self:Destroy()
-				return
-			end
+function modifier_sans_e:CheckState()
+	return {
+		[MODIFIER_STATE_NO_UNIT_COLLISION] = true,
+	}
+end
+
+function modifier_sans_e:OnCreated()
+	if not IsServer() then return end
+
+	local caster = self:GetCaster()
+	local ability = self:GetAbility()
+	self.parent = self:GetParent()
+	self.duration = self:GetDuration()
+	self.lift_animation = ability:GetSpecialValueFor("lift_animation")
+	self.fall_animation = ability:GetSpecialValueFor("fall_animation")
+	self.max_height = ability:GetSpecialValueFor("max_height")
+	self.final_loc = self.parent:GetAbsOrigin()
+
+	if self.parent ~= caster then
+		local effect_immune = (self.parent.IsDebuffImmune and self.parent:IsDebuffImmune()) or self.parent:IsMagicImmune()
+		if effect_immune then
+			self.motion_failed = true
+			self:Destroy()
+			return
 		end
-		self.z_height = 0
-		self.duration = params.duration
-		self.lift_animation = ability:GetSpecialValueFor( "lift_animation" )
-		self.fall_animation = ability:GetSpecialValueFor( "fall_animation" )
-		self.current_time = 0
-		if self.parent:GetTeamNumber() ~= caster:GetTeamNumber() then
-			self.parent:AddNewModifier(
-				caster,
-				self:GetAbility(),
-				"modifier_generic_stunned_lua",
-				{ duration = self.duration }
-			)
-			self:CreateErrorSansNets()
-		end
-		self.frametime = FrameTime()
-		self:StartIntervalThink(FrameTime())
-		
-		Timers:CreateTimer(FrameTime(), function()
-			self.duration = self:GetRemainingTime()
-		end)
 	end
+
+	if not self:ApplyHorizontalMotionController() or not self:ApplyVerticalMotionController() then
+		self.motion_failed = true
+		self:Destroy()
+		return
+	end
+
+	if self.parent:GetTeamNumber() ~= caster:GetTeamNumber() then
+		self.parent:AddNewModifier(caster, ability, "modifier_generic_stunned_lua", { duration = self.duration })
+		self:CreateErrorSansNets()
+	end
+end
+
+function modifier_sans_e:SetLandingPosition(position)
+	if not IsServer() then return end
+
+	self.horizontal_start = self.parent:GetAbsOrigin()
+	self.horizontal_start_time = math.max(self:GetElapsedTime(), self.duration - self.fall_animation)
+	self.final_loc = position
+	self.has_destination = true
 end
 
 function modifier_sans_e:CreateErrorSansNets()
@@ -251,13 +288,6 @@ function modifier_sans_e:CreateErrorSansNets()
 	end
 end
 
-function modifier_sans_e:OnIntervalThink()
-	if IsServer() then
-		self:VerticalMotion(self.parent, self.frametime)
-		self:HorizontalMotion(self.parent, self.frametime)
-	end
-end
-
 function modifier_sans_e:EndTransition()
 	if IsServer() then
 		if self.transition_end_commenced then
@@ -270,6 +300,10 @@ function modifier_sans_e:EndTransition()
 		local parent = self:GetParent()
 		local ability = self:GetAbility()
 		local ally_cooldown_reduction = ability:GetSpecialValueFor( "ally_cooldown" )
+		caster:RemoveModifierByName("modifier_sans_e_caster")
+		if ability.target_modifier == self then
+			ability.target_modifier = nil
+		end
 		
 		FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
 		ResolveNPCPositions(parent:GetAbsOrigin(), 150)
@@ -279,19 +313,16 @@ function modifier_sans_e:EndTransition()
 
 		local parent_pos = parent:GetAbsOrigin()
 
-		local ability = self:GetAbility()
 		local impact_radius = ability:GetSpecialValueFor( "impact_radius" )
 		GridNav:DestroyTreesAroundPoint( parent_pos, impact_radius, true )
 
 		local damage = ability:GetSpecialValueFor( "damage" )
 		local impact_stun_duration = ability:GetSpecialValueFor( "impact_stun_duration" )
-		local impact_radius = ability:GetSpecialValueFor( "impact_radius" )
 		if caster:HasArcana() then
 			parent:EmitSound( "sans_e_down_arcana" )
 		else
 			parent:EmitSound( "sans_e_down" )
 		end
-		ParticleManager:ReleaseParticleIndex( self.tele_pfx )
 		local landing_particle
 		if caster:HasArcana() then
 			landing_particle = "particles/sans_e_land_arcana.vpcf"
@@ -391,46 +422,45 @@ function modifier_sans_e:PlayEffects2(target)
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end
 
-function modifier_sans_e:VerticalMotion(unit, dt)
-	if IsServer() then
-		self.current_time = self.current_time + dt
+function modifier_sans_e:UpdateHorizontalMotion(unit, dt)
+	if not IsServer() or not self.has_destination then return end
 
-		local max_height = self:GetAbility():GetSpecialValueFor("max_height")
-		if self.current_time <= self.lift_animation  then
-			self.z_height = self.z_height + ((dt / self.lift_animation) * max_height)
-			unit:SetAbsOrigin(GetGroundPosition(unit:GetAbsOrigin(), unit) + Vector(0,0,self.z_height))
-		elseif self.current_time > (self.duration - self.fall_animation) then
-			self.z_height = self.z_height - ((dt / self.fall_animation) * max_height)
-			if self.z_height < 0 then self.z_height = 0 end
-			unit:SetAbsOrigin(GetGroundPosition(unit:GetAbsOrigin(), unit) + Vector(0,0,self.z_height))
-		else
-			max_height = self.z_height
-		end
+	local elapsed = self:GetElapsedTime()
+	if elapsed < self.horizontal_start_time then return end
 
-		if self.current_time >= self.duration then
-			self:EndTransition()
-			self:Destroy()
-		end
-	end
+	local travel_duration = math.max(self.duration - self.horizontal_start_time, FrameTime())
+	local progress = math.min((elapsed - self.horizontal_start_time) / travel_duration, 1)
+	local position = self.horizontal_start + (self.final_loc - self.horizontal_start) * progress
+	position.z = unit:GetAbsOrigin().z
+	unit:SetAbsOrigin(position)
 end
 
-function modifier_sans_e:HorizontalMotion(unit, dt)
-	if IsServer() then
-		self.distance = self.distance or 0
-		if (self.current_time > (self.duration - self.fall_animation)) then
-			if self.changed_target then
-				local frames_to_end = math.ceil((self.duration - self.current_time) / dt)
-				self.distance = (unit:GetAbsOrigin() - self.final_loc):Length2D() / frames_to_end
-				self.changed_target = false
-			end
-			if (self.current_time + dt) >= self.duration then
-				unit:SetAbsOrigin(self.final_loc)
-				self:EndTransition()
-			else
-				unit:SetAbsOrigin( unit:GetAbsOrigin() + ((self.final_loc - unit:GetAbsOrigin()):Normalized() * self.distance))
-			end
-		end
+function modifier_sans_e:UpdateVerticalMotion(unit, dt)
+	if not IsServer() then return end
+
+	local elapsed = math.min(self:GetElapsedTime(), self.duration)
+	local height = self.max_height
+	if elapsed <= self.lift_animation then
+		height = self.max_height * elapsed / self.lift_animation
+	elseif elapsed > self.duration - self.fall_animation then
+		height = self.max_height * math.max(self.duration - elapsed, 0) / self.fall_animation
 	end
+
+	local position = unit:GetAbsOrigin()
+	position.z = GetGroundHeight(position, unit) + height
+	unit:SetAbsOrigin(position)
+end
+
+function modifier_sans_e:OnHorizontalMotionInterrupted()
+	if not IsServer() or self.destroying then return end
+	self.motion_interrupted = true
+	self:Destroy()
+end
+
+function modifier_sans_e:OnVerticalMotionInterrupted()
+	if not IsServer() or self.destroying then return end
+	self.motion_interrupted = true
+	self:Destroy()
 end
 
 function modifier_sans_e:GetTexture()
@@ -441,10 +471,31 @@ function modifier_sans_e:GetTexture()
 end
 
 function modifier_sans_e:OnDestroy()
-	if IsServer() then
+	if not IsServer() then return end
+
+	self.destroying = true
+	self.parent:RemoveHorizontalMotionController(self)
+	self.parent:RemoveVerticalMotionController(self)
+
+	if self.motion_failed then
+		self.parent:RemoveModifierByName("modifier_sans_e_stun")
+		self.parent:RemoveModifierByName("modifier_sans_e_root")
 		FindClearSpaceForUnit(self.parent, self.parent:GetAbsOrigin(), true)
-		self:GetParent():AddNewModifier(self:GetCaster(), self:GetAbility(), "modifier_sans_pathing", { duration = 0.2})
+		return
 	end
+	if not self.parent:IsAlive() then return end
+
+	if self.has_destination and not self.motion_interrupted then
+		local position = self.parent:GetAbsOrigin()
+		position.x = self.final_loc.x
+		position.y = self.final_loc.y
+		self.parent:SetAbsOrigin(position)
+	end
+
+	local position = self.parent:GetAbsOrigin()
+	position.z = GetGroundHeight(position, self.parent)
+	self.parent:SetAbsOrigin(position)
+	self:EndTransition()
 end
 
 modifier_sans_e_stun = class({})

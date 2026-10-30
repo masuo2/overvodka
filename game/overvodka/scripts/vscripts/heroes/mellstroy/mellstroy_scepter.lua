@@ -3,8 +3,7 @@ LinkLuaModifier( "modifier_mellstroy_scepter", "heroes/mellstroy/mellstroy_scept
 mellstroy_scepter = class({})
 
 function mellstroy_scepter:Precache( context )
-	PrecacheResource( "soundfile", "soundevents/mellstroy_scepter.vsndevts", context )
-    PrecacheResource("particle", "particles/mellstroy_scepter.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/mellstroy/mellstroy_scepter_buff.vpcf", context)
 end
 
 function mellstroy_scepter:GetAbilityTextureName()
@@ -49,7 +48,7 @@ function modifier_mellstroy_scepter:OnCreated(kv)
     if not IsServer() then return end
     self.damage = 0
     self.on_cooldown = false
-    local particle = ParticleManager:CreateParticle("particles/mellstroy_scepter.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
+    local particle = ParticleManager:CreateParticle("particles/heroes/mellstroy/mellstroy_scepter_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
     self:AddParticle(particle, false, false, -1, false, false)
 end
 
@@ -82,7 +81,7 @@ function modifier_mellstroy_scepter:FireMeteors()
     if not meteors_ability then return end
     if meteors_ability:GetLevel() < 1 then return end
     self.k = self.k % 5 + 1
-    local eff = "particles/invoker_chaos_meteor_mell_" .. self.k .. ".vpcf"
+    local eff = "particles/heroes/mellstroy/shared/mellstroy_meteors_projectile_" .. self.k .. ".vpcf"
     EmitSoundOn("mellstroy_scepter_"..self.k, caster)
     local forward_dir = caster:GetForwardVector()
     forward_dir.z = 0

@@ -5,11 +5,8 @@ LinkLuaModifier( "modifier_evelone_e_illusions", "heroes/evelone/evelone_e", LUA
 function evelone_e:Precache(context)
     PrecacheResource("particle", "particles/econ/items/slark/slark_ti6_blade/slark_ti6_blade_essence_shift.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/jakiro/jakiro_ti10_immortal/jakiro_ti10_macropyre_projectile_flame_child_blue.vpcf", context)
-    PrecacheResource("particle", "particles/evelone_e_ulti.vpcf", context)
-    PrecacheResource("particle", "particles/evelone_e_ulti_2.vpcf", context)
-	PrecacheResource("soundfile", "soundevents/evelone_e_1.vsndevts", context)
-	PrecacheResource("soundfile", "soundevents/evelone_e_2.vsndevts", context)
-	PrecacheResource("soundfile", "soundevents/evelone_e_tamaev.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/evelone/evelone_e_ultimate_hit_flame.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/evelone/evelone_e_ultimate_steal.vpcf", context)
 end
 
 function evelone_e:GetIntrinsicModifierName()
@@ -95,7 +92,7 @@ end
 function modifier_evelone_e:PlayEffects( target )
 	local particle_cast = "particles/econ/items/slark/slark_ti6_blade/slark_ti6_blade_essence_shift.vpcf"
     if self:GetParent():HasModifier("modifier_evelone_r") then
-        particle_cast = "particles/evelone_e_ulti_2.vpcf"
+        particle_cast = "particles/heroes/evelone/evelone_e_ultimate_steal.vpcf"
     end
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
 	ParticleManager:SetParticleControl( effect_cast, 1, self:GetParent():GetOrigin() + Vector( 0, 0, 64 ) )
@@ -116,7 +113,7 @@ end
 function modifier_evelone_e:PlayEffectsNew( target )
 	local particle_cast = "particles/econ/items/jakiro/jakiro_ti10_immortal/jakiro_ti10_macropyre_projectile_flame_child_blue.vpcf"
     if self:GetParent():HasModifier("modifier_evelone_r") then
-        particle_cast = "particles/evelone_e_ulti.vpcf"
+        particle_cast = "particles/heroes/evelone/evelone_e_ultimate_hit_flame.vpcf"
     end
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
     ParticleManager:SetParticleControl( effect_cast, 3, self:GetParent():GetOrigin() )

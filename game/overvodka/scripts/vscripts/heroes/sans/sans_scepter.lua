@@ -2,6 +2,9 @@ sans_scepter = class({})
 LinkLuaModifier("modifier_gaster_blaster_scepter", "heroes/sans/sans_scepter", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_sans_scepter_thinker", "heroes/sans/sans_scepter", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_sans_field", "heroes/sans/sans_scepter", LUA_MODIFIER_MOTION_NONE )
+
+local LASER_HEIGHT_OFFSET = Vector(0, 0, 75)
+
 function sans_scepter:GetBehavior()
     return DOTA_ABILITY_BEHAVIOR_POINT + DOTA_ABILITY_BEHAVIOR_AOE
 end
@@ -11,10 +14,7 @@ function sans_scepter:GetAOERadius()
 end
 
 function sans_scepter:GetAbilityTextureName()
-	if self:GetCaster():HasArcana() then
-		return "sans_scepter_arcana"
-	end
-	return "sans_scepter"
+	return self:GetCaster():HasArcana() and "sans_scepter_arcana" or "sans_scepter"
 end
 
 function sans_scepter:Precache(context)
@@ -28,61 +28,42 @@ function sans_scepter:Precache(context)
 	PrecacheResource("particle", "particles/sans_field_formation_arcana.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_gyrocopter/gyro_guided_missile.vpcf", context)
 	PrecacheResource("particle", "particles/gaster_blaster_spawn_arcana.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/gaster_blaster_start.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/gaster_blaster_shoot.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/sans_encount.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/sans_scepter.vsndevts", context)
-	PrecacheResource("soundfile", "soundevents/sans_arcana.vsndevts", context)
 end
 
 function sans_scepter:OnAbilityPhaseStart()
 	EmitSoundOn("sans_encount", self:GetCaster())
 end
-function sans_scepter:GetCooldown(level)
-    return self.BaseClass.GetCooldown( self, level )
-end
-
-function sans_scepter:GetCastRange(location, target)
-    return self.BaseClass.GetCastRange(self, location, target)
-end
-
-function sans_scepter:GetManaCost(level)
-    return self.BaseClass.GetManaCost(self, level)
-end
 
 function sans_scepter:OnSpellStart()
-    if not IsServer() then return end
-    local cursor_pos = self:GetCaster():GetCursorPosition()
-    local num = self:GetSpecialValueFor("count")
-    local radius = self:GetSpecialValueFor("radius")
-	local random_chance = RandomInt(1, 4)
-    local duration = self:GetSpecialValueFor("duration")
-    local hero_vector = GetGroundPosition(cursor_pos + Vector(0, radius, 0), nil)
-	if random_chance == 2 then
-		hero_vector = GetGroundPosition(cursor_pos + Vector(0, -radius, 0), nil)
-	end
-	if random_chance == 3 then
-		hero_vector = GetGroundPosition(cursor_pos + Vector(radius, 0, 0), nil)
-	end
-	if random_chance == 4 then
-		hero_vector = GetGroundPosition(cursor_pos + Vector(-radius, 0, 0), nil)
-	end
-    local caster = self:GetCaster()
-    local delay = self:GetSpecialValueFor("blast_delay")
-    local blaster_radius = self:GetSpecialValueFor("blaster_radius")
-    local laser_length = self:GetSpecialValueFor("laser_length")
-    local laser_width = self:GetSpecialValueFor("laser_width")
-	local unit_name = "npc_gaster_blaster"
-	if caster:HasArcana() then
-		unit_name = "npc_gaster_blaster_arcana"
-	end
+	if not IsServer() then return end
+
+	local caster = self:GetCaster()
+	local cursor_pos = caster:GetCursorPosition()
+	local count = self:GetSpecialValueFor("count")
+	local radius = self:GetSpecialValueFor("radius")
+	local duration = self:GetSpecialValueFor("duration")
+	local delay = self:GetSpecialValueFor("blast_delay")
+	local laser_length = self:GetSpecialValueFor("laser_length")
+	local laser_width = self:GetSpecialValueFor("laser_width")
+	local is_arcana = caster:HasArcana()
+	local unit_name = is_arcana and "npc_gaster_blaster_arcana" or "npc_gaster_blaster"
+	local laser_particle_name = is_arcana and "particles/sans_laser_2_arcana.vpcf" or "particles/sans_laser_2.vpcf"
+	local shoot_sound = is_arcana and "gaster_blaster_shoot_arcana" or "gaster_blaster_shoot"
+	local starting_offsets = {
+		Vector(0, radius, 0),
+		Vector(0, -radius, 0),
+		Vector(radius, 0, 0),
+		Vector(-radius, 0, 0),
+	}
+	local blaster_position = GetGroundPosition(cursor_pos + starting_offsets[RandomInt(1, #starting_offsets)], nil)
+
 	GridNav:DestroyTreesAroundPoint(cursor_pos, radius, true)
-    AddFOWViewer(caster:GetTeamNumber(), cursor_pos, radius + 50, duration, false)
-    self:GetCaster():EmitSound("sans_scepter")
-	if self:GetCaster():HasArcana() then
-		self:GetCaster():EmitSound("sans_scepter_arcana")
+	AddFOWViewer(caster:GetTeamNumber(), cursor_pos, radius + 50, duration, false)
+	caster:EmitSound("sans_scepter")
+	if is_arcana then
+		caster:EmitSound("sans_scepter_arcana")
 	end
-    CreateModifierThinker(
+	CreateModifierThinker(
 		caster,
 		self,
 		"modifier_sans_field",
@@ -91,66 +72,69 @@ function sans_scepter:OnSpellStart()
 		caster:GetTeamNumber(),
 		false
 	)
-    for hero = 1, num*2 do
-        Timers:CreateTimer(0.15 * hero, function()
-            local blaster = CreateUnitByName(unit_name, hero_vector, false, caster, caster, caster:GetTeamNumber())
-			if caster:HasArcana() then
-				local arcana_particle = ParticleManager:CreateParticle("particles/gaster_blaster_spawn_arcana.vpcf", PATTACH_ABSORIGIN_FOLLOW, blaster)
-				ParticleManager:SetParticleControl(arcana_particle, 0, blaster:GetAbsOrigin())
-				ParticleManager:ReleaseParticleIndex(arcana_particle)
+
+	local function CreateBlaster(position)
+		local blaster = CreateUnitByName(unit_name, position, false, caster, caster, caster:GetTeamNumber())
+		local direction = (cursor_pos - position):Normalized()
+		blaster:SetForwardVector(direction)
+		blaster:AddNewModifier(caster, self, "modifier_gaster_blaster_scepter", {})
+
+		if is_arcana then
+			local spawn_particle = ParticleManager:CreateParticle("particles/gaster_blaster_spawn_arcana.vpcf", PATTACH_ABSORIGIN_FOLLOW, blaster)
+			ParticleManager:SetParticleControl(spawn_particle, 0, position)
+			ParticleManager:ReleaseParticleIndex(spawn_particle)
+		end
+
+		Timers:CreateTimer(delay, function()
+			if not IsValid(blaster) or not blaster:IsAlive() then return end
+
+			local laser_origin = blaster:GetAbsOrigin()
+			local laser_end = laser_origin + direction * laser_length
+			local units = FindUnitsInLine(
+				caster:GetTeamNumber(),
+				laser_origin,
+				laser_end,
+				nil,
+				laser_width,
+				DOTA_UNIT_TARGET_TEAM_ENEMY,
+				DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+				0
+			)
+
+			local particle = ParticleManager:CreateParticle(laser_particle_name, PATTACH_ABSORIGIN_FOLLOW, blaster)
+			ParticleManager:SetParticleControl(particle, 9, laser_origin + LASER_HEIGHT_OFFSET)
+			ParticleManager:SetParticleControl(particle, 1, laser_end)
+			ParticleManager:ReleaseParticleIndex(particle)
+			blaster:EmitSound(shoot_sound)
+
+			local damage_table = {
+				attacker = caster,
+				damage = self:GetSpecialValueFor("damage"),
+				damage_type = self:GetAbilityDamageType(),
+				ability = self,
+			}
+			for _, unit in ipairs(units) do
+				damage_table.victim = unit
+				ApplyDamage(damage_table)
 			end
-            blaster:SetAbsOrigin(hero_vector)
-            blaster:AddNewModifier(caster, self, "modifier_gaster_blaster_scepter", {duration = delay + 1})
-            local vDirection = (cursor_pos - blaster:GetAbsOrigin()):Normalized()
-            blaster:SetForwardVector(vDirection)
-            Timers:CreateTimer(delay, function()
-                if not blaster:IsNull() and blaster:IsAlive() then
-                    local laser_end = blaster:GetAbsOrigin() + vDirection * laser_length
-                    local units = FindUnitsInLine(
-                        caster:GetTeamNumber(),
-                        blaster:GetAbsOrigin(),
-                        laser_end,
-                        nil,
-                        laser_width,
-                        DOTA_UNIT_TARGET_TEAM_ENEMY,
-                        DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-                        0
-                    )
-					local particle_name
-					if caster:HasArcana() then
-						particle_name = "particles/sans_laser_2_arcana.vpcf"
-					else
-						particle_name = "particles/sans_laser_2.vpcf"
-					end
-                    local particle = ParticleManager:CreateParticle(particle_name, PATTACH_ABSORIGIN_FOLLOW, blaster)
-                    ParticleManager:SetParticleControl(particle, 9, blaster:GetAbsOrigin() + Vector(0, 0, 75))
-                    ParticleManager:SetParticleControl(particle, 1, laser_end)
-                    ParticleManager:ReleaseParticleIndex(particle)
-                    if caster:HasArcana() then
-						blaster:EmitSound("gaster_blaster_shoot_arcana")
-					else
-						blaster:EmitSound("gaster_blaster_shoot")
-					end
-                    local damage_table = {
-                        attacker = caster,
-                        damage = self:GetSpecialValueFor("damage"),
-                        damage_type = self:GetAbilityDamageType(),
-                        ability = self,
-                    }
-                    for _,unit in pairs(units) do
-                        damage_table.victim = unit
-                        ApplyDamage(damage_table)
-                    end
-				Timers:CreateTimer(0.5, function()
-					UTIL_Remove(blaster)
-				end)
-                end
-            end)
-            hero_vector = RotatePosition(cursor_pos, QAngle(0, 360 / num, 0), hero_vector)
-            hero_vector = GetGroundPosition(hero_vector, nil)
-        end)
-    end
-    CreateModifierThinker(self:GetCaster(), self, "modifier_sans_scepter_thinker", {duration = duration, radius = radius}, cursor_pos, self:GetCaster():GetTeamNumber(), false)
+
+			Timers:CreateTimer(0.5, function()
+				if not IsValid(blaster) then return end
+				blaster:AddNoDraw()
+                blaster:ForceKill(false)
+			end)
+		end)
+	end
+
+	for index = 1, count * 2 do
+		local scheduled_position = blaster_position
+		Timers:CreateTimer(0.15 * index, function()
+			CreateBlaster(scheduled_position)
+		end)
+		blaster_position = GetGroundPosition(RotatePosition(cursor_pos, QAngle(0, 360 / count, 0), blaster_position), nil)
+	end
+
+	CreateModifierThinker(caster, self, "modifier_sans_scepter_thinker", { duration = duration, radius = radius }, cursor_pos, caster:GetTeamNumber(), false)
 end
 
 modifier_sans_scepter_thinker = class({})
@@ -176,31 +160,19 @@ function modifier_gaster_blaster_scepter:IsHidden() return true end
 function modifier_gaster_blaster_scepter:IsPurgable() return false end
 
 function modifier_gaster_blaster_scepter:OnCreated()
-    if not IsServer() then return end
+	if not IsServer() then return end
+	self:GetParent():EmitSound(self:GetCaster():HasArcana() and "gaster_blaster_start_arcana" or "gaster_blaster_start")
+end
 
-    local parent = self:GetParent()
-    if self:GetCaster():HasArcana() then
-        parent:EmitSound("gaster_blaster_start_arcana")
-    else
-        parent:EmitSound("gaster_blaster_start")
-    end
-end
 function modifier_gaster_blaster_scepter:CheckState()
-    return {
-            [MODIFIER_STATE_UNSELECTABLE]=true,
-            [MODIFIER_STATE_NO_HEALTH_BAR]=true,
-            [MODIFIER_STATE_INVULNERABLE]=true,
-            [MODIFIER_STATE_OUT_OF_GAME]=true,
-            [MODIFIER_STATE_NO_UNIT_COLLISION]=true,
-            [MODIFIER_STATE_NOT_ON_MINIMAP]=true,
-        }
-end
-function modifier_gaster_blaster_scepter:OnDestroy()
-    if not IsServer() then return end
-    if self.particle then
-        ParticleManager:DestroyParticle(self.particle, false)
-        ParticleManager:ReleaseParticleIndex(self.particle)
-    end
+	return {
+		[MODIFIER_STATE_UNSELECTABLE] = true,
+		[MODIFIER_STATE_NO_HEALTH_BAR] = true,
+		[MODIFIER_STATE_INVULNERABLE] = true,
+		[MODIFIER_STATE_OUT_OF_GAME] = true,
+		[MODIFIER_STATE_NO_UNIT_COLLISION] = true,
+		[MODIFIER_STATE_NOT_ON_MINIMAP] = true,
+	}
 end
 
 function modifier_gaster_blaster_scepter:GetEffectName()
@@ -295,7 +267,6 @@ function modifier_sans_field:GetModifierMoveSpeed_Limit( params )
 	if wall_angle<=90 then
 		if over_walls then
 			limit = self.min_speed
-			self:RemoveMotions()
 		else
 			limit = (wall_distance/self.width)*self.max_min + self.min_speed
 		end
@@ -304,14 +275,6 @@ function modifier_sans_field:GetModifierMoveSpeed_Limit( params )
 	end
 
 	return limit
-end
-
-function modifier_sans_field:RemoveMotions()
-	local modifiers = self.parent:FindAllModifiers(  )
-
-	for _,modifier in pairs(modifiers) do
-		-- print("modifier:",modifier,modifier:GetName())
-	end
 end
 
 function modifier_sans_field:OnIntervalThink()
@@ -347,12 +310,6 @@ end
 
 function modifier_sans_field:GetAuraSearchFlags()
 	return 0
-end
-
-function modifier_sans_field:GetAuraEntityReject( hEntity )
-	if IsServer() then
-	end
-	return false
 end
 
 function modifier_sans_field:PlayEffects1()

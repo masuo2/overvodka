@@ -5,9 +5,8 @@ LinkLuaModifier("modifier_prince_w_burst",  "heroes/prince/prince_w", LUA_MODIFI
 prince_w = class({})
 
 function prince_w:Precache(ctx)
-    PrecacheResource("particle", "particles/prince_w_stack.vpcf", ctx)
-    PrecacheResource("particle", "particles/prince_w_debuff.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/prince_sounds.vsndevts", ctx)
+    PrecacheResource("particle", "particles/heroes/prince/prince_w_stack.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/prince/prince_w_debuff.vpcf", ctx)
 end
 
 function prince_w:GetIntrinsicModifierName()
@@ -67,7 +66,7 @@ function modifier_prince_w_stacks:IsDebuff()   return true  end
 function modifier_prince_w_stacks:OnCreated()
     self.resist_per_stack = self:GetAbility() and self:GetAbility():GetSpecialValueFor("magic_resist") or 0
     if not IsServer() then return end
-    self.pfx = ParticleManager:CreateParticle("particles/prince_w_stack.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
+    self.pfx = ParticleManager:CreateParticle("particles/heroes/prince/prince_w_stack.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(self.pfx, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(self.pfx, 1, Vector(0, self:GetStackCount(), 0))
     ParticleManager:SetParticleControl(self.pfx, 3, self:GetParent():GetAbsOrigin())
@@ -135,7 +134,7 @@ function modifier_prince_w_burst:GetModifierMagicalResistanceBonus()
 end
 
 function modifier_prince_w_burst:GetEffectName()
-    return "particles/prince_w_debuff.vpcf"
+    return "particles/heroes/prince/prince_w_debuff.vpcf"
 end
 
 function modifier_prince_w_burst:GetEffectAttachType()

@@ -3,6 +3,8 @@ LinkLuaModifier("modifier_worstsup_innate_aura", "heroes/worstsup/worstsup_innat
 
 worstsup_innate = class({})
 
+
+
 function worstsup_innate:GetIntrinsicModifierName()
     return "modifier_worstsup_innate"
 end
@@ -75,14 +77,7 @@ function modifier_worstsup_innate_aura:OnAbilityExecuted(params)
         if own_ability and not own_ability:IsNull() then
             local ability_name = own_ability:GetAbilityName()
             if ability_name ~= "worstsup_q" and ability_name ~= "worstsup_q_dota" then
-                local remaining_cooldown = own_ability:GetCooldownTimeRemaining()
-                if remaining_cooldown > 0 then
-                    local new_cooldown = math.max(remaining_cooldown - cd_reduction, 0)
-                    own_ability:EndCooldown()
-                    if new_cooldown > 0 then
-                        own_ability:StartCooldown(new_cooldown)
-                    end
-                end
+                Cooldowns:ReduceRemaining(own_ability, cd_reduction)
             end
         end
     end

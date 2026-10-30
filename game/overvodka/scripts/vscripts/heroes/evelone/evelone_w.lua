@@ -4,11 +4,9 @@ LinkLuaModifier( "modifier_evelone_w_smoke_buff", "heroes/evelone/evelone_w", LU
 evelone_w = class({})
 
 function evelone_w:Precache(context)
-    PrecacheResource("particle", "particles/evelone_w.vpcf", context)
-    PrecacheResource("particle", "particles/evelone_w_night.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/evelone/evelone_w_zone.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/evelone/evelone_w_zone_night.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_phantom_assassin_persona/pa_persona_crit_impact.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/evelone_w.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/evelone_w_hit.vsndevts", context)
 end
 
 function evelone_w:GetCooldown(level)
@@ -45,9 +43,9 @@ function modifier_evelone_w_smoke:IsAura() return true end
 function modifier_evelone_w_smoke:OnCreated()
     if not IsServer() then return end
     self.radius = self:GetAbility():GetSpecialValueFor("radius")
-    local particle_name = "particles/evelone_w.vpcf"
+    local particle_name = "particles/heroes/evelone/evelone_w_zone.vpcf"
     if self:GetCaster():HasModifier("modifier_evelone_r") then
-        particle_name = "particles/evelone_w_night.vpcf"
+        particle_name = "particles/heroes/evelone/evelone_w_zone_night.vpcf"
     end
     local particle = ParticleManager:CreateParticle(particle_name, PATTACH_WORLDORIGIN, self:GetParent())
     ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())

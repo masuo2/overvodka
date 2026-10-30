@@ -4,10 +4,10 @@ LinkLuaModifier( "modifier_ebanko_q_slow", "heroes/ebanko/ebanko_q.lua", LUA_MOD
 ebanko_q = class({})
 
 function ebanko_q:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/ebanko_sounds.vsndevts", context)
 	PrecacheResource( "particle", "particles/econ/items/crystal_maiden/ti7_immortal_shoulder/cm_ti7_immortal_frostbite.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/ebanul_moroz.vsndevts", context )
+	PrecacheResource( "particle", "particles/heroes/ebanko/ebanko_q_cast_aoe.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/crystal_maiden/cm_screeauk/cm_screeauk_arcana_body_ambient.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/zima_holoda.vsndevts", context )
 end
 
 function ebanko_q:OnSpellStart()
@@ -15,16 +15,7 @@ function ebanko_q:OnSpellStart()
 	local caster = self:GetCaster()
 	local duration = self:GetSpecialValueFor("duration")
 	local radius = self:GetSpecialValueFor("radius")
-	local targets = FindUnitsInRadius(caster:GetTeamNumber(),
-		caster:GetAbsOrigin(),
-		nil,
-		radius,
-		DOTA_UNIT_TARGET_TEAM_ENEMY,
-		DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO,
-		DOTA_UNIT_TARGET_FLAG_NOT_MAGIC_IMMUNE_ALLIES,
-		FIND_ANY_ORDER,
-		false
-	)
+	local targets = FindUnitsInRadius(caster:GetTeamNumber(), caster:GetAbsOrigin(), nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO, 0, 0, false)
 	local k = caster._ebanko_q_sound_index or 0
 	if (k % 2 == 0) then
 		EmitSoundOn("zima_holoda", caster)
@@ -35,6 +26,10 @@ function ebanko_q:OnSpellStart()
 	for _,unit in pairs(targets) do
 		unit:AddNewModifier(caster, self, "modifier_ebanko_q", {duration = duration})
 	end
+	local p = ParticleManager:CreateParticle("particles/heroes/ebanko/ebanko_q_cast_aoe.vpcf", PATTACH_WORLDORIGIN, nil)
+	ParticleManager:SetParticleControl(p, 0, caster:GetAbsOrigin())
+	ParticleManager:SetParticleControl(p, 3, Vector(radius + 45, 0, 0))
+	ParticleManager:ReleaseParticleIndex(p)
 end
 
 modifier_ebanko_q = class({})
@@ -78,7 +73,9 @@ end
 
 function modifier_ebanko_q:OnDestroy()
 	if not IsServer() then return end
-	self:GetParent():AddNewModifier(self:GetCaster(), self:GetAbility(), "modifier_ebanko_q_slow", {duration = self:GetAbility():GetSpecialValueFor("slow_dur")})
+	local slow_dur = self:GetAbility():GetSpecialValueFor("slow_dur")
+	if slow_dur <= 0 then return end
+	self:GetParent():AddNewModifier(self:GetCaster(), self:GetAbility(), "modifier_ebanko_q_slow", {duration = slow_dur})
 end
 
 modifier_ebanko_q_slow = class({})

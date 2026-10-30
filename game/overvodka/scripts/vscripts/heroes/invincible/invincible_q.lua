@@ -5,9 +5,9 @@ invincible_q = class({})
 function invincible_q:Precache(context)
     PrecacheResource("particle", "particles/status_fx/status_effect_dark_willow_wisp_fear.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_muerta/muerta_spell_fear_debuff.vpcf", context)
-    PrecacheResource("particle", "particles/invincible_q.vpcf", context)
-	PrecacheResource("particle", "particles/invincible_q_arcana.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/invincible_q.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/invincible/invincible_q_projectile.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/invincible/skins/arcana/invincible_q_projectile.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/invincible_sounds.vsndevts", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_phantom_assassin.vsndevts", context)
 end
 
@@ -47,10 +47,10 @@ function invincible_q:OnSpellStart()
     local target = self:GetCursorTarget()
     if not target or target:IsNull() then return end
 
-    local particle = "particles/invincible_q.vpcf"
+    local particle = "particles/heroes/invincible/invincible_q_projectile.vpcf"
     local sound = "invincible_q"
     if caster:HasArcana() then
-        particle = "particles/invincible_q_arcana.vpcf"
+        particle = "particles/heroes/invincible/skins/arcana/invincible_q_projectile.vpcf"
         sound = "invincible_q_arcana"
     end
 

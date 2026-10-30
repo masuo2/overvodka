@@ -3,6 +3,14 @@
 {
 	"Version"       "1"
 
+	"overvodka_car_hook"
+	{
+		"BaseClass"			"ability_lua"
+		"ScriptFile"		"systems/overvodka_car"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_HIDDEN | DOTA_ABILITY_BEHAVIOR_PASSIVE"
+		"MaxLevel"			"1"
+	}
+
 	"dota_ability_throw_coin"
 	{
 		"BaseClass"							"ability_datadriven"
@@ -396,12 +404,6 @@
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_PURE"
 		"AbilityCastAnimation"			"ACT_DOTA_CAST_ABILITY_1"
 		"AbilityTextureName"			"adod"
-		"precache"
-		{
-			"particle"					"particles/units/heroes/hero_chen/chen_test_of_faith.vpcf"
-			"particle"					"particles/ogre_magi_arcana_egg_run_new.vpcf"
-			"soundfile"					"soundevents/zizi.vsndevts"
-		}
 		"AbilityCastPoint"				"0.3 0.3 0.3 0.3"
 		"AbilityCastRange"				"600 600 600 600"
 		"AbilityCooldown"				"13"
@@ -445,13 +447,6 @@
 		"AbilityCooldown"               "34 30 26 22"
 		"AbilityManaCost"               "100 125 150 175"
 		"AbilityCastAnimation"			"ACT_DOTA_CAST_ABILITY_2"
-		"precache"
-		{
-			"soundfile" "soundevents/vkusno.vsndevts"
-			"particle"	"particles/units/heroes/hero_lycan/lycan_shapeshift_buff.vpcf"
-			"particle"  "particles/units/heroes/hero_lycan/lycan_shapeshift_revert.vpcf"
-			"particle"  "particles/units/heroes/hero_lycan/lycan_shapeshift_cast.vpcf"
-		}
 		"AbilityValues"
 		{
 			"duration"
@@ -676,7 +671,7 @@
 				}
 				"damage"
 				{
-					"value"			"75"
+					"value"			"100"
 					"special_bonus_unique_ebanko_1" "+50"
 				}
 				"AbilityCastRange"
@@ -692,20 +687,14 @@
 				"slow_dur"
 				{
 					"value"	"0"
-					"special_bonus_facet_ebanko_q" "+2"
-					"RequiresFacet"	"ebanko_q"
 				}
 				"as_slow"
 				{
-					"value"	"0 0 0 0"
-					"special_bonus_facet_ebanko_q" "-20 -40 -60 -80"
-					"RequiresFacet"	"ebanko_q"
+					"value"	"0"
 				}
 				"ms_slow"
 				{
-					"value"	"0 0 0 0"
-					"special_bonus_facet_ebanko_q" "-30"
-					"RequiresFacet"	"ebanko_q"
+					"value"	"0"
 				}
 		}
 	}
@@ -767,13 +756,13 @@
 		"AOERadius"						"%radius"
 		"AbilityCastPoint"				"0.4"
 		"AbilityCastRange"				"600"
-		"AbilityCooldown"				"25"
+		"AbilityCooldown"				"20"
 		"AbilityManaCost"				"40 60 80 100"
 		"AbilityValues"
 		{
 			"radius"
 			{
-				"value"	"350 425 500 575"
+				"value"	"400 450 500 550"
 				"affected_by_aoe_increase"	"1"
 			}
 			"duration"				"4 5 6 7"
@@ -804,7 +793,7 @@
 		"AbilityUnitTargetFlags"		"DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES"
 		"AbilityTextureName"			"podzho"
 		"MaxLevel"						"1"
-		"AbilityCooldown"				"25"
+		"AbilityCooldown"				"20"
 		"AbilityManaCost"				"150"
 		"AbilityCastRange"				"150"
 		"AbilityCastPoint"				"0.35"
@@ -846,7 +835,7 @@
 				"value"			"9 11 13"
 				"special_bonus_unique_ebanko_8" "+5"
 			}
-			"bonus_movespeed"	"15 20 25"
+			"bonus_movespeed"	"20 25 30"
 			"model_scale"     "1.5"
 			"scepter_duration"	"5"
 		}
@@ -1402,11 +1391,6 @@
 		"MaxLevel"						"1"
 		"RequiredLevel"					"-1"
 		"Innate"						"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_enchantress.vsndevts"
-			"particle"	"particles/units/heroes/hero_enchantress/enchantress_untouchable.vpcf"
-		}
 		"AbilityType"					"ABILITY_TYPE_BASIC"
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_PASSIVE"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_YES"
@@ -1484,13 +1468,6 @@
 		"AbilityUnitDamageType"         "DAMAGE_TYPE_MAGICAL"
 		"AbilityTextureName"            "chef_q"
 		"HasScepterUpgrade"             "1"
-		"precache"
-		{
-			"soundfile"			"soundevents/chef_q_1.vsndevts"
-			"soundfile"			"soundevents/chef_q_2.vsndevts"
-			"soundfile"			"soundevents/chef_q_3.vsndevts"
-			"particle"          "particles/econ/items/beastmaster/bm_shoulder_ti7/bm_shoulder_ti7_roar.vpcf"
-		}
 		"AbilityCastRange"              "700"
 		"AbilityCastPoint"              "0.2"
 		"AbilityCooldown"               "28.0 26.0 24.0 22.0"
@@ -2089,13 +2066,13 @@
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_PASSIVE"
 	}
 	//=================================================================================================================
-	// PENALTY
+	// PENALTY KICK
 	//=================================================================================================================
 	"speed_penalty"
     {
     	"BaseClass"                 	"ability_lua"
 		"ScriptFile"					"heroes/speed/speed_penalty"
-		"AbilityBehavior"           	"DOTA_ABILITY_BEHAVIOR_POINT"
+		"AbilityBehavior"           	"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetType"         "DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
 		"AbilityUnitDamageType"         "DAMAGE_TYPE_MAGICAL"
         "AbilityTextureName"        	"futbik"
@@ -2105,6 +2082,9 @@
 		"AbilityCastPoint"				"0.15"
 		"AbilityValues"
 		{
+				"projectile_distance"	"1050"
+				"width_initial"			"115"
+				"width_end"				"120"
 				"meteor_stun"
 				{
 					"value"		"1.0 1.1 1.2 1.3"
@@ -2223,13 +2203,6 @@
         "MaxLevel"                  "1"
         "IsGrantedByShard"          "1"
         "AbilityTextureName"        "golbet"
-		"precache"
-		{
-			"soundfile"		"soundevents/stavka.vsndevts"
-			"particle"		"particles/speed_shard_start.vpcf"
-			"particle"		"particles/speed_shard_trail.vpcf"
-			"particle"		"particles/speed_shard_shield.vpcf"
-		}
         "AbilityCastRange"          "700"
         "AbilityCastPoint"          "0.5"
         "AbilityCooldown"           "33.0"
@@ -2376,8 +2349,6 @@
 			"spell_lifesteal"
 			{
 				"value"	"0"
-				"special_bonus_facet_dvoreckov_facet_rap"	"2 3 4 5 6 7 8"
-				"RequiresFacet"					"dvoreckov_facet_rap"
 			}
 		}
 	}
@@ -2401,8 +2372,6 @@
 			"cdr"
 			{
 				"value"	"0"
-				"special_bonus_facet_dvoreckov_facet_alco"	"2.0 2.5 3.0 3.5 4.0 4.5 5.0"
-				"RequiresFacet"					"dvoreckov_facet_alco"
 			}
 		}
 	}
@@ -2425,8 +2394,6 @@
 			"dmg"
 			{
 				"value"	"0"
-				"special_bonus_facet_dvoreckov_facet_nico"	"1 2 3 4 5 6 7"
-				"RequiresFacet"					"dvoreckov_facet_nico"
 			}
 		}
 	}
@@ -2487,7 +2454,6 @@
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_NO"
 		"MaxLevel"						"1"
 		"HasShardUpgrade"				"1"
-		"ShardRequiredFacet"			"dvoreckov_facet_rap"
 		"AbilityCastRange"				"500"
 		"AbilityCastPoint"				"0.3"
 		"AbilityCooldown"				"30"
@@ -2503,41 +2469,25 @@
 				"break_distance"
 				{
 					"value"		"800"
-					"special_bonus_facet_dvoreckov_facet_rap"
-					{
-						"value"						"0"
-						"special_bonus_shard"		"+100"
-					}
+					"special_bonus_shard"		"+100"
 				}
 				"tick_interval"				"0.1"
 				"movespeed"
 				{
 					"value"		"-12 -14 -16 -18 -20 -22 -24"
-					"special_bonus_facet_dvoreckov_facet_rap"
-					{
-						"value"						"0"
-						"special_bonus_shard"		"-10"
-					}
+					"special_bonus_shard"		"-10"
 					"levelkey"				"quaslevel"
 				}
 				"shard_magic_resist"
 				{
 					"value"		"0"
-					"special_bonus_facet_dvoreckov_facet_rap"
-					{
-						"value"						"0"
-						"special_bonus_shard"		"+60"
-					}
+					"special_bonus_shard"		"+60"
 				}
 				"shard_stun_duration"
 				{
 					"value"		"0"
-					"special_bonus_facet_dvoreckov_facet_rap"
-					{
-						"value"						"0"
-						"special_bonus_shard"		"+1.3"
-						"RequiresShard"				"1"
-					}
+					"special_bonus_shard"		"+1.5"
+					"RequiresShard"				"1"
 				}
 		}
 	}
@@ -2618,8 +2568,6 @@
 		"AbilityCastPoint"				"0.4"
 		"AbilityCooldown"				"30"
 		"AbilityManaCost"				"150"
-		"HasShardUpgrade"				"1"
-		"ShardRequiredFacet"			"dvoreckov_facet_alco"
 		"AbilityValues"
 		{
 			"radius"
@@ -2639,37 +2587,18 @@
 			"pull_aura_duration"
 			{
 				"value"		"0"
-				"special_bonus_facet_dvoreckov_facet_alco"
-				{
-					"value"						"0"
-					"special_bonus_shard"		"+3"
-					"RequiresShard"				"1"
-				}
 			}
 			"pull_speed"
 			{
 				"value"		"0"
-				"special_bonus_facet_dvoreckov_facet_alco"
-				{
-					"value"						"0"
-					"special_bonus_shard"		"+175"
-					"RequiresShard"				"1"
-				}
 			}
 			"pull_damage_pct"
 			{
 				"value"		"0"
-				"special_bonus_facet_dvoreckov_facet_alco"
-				{
-					"value"						"0"
-					"special_bonus_shard"		"+35"
-					"RequiresShard"				"1"
-				}
 			}
 			"has_facet"
 			{
 				"value"	"0"
-				"special_bonus_facet_dvoreckov_facet_alco" "+1"
 			}
 		}
 	}
@@ -2771,8 +2700,6 @@
 		"AbilityDuration"				"8"
 		"AbilityCooldown"				"25"
 		"AbilityManaCost"				"150"
-		"HasShardUpgrade"				"1"
-		"ShardRequiredFacet"			"dvoreckov_facet_nico"
 		"AbilityValues"
 		{
 				"damage"
@@ -2800,19 +2727,12 @@
 				}
 				"movespeed_slow_per_stack"
 				{
-					"value"		"0"
-					"special_bonus_facet_dvoreckov_facet_nico"
-					{
-						"value"						"0"
-						"special_bonus_shard"		"-3"
-						"RequiresShard"				"1"
-					}
+					"value"		"-3.0"
 				}
 				"slow_duration"				"2.0"
 				"has_facet"
 				{
 					"value"	"0"
-					"special_bonus_facet_dvoreckov_facet_nico" "+1"
 				}
 				"damage_percent"
 				{
@@ -2822,32 +2742,14 @@
 				"bounce_targets"
 				{
 					"value"		"0"
-					"special_bonus_facet_dvoreckov_facet_nico"
-					{
-						"value"						"0"
-						"special_bonus_shard"		"+2"
-						"RequiresShard"				"1"
-					}
 				}
 				"bounce_radius"
 				{
 					"value"		"0"
-					"special_bonus_facet_dvoreckov_facet_nico"
-					{
-						"value"						"0"
-						"special_bonus_shard"		"+500"
-						"RequiresShard"				"1"
-					}
 				}
 				"bounce_damage_pct"
 				{
 					"value"		"0"
-					"special_bonus_facet_dvoreckov_facet_nico"
-					{
-						"value"						"0"
-						"special_bonus_shard"		"+30"
-						"RequiresShard"				"1"
-					}
 				}
 		}
 	}
@@ -2860,7 +2762,7 @@
 		"ScriptFile"					"heroes/dvoreckov/dvoreckov_abilities"
 		"AbilityTextureName"			"zavali"
 		"MaxLevel"						"1"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_HIDDEN | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_HIDDEN | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE | DOTA_ABILITY_BEHAVIOR_AOE"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_YES"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_NO"
 		"AbilityCastAnimation"			"ACT_DOTA_CAST_ABILITY_4"
@@ -2871,7 +2773,7 @@
 		"AbilityValues"
 		{
 				"wave_speed"		"2000.0"
-				"wave_width"		"350"
+				"wave_width"		"300"
 				"silence_duration"
 				{
 					"value"	"1.0 1.4 1.8 2.2 2.6 3.0 3.4"
@@ -2937,7 +2839,8 @@
 					"value"	"0"
 					"special_bonus_unique_dvoreckov_8" "+1"
 				}
-				"max_offset_distance"			"100"
+				"target_search_radius"			"900"
+				"max_offset_distance"			"300"
 				"dota_bonus_cooldown"			"30"
 		}
 	}
@@ -3226,16 +3129,7 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/sahur/sahur_e"
 		"AbilityTextureName"			"redak"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_earthshaker.vsndevts"
-			"soundfile" "soundevents/sahur_e_start.vsndevts"
-			"soundfile"	"soundevents/sahur_e.vsndevts"
-			"particle"	"particles/units/heroes/hero_earthshaker/earthshaker_fissure.vpcf"
-			"particle"	"particles/rubick_fissure.vpcf"
-			"particle"  "particles/econ/items/earthshaker/deep_magma/deep_magma_default/deep_magma_default_fissure.vpcf"
-		}
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_MAGICAL"
@@ -3278,14 +3172,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/sahur/sahur_r"
 		"AbilityTextureName"			"acer"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_disruptor.vsndevts"
-			"soundfile" "soundevents/komp.vsndevts"
-			"soundfile"	"soundevents/sahur_r.vsndevts"
-			"particle"  "particles/disruptor_2022_immortal_static_storm_custom.vpcf"
-			"particle"	"particles/kirill_r_black.vpcf"
-		}
 		"AbilityType"					"ABILITY_TYPE_ULTIMATE"
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_AOE | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_MAGICAL"	
@@ -3758,10 +3644,6 @@
 		"ScriptFile"					"heroes/macan/macan_e"
 		"AbilityTextureName"			"baidul"
 		"IsBreakable"					"1"
-		"precache"
-		{
-			"particle"	"particles/units/heroes/hero_slark/slark_essence_shift.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_PASSIVE"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_NO"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_YES"
@@ -4269,8 +4151,7 @@
 			"aura_radius"   "10000"
 			"backtrack_pct"
 			{
-				"value"		"0"
-				"special_bonus_shard"	"+17"
+				"value"		"17"
 				"RequiresShard"	"1"
 			}
 		}
@@ -4291,12 +4172,6 @@
 		"AbilityTextureName"            "silvername_r_facet_2"
 		"AbilityCooldown"               "85 80 75"
 		"AbilityManaCost"             	"150 200 250"
-		"precache"
-		{
-			"particle"	"particles/units/heroes/hero_lycan/lycan_shapeshift_buff.vpcf"
-			"particle"  "particles/units/heroes/hero_lycan/lycan_shapeshift_revert.vpcf"
-			"particle"  "particles/units/heroes/hero_lycan/lycan_shapeshift_cast.vpcf"
-		}
 		"AbilityValues"
 		{
 			"duration" "16"
@@ -4475,7 +4350,7 @@
 		"AbilityTextureName"			"silvername_shard"
 		"MaxLevel"						"1"
 		"IsGrantedByShard"				"1"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_PASSIVE | DOTA_ABILITY_BEHAVIOR_HIDDEN"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_PASSIVE | DOTA_ABILITY_BEHAVIOR_HIDDEN | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE"
 		"AbilityValues"
 		{
 			"spell_amp"	"1.5"
@@ -4489,7 +4364,7 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/silvername/silvername_megabonk"
 		"AbilityTextureName"			"silvername_megabonk"
-        "AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_PASSIVE | DOTA_ABILITY_BEHAVIOR_HIDDEN"
+        "AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_PASSIVE | DOTA_ABILITY_BEHAVIOR_HIDDEN | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE"
         "AbilityCastAnimation"          "ACT_INVALID"
         "IsBreakable"                   "1"
 		"IsGrantedByScepter"			"1"
@@ -4846,10 +4721,6 @@
 		"AbilityTextureName"			"biznes"
 		"HasScepterUpgrade"				"1"
 		"IsBreakable"					"1"
-		"precache"
-		{
-			"particle"	"particles/units/heroes/hero_bounty_hunter/bounty_hunter_jinda_slow.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_AUTOCAST | DOTA_ABILITY_BEHAVIOR_ATTACK"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -5291,12 +5162,6 @@
 		"ScriptFile"					"heroes/litvin/litvin_zhishi"
 		"AbilityTextureName"			"zhishi"
 		"AbilityCastAnimation"			"ACT_DOTA_CAST_ABILITY_1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_queenofpain.vsndevts"
-			"particle"	"particles/units/heroes/hero_queenofpain/queen_blink_start.vpcf"
-			"particle"	"particles/units/heroes/hero_queenofpain/queen_blink_end.vpcf"
-		}
 		"AbilityType"					"ABILITY_TYPE_ULTIMATE"
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_MAGICAL"
@@ -5354,12 +5219,6 @@
 		"ScriptFile"					"heroes/litvin/litvin_zhishi_dota"
 		"AbilityTextureName"			"zhishi"
 		"AbilityCastAnimation"			"ACT_DOTA_CAST_ABILITY_1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_queenofpain.vsndevts"
-			"particle"	"particles/units/heroes/hero_queenofpain/queen_blink_start.vpcf"
-			"particle"	"particles/units/heroes/hero_queenofpain/queen_blink_end.vpcf"
-		}
 		"AbilityType"					"ABILITY_TYPE_ULTIMATE"
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES | DOTA_ABILITY_BEHAVIOR_AOE | DOTA_ABILITY_BEHAVIOR_HIDDEN"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_MAGICAL"
@@ -5555,8 +5414,8 @@
 				}
 				"spell_amp"
 				{
-					"value" "10 13 16 19"
-					"special_bonus_unique_stariy_2" "+10"
+					"value" "8 10 12 14"
+					"special_bonus_unique_stariy_2" "+8"
 				}
 				"regen"
 				{
@@ -5620,13 +5479,6 @@
 		"AbilityTextureName"			"vovchik"
 		"MaxLevel"						"1"
 		"IsGrantedByShard"				"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_bane.vsndevts"
-			"soundfile"	"soundevents/vovchik.vsndevts"
-			"particle"	"particles/units/heroes/hero_bane/bane_sap.vpcf"
-			"particle"	"particles/econ/items/wraith_king/wraith_king_arcana/wk_arc_reincarn_bone_explosion_style2.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_HIDDEN"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO"
@@ -5674,7 +5526,7 @@
                 "linger_time"       "3.0 4.0 5.0"
                 "linger_create_interval"       "0.1"
                 "damage_interval"   "0.1"
-                "beam_dps_pct"      "5 10 15"
+                "beam_dps_pct"      "4 8 12"
                 "radius"
                 {
                 	"value" "800"
@@ -5800,11 +5652,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/ashab/ashab_slushay"
 		"AbilityTextureName"			"slushay"
-		"precache"
-		{
-			"particle"	"particles/base_statue_destruction_gold_lvl2_new.vpcf"
-			"soundfile"	"soundevents/slushay.vsndevts"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_NO_TARGET"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_PHYSICAL"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_YES"
@@ -5936,7 +5783,7 @@
 		"ScriptFile"					"heroes/ashab/ashab_rocket"
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_IMMEDIATE"
 		"AbilityCooldown"				"60 50 40"
-		"AbilityCastRange"				"1200"
+		"AbilityCastRange"				"900"
 		"AbilityManaCost"				"150 300 450"
 		"AbilityTextureName"			"rocket"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_MAGICAL"
@@ -5947,12 +5794,12 @@
 		{
 				"radius"
 				{
-					"value"	"1200"
+					"value"	"900"
 					"affected_by_aoe_increase"	"1"
 				}
 				"AbilityCastRange"
 				{
-					"value"	"1200"
+					"value"	"900"
 					"affected_by_aoe_increase"	"1"
 				}
 				"damage"			"200 400 600"
@@ -5982,13 +5829,6 @@
 		"IsBreakable"					"1"
 		"Innate"						"1"
 		"MaxLevel"						"1"
-		"precache"
-		{
-			"particle"	"particles/batrider_stickynapalm_impact_new.vpcf"
-			"particle"	"particles/status_fx/status_effect_stickynapalm.vpcf"
-			"particle"	"particles/batrider_napalm_damage_debuff_new.vpcf"
-			"particle"	"particles/batrider_stickynapalm_stack_new.vpcf"
-		}
 		"AbilityCastRange"				"600"
 		"AbilityCastPoint"				"0"
 		"AbilityManaCost"				"0"
@@ -6071,13 +5911,6 @@
 		"ScriptFile"					"heroes/arsen/arsen_konchai"
 		"AbilityTextureName"			"konchai"
 		"HasScepterUpgrade"				"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_bristleback.vsndevts"
-			"soundfile"	"soundevents/konchai.vsndevts"
-			"particle"	"particles/bristleback_viscous_nasal_goo_new.vpcf"
-			"particle"	"particles/bristleback_viscous_nasal_goo_debuff_new.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -6131,14 +5964,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/arsen/arsen_testosteron"
 		"AbilityTextureName"			"testosteron"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_axe.vsndevts"
-			"particle"	"particles/status_fx/status_effect_beserkers_call.vpcf"
-			"particle"	"particles/econ/items/ogre_magi/ogre_ti8_immortal_weapon/ogre_ti8_immortal_bloodlust_buff.vpcf"
-			"particle"	"particles/axe_ti9_beserkers_call_owner_new.vpcf"
-			"particle"	"particles/generic_gameplay/outpost_reward.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_DONT_RESUME_MOVEMENT"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_NO"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_YES"
@@ -6185,15 +6010,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/arsen/arsen_baza"
 		"AbilityTextureName"			"baza"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_doombringer.vsndevts"
-			"soundfile"	"soundevents/baza.vsndevts"
-			"particle"	"particles/units/heroes/hero_doom_bringer/doom_infernal_blade.vpcf"
-			"particle"	"particles/units/heroes/hero_doom_bringer/doom_infernal_blade_impact.vpcf"
-			"particle"	"particles/units/heroes/hero_doom_bringer/doom_infernal_blade_debuff.vpcf"
-			"particle"	"particles/econ/items/vengeful/vengeful_arcana/vengeful_arcana_nether_swap_v3_explosion.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_AUTOCAST | DOTA_ABILITY_BEHAVIOR_ATTACK"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -6255,13 +6071,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/arsen/arsen_tg"
 		"AbilityTextureName"			"tgk"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_mars.vsndevts"
-			"particle"	"particles/units/heroes/hero_mars/mars_arena_of_blood.vpcf"
-			"particle"	"particles/units/heroes/hero_mars/mars_arena_of_blood_spear.vpcf"
-			"particle"	"particles/units/heroes/hero_mars/mars_arena_of_blood_impact.vpcf"
-		}
 		"AbilityType"					"ABILITY_TYPE_ULTIMATE"
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
@@ -6387,7 +6196,7 @@
 		"LinkedAbility"					"nix_pravin"
 		"AbilityValues"
 		{
-			"lifesteal_pct"				"20"
+			"lifesteal_pct"				"30"
 			"bonus_duration"			"3"
 		}
 	}
@@ -6404,7 +6213,7 @@
 		"LinkedAbility"					"nix_levin"
 		"AbilityValues"
 		{
-			"spell_lifesteal"			"20"
+			"spell_lifesteal"			"30"
 			"bonus_duration"			"3"
 		}
 	}
@@ -6484,12 +6293,16 @@
 		"AbilityTextureName"			"semya"
 		"AbilityUnitTargetFlags" 		"DOTA_UNIT_TARGET_FLAG_NOT_ANCIENTS | DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE" 
 		"AbilityUnitDamageType" 		"DAMAGE_TYPE_MAGICAL" 
-		"AbilityCastRange"				"550"
 		"AbilityCastPoint"				"0.1"
 		"AbilityCooldown"				"32 30 28 26"
 		"AbilityManaCost"				"75 90 105 120"
 		"AbilityValues"
 		{
+				"AbilityCastRange"
+				{
+					"value"	"550"
+					"special_bonus_unique_nix_8" "+200"
+				}
 				"duration"				"10"
 				"damage_steal"
 				{
@@ -6515,7 +6328,7 @@
 				}
 				"ms"
 				{
-					"value"	"0.5 1.0 1.5 2.0"
+					"value"	"2.0"
 				}
 		}
 	}
@@ -6690,7 +6503,7 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/pirat/serega_sven"
 		"AbilityTextureName"			"serega_sven"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_MAGICAL"
@@ -6769,15 +6582,6 @@
 		"ScriptFile"					"heroes/pirat/serega_opa"
 		"AbilityTextureName"			"serega_opa"
 		"HasScepterUpgrade"				"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_antimage.vsndevts"
-			"particle"	"particles/units/heroes/hero_antimage/antimage_spellshield.vpcf"
-			"particle"	"particles/units/heroes/hero_antimage/antimage_spellshield_reflect.vpcf"
-			"particle"	"particles/serega_opa.vpcf"
-			"soundfile"	"soundevents/serega_opa.vsndevts"
-			"soundfile"	"soundevents/serega_absorb.vsndevts"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_IMMEDIATE"
 		"AbilityCooldown"				"18 15 12 9"
 		"AbilityManaCost"				"45"
@@ -6856,14 +6660,6 @@
 		"AbilityTextureName"			"serega_song"
 		"MaxLevel"						"1"
 		"IsGrantedByShard"				"1"
-		"precache"
-		{
-			"particle"	"particles/status_fx/status_effect_siren_song.vpcf"
-			"particle"	"particles/units/heroes/hero_siren/naga_siren_siren_song_cast.vpcf"
-			"particle"	"particles/units/heroes/hero_siren/naga_siren_song_aura.vpcf"
-			"particle"	"particles/units/heroes/hero_siren/naga_siren_song_debuff.vpcf"
-			"soundfile"	"soundevents/serega_stop.vsndevts"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_HIDDEN"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_NO"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_NO"
@@ -7021,11 +6817,6 @@
 		"ScriptFile"					"heroes/zolo/zolo_stopapupa"
 		"AbilityTextureName"			"stopapupa"
 		"HasScepterUpgrade"				"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_doombringer.vsndevts"
-			"particle"	"particles/econ/items/abaddon/abaddon_alliance/abaddon_aphotic_shield_alliance_explosion.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_AUTOCAST | DOTA_ABILITY_BEHAVIOR_ATTACK"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -7221,10 +7012,6 @@
 		"ScriptFile"					"heroes/zolo/batya_radiance"
 		"AbilityTextureName"			"batya_radiance"
 		"IsBreakable"					"0"
-		"precache"
-		{
-			"particle"	"particles/econ/items/pudge/pudge_immortal_arm/pudge_immortal_arm_rot_gold.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_PASSIVE | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_MAGICAL"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
@@ -7388,17 +7175,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/cheater/cheater_granades"
 		"AbilityTextureName"			"granade"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_viper.vsndevts"
-			"particle"	"particles/molotov_fire.vpcf"
-			"particle"	"particles/grenade_proj.vpcf"
-			"particle"	"particles/viper_immortal_ti8_nethertoxin_proj_new.vpcf"
-			"particle"	"particles/smoke_proj.vpcf"
-			"particle"	"particles/fire_barracks_new.vpcf"
-			"particle"	"particles/grenade_explosion.vpcf"
-			"particle"	"particles/riki_smokebomb_ti8_new.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"         "DOTA_UNIT_TARGET_TEAM_ENEMY"
     	"AbilityUnitTargetType"         "DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -7739,11 +7515,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/chillguy/chillguy_q"
 		"AbilityTextureName"			"chillguy_q"
-		"precache"
-		{
-			"particle"				"particles/skeletonking_hellfireblast_new.vpcf"
-			"particle"				"particles/skeletonking_hellfireblast_debuff_new.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -7780,12 +7551,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/chillguy/chillguy_w"
 		"AbilityTextureName"			"chillguy_w"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_leshrac.vsndevts"
-			"particle"	"particles/treant_eyesintheforest_new.vpcf"
-			"particle"	"particles/econ/events/fall_2021/bottle_fall_2021_ring_green.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_TOGGLE | DOTA_ABILITY_BEHAVIOR_IGNORE_CHANNEL"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -7849,13 +7614,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/chillguy/chillguy_e"
 		"AbilityTextureName"			"chillguy_e"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_doombringer.vsndevts"
-			"particle"	"particles/units/heroes/hero_doom_bringer/doom_bringer_doom.vpcf"
-			"particle"	"particles/creatures/aghanim/aghanim_blink_arrival_flash.vpcf"
-			"particle"	"particles/econ/items/crystal_maiden/crystal_maiden_maiden_of_icewrack/maiden_freezing_field_explosion_white_arcana1.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -7894,10 +7652,6 @@
 		"ScriptFile"					"heroes/chillguy/chillzone"
 		"AbilityTextureName"			"chillzone"
 		"MaxLevel"						"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_faceless_void.vsndevts"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_AOE | DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_HIDDEN"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_NO"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_YES"
@@ -8026,12 +7780,6 @@
 		"ScriptFile"				"heroes/sasavot/sasavot_q"
 		"AbilityTextureName"		"sasavot_q"
 		"HasScepterUpgrade"			"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_sniper.vsndevts"
-			"particle"	"particles/clockwerk_2022_cc_rocket_flare_new.vpcf"
-			"particle"	"particles/units/heroes/hero_sniper/sniper_crosshair.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_NORMAL_WHEN_STOLEN | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -8131,17 +7879,6 @@
 		"AbilityChannelAnimation"		"ACT_DOTA_TAUNT"
 		"AbilityCooldown"				"25.0"
 		"AbilityManaCost"				"50 65 80 95"
-		"precache"
-		{
-			"soundfile"	"soundevents/sasavot_dance_1.vsndevts"
-			"soundfile"	"soundevents/sasavot_dance_2.vsndevts"
-			"soundfile"	"soundevents/sasavot_dance_success.vsndevts"
-			"soundfile"	"soundevents/sasavot_dance_interrupt.vsndevts"
-			"particle"	"particles/units/heroes/hero_dragon_knight/dragon_knight_transform_green_mid.vpcf"
-			"particle"	"particles/units/heroes/hero_dragon_knight/dragon_knight_transform_red.vpcf"
-			"particle"	"particles/black_king_bar_avatar_sasavot.vpcf"
-			"particle"	"particles/sasavot_e.vpcf"
-		}
 		"AbilityValues"
 		{
 			"cast_duration"	"4.0"
@@ -8192,10 +7929,6 @@
 		"AbilityTextureName"			"sasavot_shard"
 		"MaxLevel"						"1"
 		"IsGrantedByShard"				"1"
-		"precache"
-		{
-			"particle"	"particles/doom_bringer_doom_sasavot.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_HIDDEN"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -8220,11 +7953,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/sasavot/sasavot_r"
 		"AbilityTextureName"			"sasavot_r"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_ursa.vsndevts"
-			"particle"	"particles/units/heroes/hero_ursa/ursa_enrage_buff.vpcf"
-		}
 		"AbilityType"					"ABILITY_TYPE_ULTIMATE"
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_IMMEDIATE"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_NO"
@@ -8265,17 +7993,6 @@
 		"AbilityCastAnimation"			"ACT_DOTA_CAST_ABILITY_4"
 		"AbilityCastPoint"				"0.2"
 		"AbilityManaCost"				"100 150 200"
-		"precache"
-		{
-			"soundfile"	"soundevents/sasavot_r_tick.vsndevts"
-			"soundfile"	"soundevents/sasavot_r_success.vsndevts"
-			"soundfile"	"soundevents/sasavot_r_new_start.vsndevts"
-			"soundfile"	"soundevents/sasavot_dance_interrupt.vsndevts"
-			"particle"	"particles/venomancer_noxious_contagion_buff_overhead_virus_new.vpcf"
-			"particle"	"particles/units/heroes/hero_demonartist/hero_demonartist_track_shield.vpcf"
-			"particle"	"particles/units/heroes/hero_phantom_assassin/phantom_assassin_crit_impact.vpcf"
-			"particle"	"particles/econ/items/lifestealer/ls_ti10_immortal/ls_ti10_immortal_infest_radial_burst_blood.vpcf"
-		}
 		"AbilityValues"
 		{
 			"AbilityCooldown"
@@ -8498,11 +8215,6 @@
 		"AbilityCastPoint"				"0.05"
 		"AbilityCooldown"				"30.0 26.0 22.0 18.0"
 		"AbilityManaCost"				"140 125 110 95"
-		"precache"
-		{
-			"particle"	"particles/status_fx/status_effect_marci_sidekick.vpcf"
-			"particle"	"particles/units/heroes/hero_marci/marci_sidekick_self_buff.vpcf"
-		}
 		"AbilityValues"
 		{
 				"duration"				"4.0"
@@ -8604,12 +8316,6 @@
 		"MaxLevel"						"1"
 		"Innate"						"1"
 		"HasScepterUpgrade"				"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_skeletonking.vsndevts"
-			"particle"	"particles/econ/items/wraith_king/wraith_king_arcana/wk_arc_reincarn.vpcf"
-			"particle"	"particles/econ/items/wraith_king/wraith_king_arcana/wk_arc_slow_debuff.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_PASSIVE"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_FRIENDLY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO"
@@ -8732,7 +8438,7 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/papich/papich_q"
 		"AbilityTextureName"			"papich_q"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_MAGICAL"	
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_NO"
 		"HasShardUpgrade"				"1"
@@ -8913,11 +8619,6 @@
 		"ScriptFile"					"heroes/papich/papich_q_clone"
 		"AbilityTextureName"			"papich_q_clone"
 		"MaxLevel"						"3"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_slark.vsndevts"
-			"particle"	"particles/status_fx/status_effect_frost.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES | DOTA_ABILITY_BEHAVIOR_HIDDEN | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_NO"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_NO"
@@ -8958,13 +8659,6 @@
 		"AbilityCastAnimation"			"ACT_DOTA_CAST_ABILITY_2"
 		"AbilityCooldown"				"15.0"	
 		"AbilityManaCost"				"75 125 175"
-		"precache"
-		{
-			"soundfile"					"soundevents/game_sounds_heroes/game_sounds_troll_warlord.vsndevts"
-			"particle"					"particles/econ/items/troll_warlord/troll_ti10_shoulder/troll_ti10_whirling_axe_melee.vpcf"
-			"soundfile"					"soundevents/papich_w_clone.vsndevts"
-			"particle"					"particles/econ/items/bloodseeker/bloodseeker_crownfall_immortal/bloodseeker_crownfall_immortal_rupture.vpcf"
-		}
 		"AbilityValues"
 		{
 				"damage"					"100 200 300"
@@ -9412,17 +9106,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/rostik/rostik_q"
 		"AbilityTextureName"			"rostik_q"
-		"precache"
-		{
-			"soundfile"	"soundevents/rostik_q_start.vsndevts"
-			"soundfile"	"soundevents/rostik_q_start_fitil.vsndevts"
-			"soundfile"	"soundevents/rostik_q_fly.vsndevts"
-			"soundfile"	"soundevents/rostik_q_exp.vsndevts"
-			"particle"	"particles/rostik_q_exp.vpcf"
-			"particle"	"particles/rostik_q.vpcf"
-			"particle"	"particles/rostik_q_timer.vpcf"
-			"particle"	"particles/rostik_q_2.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_IMMEDIATE"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_MAGICAL"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_YES_STRONG"
@@ -9522,15 +9205,6 @@
 		"AbilityCastPoint"				"0.3"
 		"AbilityManaCost"		   		"120 160 200 240"
 		"AbilityCooldown"		   		"28 26 24 22"
-		"precache"
-		{
-			"particle"	"particles/rostik_w.vpcf"
-			"particle"	"particles/rostik_q_lightning.vpcf"
-			"particle"	"particles/mk_ti9_immortal_army_radius_b_rostik.vpcf"
-			"soundfile"	"soundevents/rostik_w_bolt.vsndevts"
-			"soundfile"	"soundevents/rostik_w.vsndevts"
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_zuus.vsndevts"
-		}
 		"AbilityValues"
 		{
 			"duration"					"5"
@@ -9708,16 +9382,8 @@
 		"ScriptFile"					"heroes/rostik/rostik_r"
 		"AbilityTextureName"			"rostik_r"
 		"HasShardUpgrade"				"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/game_sounds_heroes/game_sounds_earth_spirit.vsndevts"
-			"soundfile"	"soundevents/rostik_r.vsndevts"
-			"particle"	"particles/rostik_r_fire.vpcf"
-			"particle"	"particles/rostik_r.vpcf"
-			"particle"	"particles/rostik_r_fire_debuff.vpcf"
-		}
 		"AbilityType"					"ABILITY_TYPE_ULTIMATE"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING | DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING | DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO"
 		"AbilityUnitTargetFlags"		"DOTA_UNIT_TARGET_FLAG_NOT_CREEP_HERO"
@@ -9740,6 +9406,7 @@
 				"radius"				"160"
 				"speed"					"2000"
 				"distance"				"800.0 900.0 1000.0"
+				"collision_radius"		"150"
 				"delay"					"0.2"
 				"damage"				"130 260 390"
 				"move_slow"				"80"
@@ -10067,14 +9734,8 @@
 		"ScriptFile"					"heroes/5opka/peterka_r"
 		"AbilityTextureName"			"peterka_r"
 		"HasScepterUpgrade"				"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/5opka_r.vsndevts"
-			"particle"	"particles/peterka_r.vpcf"
-			"particle"	"particles/peterka_r_cast.vpcf"
-		}
 		"AbilityType"					"ABILITY_TYPE_ULTIMATE"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_MAGICAL"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_NO"
 		"AbilityCastRange"				"600"
@@ -10241,19 +9902,6 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/sans/sans_w"
 		"AbilityTextureName"			"sans_w"
-		"precache"
-		{
-			"soundfile" "soundevents/sans_w_wall.vsndevts"
-			"soundfile" "soundevents/sans_encount.vsndevts"
-			"soundfile" "soundevents/sans_damage.vsndevts"
-			"soundfile" "soundevents/sans_arcana.vsndevts"
-			"particle"	"particles/rubick_fissure.vpcf"
-			"particle"  "particles/sans_wall.vpcf"
-			"particle"  "particles/sans_wall_arcana.vpcf"
-			"particle"  "particles/sans_wall_w.vpcf"
-			"particle"  "particles/sans_wall_w_arcana.vpcf"
-			"particle"	"particles/ui_mouseactions/custom_range_finder_cone_dual.vpcf"
-		}
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_VECTOR_TARGETING"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
@@ -10316,27 +9964,6 @@
 		"AbilityCastPoint"				"0.1"
 		"AbilityManaCost"				"70 100 130 160"
 		"AbilityCooldown" 				"23 22 21 20"
-		"precache"
-		{
-			"soundfile" 				"soundevents/sans_e_start.vsndevts"
-			"soundfile" 				"soundevents/sans_e_up.vsndevts"
-			"soundfile" 				"soundevents/sans_e_down.vsndevts"
-			"soundfile" 				"soundevents/sans_damage.vsndevts"
-			"soundfile" 				"soundevents/sans_arcana.vsndevts"
-			"particle"					"particles/sans_wall_e.vpcf"
-			"particle"					"particles/sans_wall_e_blue.vpcf"
-			"particle"					"particles/sans_wall_e_orange.vpcf"
-			"particle"					"particles/sans_wall_e_arcana.vpcf"
-			"particle"					"particles/sans_wall_e_blue_arcana.vpcf"
-			"particle"					"particles/sans_wall_e_orange_arcana.vpcf"
-			"particle"					"particles/sans_e_arcana.vpcf"
-			"particle"					"particles/sans_e_land_arcana.vpcf"
-			"particle"					"particles/sans_e_marker_arcana.vpcf"
-			"particle"					"particles/sans_e.vpcf"
-			"particle"					"particles/sans_e_land.vpcf"
-			"particle"					"particles/sans_e_marker.vpcf"
-			"particle"					"particles/error_sans/error_sans_nets.vpcf"
-		}
 		"AbilityValues"
 		{
 				"damage"					"100 150 200 250"
@@ -10550,7 +10177,7 @@
 	{
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/evelone/evelone_q"
-		"AbilityBehavior"			    "DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES"
+		"AbilityBehavior"			    "DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"SpellImmunityType"			 	"SPELL_IMMUNITY_ENEMIES_NO"
 		"AbilityUnitTargetFlags"		"DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES"
@@ -10581,6 +10208,7 @@
 				"value"				"550 600 650 700"
 			}
 			"speed"					"2000"
+			"hit_radius"				"100"
 			"slowing"
 			{
 				"value"	"-25"
@@ -11121,6 +10749,7 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/azazin/azazin_q"
 		"AbilityTextureName"			"azazin_q"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_YES"
@@ -11133,7 +10762,6 @@
 				"cast_range"
 				{
 					"value"	"700 750 800 850"
-					"special_bonus_facet_azazin_facet_q" "=1000 =1100 =1200 =1300"
 					"special_bonus_unique_azazin_3" "+150"
 				}
 				"min_pull"		"100"
@@ -11146,52 +10774,46 @@
 				"cast_point"
 				{
 					"value"	"0.1"
-					"special_bonus_facet_azazin_facet_q" "=0.3"
-				}
-				"hook"
-				{
-					"value"	"0"
-					"special_bonus_facet_azazin_facet_q" "+1"
-				}
-				"hook_distance"
-				{
-					"value"	"0"
-					"special_bonus_facet_azazin_facet_q" "=1000 =1100 =1200 =1300"
-					"RequiresFacet"	"azazin_facet_q"
-				}
-				"hook_speed"
-				{
-					"value"	"0"
-					"special_bonus_facet_azazin_facet_q" "=1450"
-					"RequiresFacet"	"azazin_facet_q"
-				}
-				"damage"
-				{
-					"value"	"0"
-					"special_bonus_facet_azazin_facet_q" "=100 =200 =300 =400"
-					"RequiresFacet"	"azazin_facet_q"
-				}
-				"hook_width"
-				{
-					"value"	"0"
-					"special_bonus_facet_azazin_facet_q" "=100"
-					"RequiresFacet"	"azazin_facet_q"
-				}
-				"vision_radius"
-				{
-					"value"	"0"
-					"special_bonus_facet_azazin_facet_q" "=500"
-				}
-				"vision_duration"
-				{
-					"value"	"0"
-					"special_bonus_facet_azazin_facet_q" "=4"
 				}
 				"tether"
 				{
 					"value"	"0"
 					"special_bonus_unique_azazin_7"	"+1"
 				}
+		}
+	}
+	"azazin_q_hook"
+	{
+		"BaseClass"						"ability_lua"
+		"ScriptFile"					"heroes/azazin/azazin_q"
+		"AbilityTextureName"			"azazin_q"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING | DOTA_ABILITY_BEHAVIOR_AOE"
+		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_YES"
+		"AbilityCastAnimation"			"ACT_DOTA_CAST_ABILITY_1"
+		"AbilityCooldown"				"28 26 24 22"
+		"AbilityManaCost"				"100"
+		"HasShardUpgrade"				"1"
+		"AbilityValues"
+		{
+			"cast_range"
+			{
+				"value"	"1000 1100 1200 1300"
+				"special_bonus_unique_azazin_3" "+150"
+			}
+			"radius"		"450"
+			"ring_duration"	"3.0 3.5 4.0 4.5"
+			"cast_point"		"0.3"
+			"hook_distance"	"1000 1100 1200 1300"
+			"hook_speed"		"1450"
+			"damage"			"100 200 300 400"
+			"hook_width"		"100"
+			"vision_radius"	"500"
+			"vision_duration" "4"
+			"tether"
+			{
+				"value"	"0"
+				"special_bonus_unique_azazin_7"	"+1"
+			}
 		}
 	}
 	//=================================================================================================================
@@ -12519,6 +12141,7 @@
 			"duration"					"6.0 6.5 7.0"
 			"base_damage"				"60 90 120"
 			"strength_damage"			"60 80 100"
+			"heal_pct"					"50"
 			"start_time"				"1"
 			"bonus_ms"
 			{
@@ -13149,7 +12772,7 @@
 		"AbilityTextureName"			"t2x2_scepter"
 		"MaxLevel"						"1"
 		"AbilityType"					"ABILITY_TYPE_BASIC"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_DIRECTIONAL | DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING | DOTA_ABILITY_BEHAVIOR_HIDDEN"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_DIRECTIONAL | DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING | DOTA_ABILITY_BEHAVIOR_HIDDEN | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_PURE"
 		"SpellDispellableType"			"SPELL_DISPELLABLE_NO"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_NO"
@@ -13257,10 +12880,6 @@
 			{
 				"value"		"60 55 50 45"
 			}
-			"worker_respawn_enabled"
-			{
-				"value"		"0"
-			}
 			"gold_bounty" "60 90 120 150"
 			"xp_bounty"	  "75 125 175 225"
 		}
@@ -13272,7 +12891,7 @@
 	{
 		"BaseClass"             		"ability_lua"
 		"ScriptFile"             		"heroes/mazellov/mazellov_w"
-		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_POINT"
+		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_VECTOR_TARGETING | DOTA_ABILITY_BEHAVIOR_AOE"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_NO"
 		"AbilityUnitDamageType"	 		"DAMAGE_TYPE_MAGICAL"
 		"AbilityTextureName"            "mazellov_w"
@@ -13282,10 +12901,10 @@
 		"LinkedAbility"					"mazellov_d"
 		"AbilityValues" 
 		{
-			"projectile_speed"			"550"
+			"projectile_speed"			"750"
 			"projectile_width"
 			{
-				"value"	"225 235 245 255"
+				"value"	"200"
 				"affected_by_aoe_increase"	"1"
 			}
 			"max_distance"
@@ -13300,7 +12919,9 @@
 			{
 				"value"	"75 125 175 225" 
 				"special_bonus_unique_mazellov_1"		"+75"
-			}				
+			}
+			"dot_interval"	"0.5"
+			"dot_pct"		"10"
 		}
 	}
 	"mazellov_d"
@@ -14568,7 +14189,7 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/chara/chara_w"
 		"AbilityTextureName"			"chara_w"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_PHYSICAL"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_YES"
@@ -15071,12 +14692,6 @@
 		"FightRecapLevel"               "2"
 		"AbilityTextureName"            "imba"
 		"HasScepterUpgrade"             "1"
-		"precache"
-		{
-			"soundfile"			"soundevents/suii.vsndevts"
-			"soundfile"         "soundevents/game_sounds_heroes/game_sounds_lina.vsndevts"
-			"particle"          "particles/econ/items/lina/lina_ti6/lina_ti6_laguna_blade.vpcf"
-		}
 		"AbilityCastRange"              "700"
 		"AbilityCastPoint"              "0.45 0.45 0.45 0.45"
 		"AbilityCooldown"               "24.0 22.0 20.0 18.0"
@@ -15121,10 +14736,6 @@
 		"MaxLevel"						"5"
 		"RequiredLevel"					"-1"
 		"Innate"						"1"
-		"precache"
-		{
-			"soundfile"	"soundevents/sho.vsndevts"
-		}
 		"AbilityValues"
 		{
 				"mana_regen"        "2 3 4 5 6"
@@ -15233,7 +14844,7 @@
 		"BaseClass"             		"ability_lua"
 		"ScriptFile"					"heroes/lev/lev_smeh"
 		"AbilityTextureName"			"hah"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
 		"SpellImmunityType"				"SPELL_IMMUNITY_ENEMIES_NO"
@@ -15253,6 +14864,8 @@
 					"special_bonus_unique_lev_3" "+200"
 				}
 				"distance"					"900"
+				"width_initial"				"175"
+				"width_end"					"225"
 				"slow_pct"					"-15 -20 -25 -30"
 				"duration"
 				{
@@ -15261,13 +14874,6 @@
 				}
 		}
 		
-		"precache"
-		{
-			"soundfile"	"soundevents/smeh.vsndevts"
-			"particle"  "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6.vpcf"
-			"particle"  "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6_knockback_debuff.vpcf"
-			"particle"  "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6_debuff_feet.vpcf"
-		}
 	}
 	//=================================================================================================================
 	// ЭНЕРГОСИК
@@ -15287,10 +14893,6 @@
 		"AbilityValues"
 		{
 				"duration"     "8"
-		}
-		"precache"
-		{
-			"soundfile"	"soundevents/redbull.vsndevts"
 		}
 	}
 	//=================================================================================================================
@@ -15948,8 +15550,6 @@
 			"manacost_stack"
 			{
 				"value"	"0"
-				"special_bonus_facet_visitor_facet_2"	"+1"
-				"RequiresFacet"	"visitor_facet_2"
 			}
 			"bonus_respawn_time"
 			{
@@ -16058,9 +15658,7 @@
 			}
 			"max_stacks_kill_bonus"
 			{
-				"value"	"0"
-				"special_bonus_facet_visitor_facet_1"	"+1"
-				"RequiresFacet"	"visitor_facet_1"
+				"value"	"1"
 			}
 			"AbilityCastRange"
 			{
@@ -16076,7 +15674,7 @@
 	{
 		"BaseClass"                     "ability_lua"
 		"ScriptFile"                    "heroes/pale_visitor/visitor_r"
-		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_TOGGLE | DOTA_ABILITY_BEHAVIOR_IGNORE_CHANNEL"
+		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_TOGGLE | DOTA_ABILITY_BEHAVIOR_IGNORE_CHANNEL | DOTA_ABILITY_BEHAVIOR_IMMEDIATE | DOTA_ABILITY_BEHAVIOR_IGNORE_SILENCE | DOTA_ABILITY_BEHAVIOR_IGNORE_INVISIBLE"
 		"AbilityType"                   "ABILITY_TYPE_ULTIMATE"
 		"SpellImmunityType"             "SPELL_IMMUNITY_ENEMIES_NO"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_PURE"
@@ -16084,21 +15682,30 @@
 		"AbilityTextureName"			"visitor_r"
 		"AbilityValues"
 		{
+			"AbilityCastRange"
+			{
+				"value"	"1500"
+				"affected_by_aoe_increase" "1"
+			}
+			"radius"
+			{
+				"value"	"1500"
+				"affected_by_aoe_increase" "1"
+			}
 			"mana_perc_per_sec"		"5"
-			"damage_base"	"15 20 25"
+			"damage_base"	"25 30 35"
 			"hp_damage_pct"
 			{
-				"value"	"1.0 1.5 2.0"
+				"value"	"2.5 3.0 3.5"
 				"special_bonus_unique_visitor_5"	"+1.0"
 			}
 			"vision_bonus"			"200 350 500"
-			"hp_regen_bonus"		"10 20 30"
-			"ms_bonus"				"10 14 18"
+			"hp_regen_bonus"		"15 30 45"
+			"ms_bonus"				"15 20 25"
 
 			"kill_bonuses_enable"
 			{
-				"value"	"0"
-				"special_bonus_facet_visitor_facet_2"	"+1"
+				"value"	"1"
 			}
 			"bonus_hp_regen_enemy"       "3"
 			"bonus_mana_regen_enemy"     "1.5"
@@ -16225,7 +15832,7 @@
 		"BaseClass"						"ability_lua"
 		"ScriptFile"					"heroes/peacemaker/peacemaker_q"
 		"AbilityTextureName"			"peacemaker_q"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_POINT"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"			"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"			"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
 		"AbilityUnitDamageType"			"DAMAGE_TYPE_PHYSICAL"
@@ -16879,7 +16486,7 @@
 		"AbilityTextureName"			"leon_q"
 		"ScriptFile"					"heroes/leon/leon_q"
 		"AbilityCastAnimation"			"ACT_DOTA_ATTACK"
-		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT"
+		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_AOE"
 		"SpellImmunityType"             "SPELL_IMMUNITY_ENEMIES_YES"
 		"AbilityCastPoint"				"0.05"
 		"MaxLevel"						"5"
@@ -17324,7 +16931,7 @@
 		"BaseClass"                 "ability_lua"
 		"ScriptFile"                "heroes/pistol/pistol_r"
 		"AbilityType"               "ABILITY_TYPE_ULTIMATE"
-		"AbilityBehavior"           "DOTA_ABILITY_BEHAVIOR_POINT"
+		"AbilityBehavior"           "DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"     "DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"     "DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
 		"AbilityUnitDamageType"		"DAMAGE_TYPE_MAGICAL"
@@ -17480,7 +17087,7 @@
 		"AbilityValues"
 		{
 			"hp_threshold_pct" 			"40"
-			"bonus_regen"         		"50 75 100 125"
+			"bonus_regen"         		"30 60 90 120"
 			"buff_duration"         	"4.0 4.5 5.0 5.5"
 			"bonus_ms_pct"				"10 12 14 16"
 			"bonus_damage_per_charge"	"4"
@@ -17581,7 +17188,7 @@
 	{
 		"BaseClass"                 "ability_lua"
 		"ScriptFile"                "heroes/amor/amor_e"
-		"AbilityBehavior"           "DOTA_ABILITY_BEHAVIOR_UNIT_TARGET"
+		"AbilityBehavior"           "DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_AOE"
 		"AbilityUnitTargetTeam"     "DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"     "DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
 		"AbilityUnitDamageType"     "DAMAGE_TYPE_MAGICAL"
@@ -17687,7 +17294,7 @@
 			}
 			"beer_slow_pct"   "25 30 35"
 			"beer_tick"       "0.25"
-			"crack_hp_pct"    "30 35 40"
+			"crack_hp_pct"    "25 30 35"
 			"crack_delay"     "2.5"
 			"crack_width"
 			{
@@ -17769,9 +17376,57 @@
 	}
 	"special_bonus_unique_epstein_8"
 	{
-        "BaseClass"						"special_bonus_base"														
+		"BaseClass"                     "special_bonus_base"
 		"AbilityType"					"ABILITY_TYPE_ATTRIBUTES"
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_epstein_1_pantera"
+	{
+		"BaseClass"                     "special_bonus_base"
+		"AbilityType"                   "ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_epstein_2_pantera"
+	{
+		"BaseClass"                     "special_bonus_base"
+		"AbilityType"                   "ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_epstein_3_pantera"
+	{
+		"BaseClass"                     "special_bonus_base"
+		"AbilityType"                   "ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_epstein_4_pantera"
+	{
+		"BaseClass"                     "special_bonus_base"
+		"AbilityType"                   "ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_epstein_5_pantera"
+	{
+		"BaseClass"                     "special_bonus_base"
+		"AbilityType"                   "ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_epstein_6_pantera"
+	{
+		"BaseClass"                     "special_bonus_base"
+		"AbilityType"                   "ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_epstein_7_pantera"
+	{
+		"BaseClass"                     "special_bonus_base"
+		"AbilityType"                   "ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_epstein_8_pantera"
+	{
+		"BaseClass"                     "special_bonus_base"
+		"AbilityType"                   "ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"               "DOTA_ABILITY_BEHAVIOR_PASSIVE"
 	}
 	//=================================================================================================================
 	// Псевдоцид
@@ -18051,6 +17706,266 @@
 		}
 	}
 	//===================================================================================================================
+	//                                              Kazan Pantera aliases
+	//===================================================================================================================
+	"epstein_innate_pantera"
+	{
+		"BaseClass"              "ability_lua"
+		"ScriptFile"             "heroes/epstein/epstein_innate"
+		"AbilityBehavior"        "DOTA_ABILITY_BEHAVIOR_PASSIVE | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE"
+		"AbilityCooldown"        "70 65 60 55"
+		"AbilityManaCost"        "75"
+		"AbilityTextureName"     "epstein_innate"
+		"IsBreakable"            "1"
+		"Innate"                 "1"
+		"MaxLevel"               "4"
+		"DependentOnAbility"     "epstein_island_pantera"
+		"AbilityValues"
+		{
+			"trigger_hp_pct"        "1"
+			"phase_duration"        "1.1"
+			"blink_radius"
+			{
+				"value"                 "700"
+				"affected_by_aoe_increase" "1"
+			}
+			"heal_pct"
+			{
+				"value"                 "15"
+				"special_bonus_unique_epstein_3_pantera" "+10"
+			}
+			"post_invuln"           "0.20"
+		}
+	}
+	"epstein_island_pantera"
+	{
+		"BaseClass"              "ability_lua"
+		"ScriptFile"             "heroes/epstein/epstein_island"
+		"AbilityType"            "ABILITY_TYPE_ULTIMATE"
+		"AbilityBehavior"        "DOTA_ABILITY_BEHAVIOR_NO_TARGET"
+		"AbilityUnitTargetTeam"  "DOTA_UNIT_TARGET_TEAM_BOTH"
+		"AbilityUnitTargetType"  "DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_CREEP"
+		"SpellImmunityType"      "SPELL_IMMUNITY_ENEMIES_YES"
+		"AbilityTextureName"     "epstein_island"
+		"AbilityCastPoint"       "1.0"
+		"AbilityCooldown"        "90 85 80"
+		"AbilityManaCost"        "200"
+		"AbilityValues"
+		{
+			"collapse_radius"
+			{
+				"value"                 "900"
+				"affected_by_aoe_increase" "1"
+			}
+			"collapse_duration"     "0.5"
+			"island_duration"       "10"
+			"island_effect_radius"  "1600"
+			"island_aura_radius"    "1200"
+			"return_collapse_duration" "0.25"
+			"scatter_radius"        "650"
+			"scatter_min_radius"    "250"
+			"scatter_duration"      "0.45"
+			"scatter_height"        "220"
+			"caster_damage_reduction_pct" "35 40 45"
+			"caster_status_resistance" "30 40 50"
+			"enemy_as"
+			{
+				"value"                 "0"
+				"special_bonus_unique_epstein_6_pantera" "-30"
+			}
+			"AbilityCastRange"
+			{
+				"value"                 "900"
+				"affected_by_aoe_increase" "1"
+			}
+		}
+	}
+	"epstein_w_pantera"
+	{
+		"BaseClass"              "ability_lua"
+		"ScriptFile"             "heroes/epstein/epstein_w"
+		"AbilityBehavior"        "DOTA_ABILITY_BEHAVIOR_UNIT_TARGET"
+		"AbilityUnitTargetTeam"  "DOTA_UNIT_TARGET_TEAM_ENEMY"
+		"AbilityUnitTargetType"  "DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
+		"AbilityUnitDamageType"  "DAMAGE_TYPE_PHYSICAL"
+		"SpellImmunityType"      "SPELL_IMMUNITY_ENEMIES_NO"
+		"SpellDispellableType"   "SPELL_DISPELLABLE_YES"
+		"AbilityTextureName"     "epstein_w"
+		"AbilityCooldown"        "22 20 18 16"
+		"AbilityManaCost"        "90 100 110 120"
+		"AbilityCastRange"       "600"
+		"AbilityCastPoint"       "0.2"
+		"AbilityValues"
+		{
+			"duration"
+			{
+				"value"                 "3.5 4.0 4.5 5.0"
+				"special_bonus_unique_epstein_1_pantera" "+1.5"
+			}
+			"armor"                 "3 4 5 6"
+			"damage"                "25 45 65 85"
+			"damage_interval"       "0.25"
+			"add_duration"          "2"
+			"add_armor"             "1 2 3 4"
+			"silence_duration"      "1.0 1.2 1.4 1.6"
+		}
+	}
+	"epstein_e_pantera"
+	{
+		"BaseClass"              "ability_lua"
+		"ScriptFile"             "heroes/epstein/epstein_e"
+		"AbilityBehavior"        "DOTA_ABILITY_BEHAVIOR_NO_TARGET | DOTA_ABILITY_BEHAVIOR_TOGGLE | DOTA_ABILITY_BEHAVIOR_IGNORE_CHANNEL | DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING"
+		"SpellDispellableType"   "SPELL_DISPELLABLE_NO"
+		"AbilityTextureName"     "epstein_e"
+		"AbilityCooldown"        "13 12 11 10"
+		"HasShardUpgrade"        "1"
+		"AbilityValues"
+		{
+			"move_speed_bonus_pct"
+			{
+				"value"                 "10"
+				"special_bonus_unique_epstein_2_pantera" "+8"
+			}
+			"damage_per_sec"
+			{
+				"value"                 "5 10 15 20"
+				"special_bonus_unique_epstein_7_pantera" "+100%"
+			}
+			"max_bonus_damage"
+			{
+				"value"                 "50 100 150 200"
+				"special_bonus_unique_epstein_7_pantera" "+100%"
+			}
+			"hold_duration"         "10"
+			"mana_cost_per_second"  "3"
+			"regen_pct"             "2"
+			"shard_radius"
+			{
+				"value"                 "0"
+				"special_bonus_shard"   "+450"
+				"RequiresShard"         "1"
+				"affected_by_aoe_increase" "1"
+			}
+			"shard_dps_base"
+			{
+				"value"                 "0"
+				"special_bonus_shard"   "+20"
+				"RequiresShard"         "1"
+			}
+			"shard_dps_gain"
+			{
+				"value"                 "0"
+				"special_bonus_shard"   "+60"
+				"RequiresShard"         "1"
+			}
+			"shard_dps_decay"       "45"
+			"shard_dps_cap"
+			{
+				"value"                 "0"
+				"special_bonus_shard"   "+240"
+				"RequiresShard"         "1"
+			}
+			"AbilityCastRange"
+			{
+				"value"                 "0"
+				"special_bonus_shard"   "+450"
+				"RequiresShard"         "1"
+				"affected_by_aoe_increase" "1"
+			}
+		}
+	}
+	"epstein_r_pantera"
+	{
+		"BaseClass"              "ability_lua"
+		"ScriptFile"             "heroes/epstein/epstein_r"
+		"AbilityBehavior"        "DOTA_ABILITY_BEHAVIOR_POINT"
+		"AbilityUnitTargetTeam"  "DOTA_UNIT_TARGET_TEAM_ENEMY"
+		"AbilityUnitTargetType"  "DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
+		"AbilityUnitDamageType"  "DAMAGE_TYPE_MAGICAL"
+		"SpellImmunityType"      "SPELL_IMMUNITY_ENEMIES_NO"
+		"AbilityTextureName"     "epstein_q"
+		"AbilityCastRange"       "900"
+		"AbilityCastPoint"       "0.3"
+		"AbilityCooldown"        "50 45 40 35"
+		"AbilityManaCost"        "100 130 160 190"
+		"HasScepterUpgrade"      "1"
+		"AbilityValues"
+		{
+			"house_duration"        "10"
+			"pull_radius"
+			{
+				"value"                 "900"
+				"special_bonus_unique_epstein_4_pantera" "+150"
+				"affected_by_aoe_increase" "1"
+			}
+			"pull_speed"            "80 100 120 140"
+			"grab_radius"
+			{
+				"value"                 "575 600 625 650"
+				"affected_by_aoe_increase" "1"
+			}
+			"grab_windup"           "2.0"
+			"imprison_damage_interval" "0.5"
+			"imprison_damage_base"  "10 20 30 40"
+			"imprison_damage_pct"   "3 4 5 6"
+			"scepter_delay"         "3.0"
+			"diddy_duration"
+			{
+				"value"                 "0"
+				"special_bonus_scepter" "+15"
+				"RequiresScepter"       "1"
+			}
+			"diddy_enemy_search_radius"
+			{
+				"value"                 "0"
+				"special_bonus_scepter" "+600"
+				"RequiresScepter"       "1"
+			}
+			"diddy_oil_cooldown"
+			{
+				"value"                 "0"
+				"special_bonus_scepter" "+0.6"
+				"RequiresScepter"       "1"
+			}
+			"diddy_oil_aoe"
+			{
+				"value"                 "0"
+				"special_bonus_scepter" "+275"
+				"RequiresScepter"       "1"
+			}
+			"diddy_oil_duration"
+			{
+				"value"                 "0"
+				"special_bonus_scepter" "+6"
+				"RequiresScepter"       "1"
+			}
+			"diddy_oil_ms_slow"
+			{
+				"value"                 "0"
+				"special_bonus_scepter" "+3"
+				"RequiresScepter"       "1"
+			}
+			"diddy_oil_as_slow"
+			{
+				"value"                 "0"
+				"special_bonus_scepter" "+10"
+				"RequiresScepter"       "1"
+			}
+			"diddy_oil_damage"
+			{
+				"value"                 "0"
+				"special_bonus_scepter" "+30"
+				"RequiresScepter"       "1"
+			}
+			"diddy_oil_max_stacks"
+			{
+				"value"                 "0"
+				"special_bonus_scepter" "+15"
+				"RequiresScepter"       "1"
+			}
+		}
+	}
+	//===================================================================================================================
 	//													  Misolo3
 	//===================================================================================================================
 	"special_bonus_unique_misolo_1"
@@ -18163,7 +18078,7 @@
 			}
 			"health_regen_bonus"			"2 5 8 11"
 			"turn_rate_bonus"				"0.2"
-			"move_speed_bonus_pct"			"12 20 28 36"
+			"move_speed_bonus_pct"			"16 24 32 40"
 			"max_webs"						"2 3 4 5"
 			"web_spawn_duration"			"4.5 5.0 5.5 6.0"
 			"web_spawn_interval"			"0.75"

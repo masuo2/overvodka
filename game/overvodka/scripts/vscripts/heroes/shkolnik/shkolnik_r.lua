@@ -3,8 +3,7 @@ LinkLuaModifier("modifier_shkolnik_r", "heroes/shkolnik/shkolnik_r", LUA_MODIFIE
 shkolnik_r = class({})
 
 function shkolnik_r:Precache( context )
-    PrecacheResource( "particle", "particles/drake_r.vpcf", context )
-    PrecacheResource( "soundfile", "soundevents/ivn.vsndevts", context )
+    PrecacheResource( "particle", "particles/heroes/shkolnik/shkolnik_r_projectile.vpcf", context )
 end
 
 function shkolnik_r:GetCooldown(level)
@@ -170,7 +169,7 @@ function modifier_shkolnik_r:CheckState()
 end
 
 function shkolnik_r:PlayProjectile( info )
-    local effect_cast = ParticleManager:CreateParticle("particles/drake_r.vpcf", PATTACH_CUSTOMORIGIN, nil)
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/shkolnik/shkolnik_r_projectile.vpcf", PATTACH_CUSTOMORIGIN, nil)
     ParticleManager:SetParticleControl( effect_cast, 0, self:GetCaster():GetOrigin() )
     ParticleManager:SetParticleControlForward( effect_cast, 0, self:GetCaster():GetForwardVector() )
     ParticleManager:SetParticleControl( effect_cast, 1, info.vVelocity )

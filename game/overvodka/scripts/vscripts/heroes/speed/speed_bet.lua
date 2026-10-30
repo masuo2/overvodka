@@ -3,6 +3,14 @@ LinkLuaModifier("modifier_speed_bet_reveal", "heroes/speed/speed_bet", LUA_MODIF
 
 speed_bet = class({})
 
+function speed_bet:Precache(context)
+    PrecacheResource("particle", "particles/heroes/speed/speed_bet_cast.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/speed/speed_bet_trail.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/speed/speed_bet_overhead.vpcf", context)
+end
+
+
+
 function speed_bet:GetAbilityTextureName()
     if self:GetCaster():HasModifier("modifier_overvodka_store_skin_5") then
         return "golbet_skin"
@@ -22,7 +30,7 @@ function speed_bet:OnSpellStart()
     end
     target:EmitSound(sound)
 
-    local p = ParticleManager:CreateParticle("particles/speed_shard_start.vpcf", PATTACH_CUSTOMORIGIN, target)
+    local p = ParticleManager:CreateParticle("particles/heroes/speed/speed_bet_cast.vpcf", PATTACH_CUSTOMORIGIN, target)
     ParticleManager:SetParticleControlEnt(p, 0, caster, PATTACH_POINT_FOLLOW, "attach_attack1", caster:GetAbsOrigin(), true)
     ParticleManager:SetParticleControlEnt(p, 1, target, PATTACH_POINT_FOLLOW, "attach_hitloc", target:GetAbsOrigin(), true)
     ParticleManager:ReleaseParticleIndex(p)
@@ -38,9 +46,9 @@ function modifier_speed_bet:IsPurgable() return false end
 function modifier_speed_bet:OnCreated()
     if not IsServer() then return end
     self:StartIntervalThink(0.5)
-    local p1 = ParticleManager:CreateParticle("particles/speed_shard_trail.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local p1 = ParticleManager:CreateParticle("particles/heroes/speed/speed_bet_trail.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     self:AddParticle(p1, false, false, -1, false, false)
-    local p2 = ParticleManager:CreateParticle("particles/speed_shard_shield.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
+    local p2 = ParticleManager:CreateParticle("particles/heroes/speed/speed_bet_overhead.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
     self:AddParticle(p2, false, false, -1, false, false)
 end
 

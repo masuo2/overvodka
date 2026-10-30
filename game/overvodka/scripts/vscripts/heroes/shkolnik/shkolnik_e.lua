@@ -3,7 +3,6 @@ shkolnik_e = class({})
 function shkolnik_e:Precache(context)
 	PrecacheResource( "particle", "particles/econ/items/queen_of_pain/qop_arcana/qop_arcana_blink_v2_start.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/queen_of_pain/qop_arcana/qop_arcana_blink_v2_end.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/zveni.vsndevts", context )
 end
 
 function shkolnik_e:OnSpellStart()

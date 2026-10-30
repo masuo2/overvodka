@@ -151,7 +151,7 @@
 			m_ModelList = 
 			[
 				{
-					m_model = resource:"chillguy/models/heroes/chill/smile.vmdl"
+					m_model = resource:"models/chillguy/smile.vmdl"
 				},
 			]
 			m_bForceDrawInterlevedWithSiblings = true

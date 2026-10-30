@@ -3,11 +3,10 @@ LinkLuaModifier("modifier_chara_ultimate", "heroes/chara/chara_ultimate", LUA_MO
 chara_ultimate = class({})
 
 function chara_ultimate:Precache(ctx)
-    PrecacheResource("soundfile", "soundevents/chara_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/quadrobe_buff.vpcf", ctx)
-    PrecacheResource("particle", "particles/chara_r_status.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/chara/chara_ultimate_status.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/drow/drow_arcana/drow_arcana_lifesteal.vpcf", ctx)
-    PrecacheResource("particle", "particles/chara_r.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/chara/chara_ultimate_cast.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_life_stealer/life_stealer_infest_cast.vpcf", ctx)
 end
 
@@ -26,7 +25,7 @@ function chara_ultimate:OnSpellStart()
     if not global_sounds_muted then
         EmitSoundOn("chara_r_"..self.random, self:GetCaster())
     end
-    local p = ParticleManager:CreateParticle("particles/chara_r.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
+    local p = ParticleManager:CreateParticle("particles/heroes/chara/chara_ultimate_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
     ParticleManager:SetParticleControl(p, 0, self:GetCaster():GetAbsOrigin())
     ParticleManager:SetParticleControl(p, 1, self:GetCaster():GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(p)
@@ -87,7 +86,7 @@ function modifier_chara_ultimate:ShouldUseOverheadOffset()
 end
 
 function modifier_chara_ultimate:GetStatusEffectName()
-	return "particles/chara_r_status.vpcf"
+	return "particles/heroes/chara/chara_ultimate_status.vpcf"
 end
 
 function modifier_chara_ultimate:StatusEffectPriority()

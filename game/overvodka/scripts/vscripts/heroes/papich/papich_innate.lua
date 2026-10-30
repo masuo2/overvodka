@@ -5,9 +5,6 @@ LinkLuaModifier("modifier_papich_innate_str", "heroes/papich/papich_innate", LUA
 papich_innate = class({})
 
 function papich_innate:Precache(context)
-    PrecacheResource("soundfile", "soundevents/papich_innate_1.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/papich_innate_2.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/papich_innate_3.vsndevts", context)
     PrecacheResource("particle", "particles/units/heroes/hero_spirit_breaker/spirit_breaker_haste_owner.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/dark_willow/dark_willow_immortal_2021/dw_2021_willow_wisp_spell_impact_filler_smoke.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/sven/sven_ti10_helmet/sven_ti10_helmet_gods_strength.vpcf", context)

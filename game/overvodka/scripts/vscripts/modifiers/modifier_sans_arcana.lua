@@ -37,7 +37,7 @@ function modifier_sans_arcana:DeclareFunctions()
 end
 
 function modifier_sans_arcana:GetModifierModelChange()
-	return "sans/underfell_sans.vmdl"
+	return "models/sans/underfell_sans.vmdl"
 end
 
 function modifier_sans_arcana:GetModifierProjectileName()

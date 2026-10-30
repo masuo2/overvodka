@@ -1,4 +1,8 @@
 silvername_q_facet_1 = class({})
+
+function silvername_q_facet_1:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/silvername_sounds.vsndevts", context)
+end
 LinkLuaModifier( "modifier_silvername_r_facet_1_soldier", "heroes/silvername/silvername_r_facet_1", LUA_MODIFIER_MOTION_NONE)
 
 function silvername_q_facet_1:FindAdditionalTargets(primaryTarget, maxTargets)
@@ -227,18 +231,7 @@ function silvername_q_facet_1:ApplyRandomCooldownReduction()
     if cd_max <= 0 then return end
 
     local reduce = RandomFloat(cd_min, cd_max)
-    local remaining = self:GetCooldownTimeRemaining()
-
-    if remaining <= 0 then
-        return
-    end
-
-    local new_remaining = math.max(0, remaining - reduce)
-
-    self:EndCooldown()
-    if new_remaining > 0 then
-        self:StartCooldown(new_remaining)
-    end
+    Cooldowns:ReduceRemaining(self, reduce)
 end
 
 function silvername_q_facet_1:Expand( value, min, max )

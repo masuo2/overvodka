@@ -4,9 +4,8 @@ LinkLuaModifier("modifier_chef_e_blood", "heroes/chef/chef_e", LUA_MODIFIER_MOTI
 chef_e = class({})
 
 function chef_e:Precache(context)
-    PrecacheResource("soundfile", "soundevents/chef_e.vsndevts", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_bounty_hunter.vsndevts", context)
-    PrecacheResource("particle", "particles/chef_e.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/chef/chef_e_ambient.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/juggernaut/jugg_arcana/juggernaut_arcana_counter_slash.vpcf", context)
     PrecacheResource("particle", "particles/bloodseeker_rupture_new.vpcf", context)
     PrecacheResource("model", "models/heroes/dragon_knight_persona/dk_persona_weapon_full.vmdl", context)
@@ -77,7 +76,7 @@ function modifier_chef_e:GetAttackSound()
 end
 
 function modifier_chef_e:GetEffectName()
-    return "particles/chef_e.vpcf"
+    return "particles/heroes/chef/chef_e_ambient.vpcf"
 end
 
 function modifier_chef_e:GetEffectAttachType()

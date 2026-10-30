@@ -8,10 +8,10 @@ visitor_q = class({})
 
 function visitor_q:Precache(ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_treant/treant_leech_seed_damage_pulse.vpcf", ctx)
-    PrecacheResource("particle", "particles/visitor_q_root.vpcf", ctx)
-    PrecacheResource("particle", "particles/visitor_q_base.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/pale_visitor/visitor_q_grab.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/pale_visitor/visitor_q_release_impact.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/undying/undying_manyone/undying_pale_tombstone.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/visitor_sounds.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/pale_visitor_sounds.vsndevts", ctx)
 end
 
 function visitor_q:GetCooldown(level)
@@ -138,7 +138,7 @@ modifier_visitor_q_grabbed = class({})
 
 function modifier_visitor_q_grabbed:IsPurgable() return false end
 function modifier_visitor_q_grabbed:IsDebuff() return true end
-function modifier_visitor_q_grabbed:GetEffectName() return "particles/visitor_q_root.vpcf" end
+function modifier_visitor_q_grabbed:GetEffectName() return "particles/heroes/pale_visitor/visitor_q_grab.vpcf" end
 function modifier_visitor_q_grabbed:GetEffectAttachType() return PATTACH_ABSORIGIN_FOLLOW end
 function modifier_visitor_q_grabbed:IsStunDebuff() return true end
 
@@ -251,7 +251,7 @@ function modifier_visitor_q_grabbed:OnDestroy()
 
     if not self.parent or self.parent:IsNull() then return end
 
-    local p = ParticleManager:CreateParticle("particles/visitor_q_base.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
+    local p = ParticleManager:CreateParticle("particles/heroes/pale_visitor/visitor_q_release_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
     ParticleManager:SetParticleControl(p, 0, self.parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(p)
 

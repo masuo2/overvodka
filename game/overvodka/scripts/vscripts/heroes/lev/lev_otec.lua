@@ -3,8 +3,6 @@ LinkLuaModifier( "modifier_otec_start", "heroes/lev/lev_otec", LUA_MODIFIER_MOTI
 Lev_Otec = class({})
 
 function Lev_Otec:Precache(context)
-	PrecacheResource( "soundfile", "soundevents/lev_r_start.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/lev_r.vsndevts", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_nyx_assassin/nyx_assassin_vendetta_start.vpcf", context )
 end
 

@@ -1,0 +1,83 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+	"ebanul_moroz" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/ebanul_moroz.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 14.524081
+		}
+	"ebi_menya" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/ebi_menya.vsnd",
+			]
+			volume = "4.500000"
+			pitch_rand_min = "0.100000"
+			pitch_rand_max = "0.100000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 28.35
+		}
+	"kakao" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kakao.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 14.524081
+		}
+	"ya_tebya" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/ya_tebya.vsnd",
+			]
+			volume = "4.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 7.000816
+		}
+	"zima_holoda" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/zima_holoda.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.100000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 14.524081
+		}
+}

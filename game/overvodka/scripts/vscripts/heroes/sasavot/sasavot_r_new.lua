@@ -3,6 +3,15 @@ LinkLuaModifier("modifier_sasavot_r_new_secondary", "heroes/sasavot/sasavot_r_ne
 LinkLuaModifier("modifier_sasavot_r_new_secondary_self", "heroes/sasavot/sasavot_r_new.lua", LUA_MODIFIER_MOTION_NONE)
 sasavot_r_new = class({})
 
+function sasavot_r_new:Precache(context)
+	PrecacheResource("particle", "particles/heroes/sasavot/sasavot_r_new_debuff_overhead.vpcf", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_demonartist/hero_demonartist_track_shield.vpcf", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_phantom_assassin/phantom_assassin_crit_impact.vpcf", context)
+	PrecacheResource("particle", "particles/econ/items/lifestealer/ls_ti10_immortal/ls_ti10_immortal_infest_radial_burst_blood.vpcf", context)
+end
+
+
+
 function sasavot_r_new:GetCastRange(location, target)
     local range = self:GetSpecialValueFor("cast_range")
     if GetMapName() == "overvodka_5x5" then
@@ -74,7 +83,7 @@ function modifier_sasavot_r_new:OnTakeDamage(params)
 end
 
 function modifier_sasavot_r_new:PlayEffects()
-    local particle_cast = "particles/venomancer_noxious_contagion_buff_overhead_virus_new.vpcf"
+    local particle_cast = "particles/heroes/sasavot/sasavot_r_new_debuff_overhead.vpcf"
     local effect_cast = ParticleManager:CreateParticleForTeam( particle_cast, PATTACH_OVERHEAD_FOLLOW, self:GetParent(), self:GetCaster():GetTeamNumber() )
 
     self:AddParticle(

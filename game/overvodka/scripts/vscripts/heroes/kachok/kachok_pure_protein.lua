@@ -1,5 +1,10 @@
 kachok_pure_protein = class ({})
 
+function kachok_pure_protein:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/kachok_sounds.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/kachok/kachok_pure_protein_impact.vpcf", context)
+end
+
 function kachok_pure_protein:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
@@ -20,6 +25,6 @@ function kachok_pure_protein:OnSpellStart()
 		self:GetCaster():PerformAttack(target, true, true, true, true, true, false, true)
 	end
     EmitSoundOn("zizi", target)
-    local particle = ParticleManager:CreateParticle("particles/ogre_magi_arcana_egg_run_new.vpcf", PATTACH_ABSORIGIN, target)
+    local particle = ParticleManager:CreateParticle("particles/heroes/kachok/kachok_pure_protein_impact.vpcf", PATTACH_ABSORIGIN, target)
     ParticleManager:ReleaseParticleIndex(particle)
 end

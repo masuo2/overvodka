@@ -51,6 +51,8 @@ end
 
 seregga_scepter_stop = class({})
 
+
+
 function seregga_scepter_stop:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()

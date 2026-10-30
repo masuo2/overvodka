@@ -4,10 +4,9 @@ LinkLuaModifier("modifier_frisk_e_alt_buff", "heroes/frisk/frisk_e_alt", LUA_MOD
 frisk_e_alt = class({})
 
 function frisk_e_alt:Precache(context)
-    PrecacheResource("soundfile", "soundevents/frisk_sounds.vsndevts", context)
-    PrecacheResource("particle", "particles/frisk_e_alt.vpcf", context)
-    PrecacheResource("particle", "particles/frisk_e_alt_proj.vpcf", context)
-    PrecacheResource("particle", "particles/frisk_e_alt_debuff.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/frisk/frisk_e_alt_buff.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/frisk/frisk_e_alt_projectile.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/frisk/frisk_e_alt_slow.vpcf", context)
 end
 
 function frisk_e_alt:OnSpellStart()
@@ -16,7 +15,7 @@ function frisk_e_alt:OnSpellStart()
 	local target = self:GetCursorTarget()
     EmitSoundOn("frisk_dog_start", caster)
 	local projectile_speed = self:GetSpecialValueFor("blast_speed")
-	local projectile_name = "particles/frisk_e_alt_proj.vpcf"
+	local projectile_name = "particles/heroes/frisk/frisk_e_alt_projectile.vpcf"
 	
 	local info = {
 		EffectName = projectile_name,
@@ -95,7 +94,7 @@ function modifier_frisk_e_alt_slow:OnIntervalThink()
 end
 
 function modifier_frisk_e_alt_slow:GetEffectName()
-	return "particles/frisk_e_alt_debuff.vpcf"
+	return "particles/heroes/frisk/frisk_e_alt_slow.vpcf"
 end
 
 function modifier_frisk_e_alt_slow:GetEffectAttachType()
@@ -171,7 +170,7 @@ function modifier_frisk_e_alt_buff:GetModifierAttackSpeedBonus_Constant()
 end
 
 function modifier_frisk_e_alt_buff:GetEffectName()
-	return "particles/frisk_e_alt.vpcf"
+	return "particles/heroes/frisk/frisk_e_alt_buff.vpcf"
 end
 
 function modifier_frisk_e_alt_buff:GetEffectAttachType()

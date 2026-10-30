@@ -1,4 +1,10 @@
 sasavot_shard = class({})
+
+function sasavot_shard:Precache(context)
+	PrecacheResource("particle", "particles/heroes/sasavot/sasavot_shard_debuff.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_sasavot_shard", "heroes/sasavot/modifier_sasavot_shard", LUA_MODIFIER_MOTION_NONE )
 
 function sasavot_shard:OnSpellStart()

@@ -4,10 +4,9 @@ LinkLuaModifier("modifier_ashab_car_passive_aura", "heroes/ashab/ashab_car", LUA
 ashab_car = class({})
 
 function ashab_car:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/ashab_car.vsndevts", context )
-    PrecacheResource( "model", "tamaev/car/tamaev_car.vmdl", context )
-    PrecacheResource( "particle", "particles/ashab_car_aoe.vpcf", context )
-    PrecacheResource( "particle", "particles/ashab_car_destroy.vpcf", context )
+    PrecacheResource( "model", "models/tamaev/car/tamaev_car.vmdl", context )
+    PrecacheResource( "particle", "particles/heroes/ashab/ashab_car_aoe.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/ashab/ashab_car_destroy.vpcf", context )
 end
 
 function ashab_car:GetCooldown(level)
@@ -62,7 +61,7 @@ function modifier_ashab_car_passive:OnCreated()
     self:GetParent():SetBaseMaxHealth(base_hp)
     self:GetParent():SetMaxHealth(base_hp)
     self:GetParent():SetHealth(base_hp)
-    local particle = ParticleManager:CreateParticle("particles/ashab_car_aoe.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local particle = ParticleManager:CreateParticle("particles/heroes/ashab/ashab_car_aoe.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(particle, 1, Vector(self:GetAbility():GetSpecialValueFor("radius"), self:GetAbility():GetSpecialValueFor("radius"), self:GetAbility():GetSpecialValueFor("radius")))
     ParticleManager:SetParticleControl(particle, 2, self:GetParent():GetAbsOrigin())
@@ -72,7 +71,7 @@ end
 
 function modifier_ashab_car_passive:OnDestroy()
     if not IsServer() then return end
-    local particle = ParticleManager:CreateParticle("particles/ashab_car_destroy.vpcf", PATTACH_WORLDORIGIN, nil)
+    local particle = ParticleManager:CreateParticle("particles/heroes/ashab/ashab_car_destroy.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(particle)
     self:GetParent():AddNoDraw()

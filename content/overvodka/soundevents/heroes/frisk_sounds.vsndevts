@@ -1,0 +1,195 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+	"frisk_q" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_q.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.792
+		}
+	"frisk_q_dog" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_q_dog.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 8.616
+		}
+	"frisk_dog_start" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_dog_start.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.261224
+		}
+	"frisk_dog_hit" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_dog_hit.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 8.254694
+		}
+	"frisk_e" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_e.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.576
+		}
+	"frisk_d_cast_1" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_d_cast_1.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 19.992001
+		}
+	"frisk_d_activate_1" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_d_activate_1.vsnd",
+			]
+			volume = "4.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 9.912
+		}
+	"frisk_r_tp" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_r_tp.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.696
+		}
+	"frisk_r_save" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_r_save.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.504
+		}
+	"frisk_q_alt" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_q_alt.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 3.192
+		}
+	"frisk_r_alt" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_e_alt.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 4.704
+		}
+	"frisk_w" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/frisk_w.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.792
+		}
+}

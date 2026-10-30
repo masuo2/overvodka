@@ -3,6 +3,8 @@ LinkLuaModifier("modifier_peacemaker_deagle_vision", "heroes/peacemaker/peacemak
 
 peacemaker_deagle = class({})
 
+
+
 function peacemaker_deagle:GetIntrinsicModifierName()
     return "modifier_peacemaker_deagle"
 end
@@ -21,6 +23,14 @@ end
 
 function modifier_peacemaker_deagle:OnRefresh()
     self:OnCreated()
+end
+
+function modifier_peacemaker_deagle:OnDestroy()
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if IsValid(parent) then
+        parent:SetAttackCapability(DOTA_UNIT_CAP_MELEE_ATTACK)
+    end
 end
 
 function modifier_peacemaker_deagle:DeclareFunctions()
@@ -46,7 +56,7 @@ function modifier_peacemaker_deagle:GetAttackSound()
 end
 
 function modifier_peacemaker_deagle:GetModifierProjectileName()
-    return "particles/peacemaker_deagle_proj.vpcf"
+    return "particles/heroes/peacemaker/peacemaker_deagle_projectile.vpcf"
 end
 
 function modifier_peacemaker_deagle:OnAttackLanded(params)

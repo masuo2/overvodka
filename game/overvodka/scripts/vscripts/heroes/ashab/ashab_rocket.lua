@@ -1,19 +1,27 @@
 Ashab_rocket = class({})
 
 function Ashab_rocket:Precache(context)
-    PrecacheResource("soundfile", "soundevents/rocket.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/rocket_hit.vsndevts", context)
-    PrecacheResource("particle", "particles/clockwerk_para_rocket_flare_mew.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/ashab/ashab_rocket_projectile.vpcf", context)
 end
 
 function Ashab_rocket:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
-    local enemies = FindUnitsInRadius(caster:GetTeamNumber(), caster:GetAbsOrigin(), nil, self:GetSpecialValueFor("radius"), DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO, 0, 0, false)
+    local enemies = FindUnitsInRadius(
+        caster:GetTeamNumber(),
+        caster:GetAbsOrigin(),
+        nil,
+        self:GetSpecialValueFor("radius"),
+        DOTA_UNIT_TARGET_TEAM_ENEMY,
+        DOTA_UNIT_TARGET_HERO,
+        DOTA_UNIT_TARGET_FLAG_NO_INVIS + DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE,
+        0,
+        false
+    )
     if not global_sounds_muted then
         EmitSoundOn("rocket", caster)
     end
-    local info = {Source = caster, Ability = self, EffectName = "particles/clockwerk_para_rocket_flare_mew.vpcf", iMoveSpeed = 600, bDodgeable = true, bProvidesVision = false}
+    local info = {Source = caster, Ability = self, EffectName = "particles/heroes/ashab/ashab_rocket_projectile.vpcf", iMoveSpeed = 600, bDodgeable = true, bProvidesVision = false}
     for _, enemy in pairs(enemies) do
         info.Target = enemy
         ProjectileManager:CreateTrackingProjectile(info)

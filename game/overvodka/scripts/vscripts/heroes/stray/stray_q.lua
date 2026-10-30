@@ -5,13 +5,11 @@ stray_q = class({})
 
 function stray_q:Precache(context)
     PrecacheResource("particle", "particles/econ/items/naga/naga_ti8_immortal_tail/naga_ti8_immortal_riptide.vpcf", context)
-    PrecacheResource("particle", "particles/stray_q_2.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/stray/stray_q_2_impact.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/windrunner/windranger_arcana/windranger_arcana_debut_ambient_v2.vpcf", context)
-    PrecacheResource("particle", "particles/stray_q_3.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/stray/stray_q_3_shield.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/centaur/centaur_2022_immortal/centaur_2022_immortal_stampede_cast_crimson.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/stray_q_1.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/stray_q_2.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/stray_q_3.vsndevts", context)
+    PrecacheResource("soundfile", "soundevents/heroes/stray_sounds.vsndevts", context)
 end
 
 function stray_q:GetCooldown(level)
@@ -91,7 +89,7 @@ function modifier_stray_q_asu:OnAttackLanded( params )
     local chance = self:GetAbility():GetSpecialValueFor("bashchance")
     if RollPercentage(chance) then 
         params.target:AddNewModifier(params.attacker, self:GetAbility(), "modifier_generic_stunned_lua", {duration = duration})
-        local effect_cast = ParticleManager:CreateParticle("particles/stray_q_2.vpcf", PATTACH_ABSORIGIN_FOLLOW, params.target)
+        local effect_cast = ParticleManager:CreateParticle("particles/heroes/stray/stray_q_2_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, params.target)
             ParticleManager:SetParticleControlEnt(
                 effect_cast,
                 1,
@@ -122,7 +120,7 @@ modifier_stray_q_nemec = class({})
 function modifier_stray_q_nemec:IsPurgable() return true end
 
 function modifier_stray_q_nemec:OnCreated()
-    self.effect_cast = ParticleManager:CreateParticle("particles/stray_q_3.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    self.effect_cast = ParticleManager:CreateParticle("particles/heroes/stray/stray_q_3_shield.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControlEnt(self.effect_cast, 0, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_origin", self:GetParent():GetAbsOrigin(), true)
     ParticleManager:SetParticleControlEnt(self.effect_cast, 1, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_origin", self:GetParent():GetAbsOrigin(), true)
 	self:AddParticle(self.effect_cast, false, false, -1, false, true)

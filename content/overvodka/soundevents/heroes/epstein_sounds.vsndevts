@@ -1,0 +1,199 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+	"epstein_island_music" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/epstein_island_music.vsnd",
+			]
+			volume = "3.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 10.475102
+		}
+	"epstein_island_cast" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/epstein_island_cast.vsnd",
+			]
+			volume = "3.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.149388
+		}
+	"epstein_diddy_oil" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/epstein_diddy_oil.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.030000"
+			pitch_rand_max = "-0.030000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.496327
+		}
+	"epstein_r" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/epstein_r.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.030000"
+			pitch_rand_max = "-0.030000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1800.000000"
+			event_type = "1.000000"
+			vsnd_duration = 11.389388
+		}
+	"epstein_w" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/epstein_w.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.030000"
+			pitch_rand_max = "-0.030000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.612245
+		}
+	"epstein_house_diddy" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/epstein_house_diddy.vsnd",
+			]
+			volume = "5.500000"
+			pitch_rand_min = "0.030000"
+			pitch_rand_max = "-0.030000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1800.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.481633
+		}
+	"epstein_innate" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/epstein_innate.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.030000"
+			pitch_rand_max = "-0.030000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 3.030204
+		}
+	"epstein_warning" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/epstein_warning.vsnd",
+			]
+			volume = "1.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1200.000000"
+			event_type = "1.000000"
+			vsnd_duration = 8.045714
+		}
+	"epstein_dance" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/epstein_dance_1.vsnd",
+				"sounds/abilities/epstein_dance_2.vsnd",
+				"sounds/abilities/epstein_dance_3.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 17.658775
+		}
+	"pantera_r_cast" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/pantera_r_cast.vsnd",
+			]
+			volume = "4.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.227755
+		}
+	"pantera_r" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/pantera_r.vsnd",
+			]
+			volume = "4.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 12.643266
+		}
+	"pantera_dance" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/epstein_dance_1.vsnd",
+				"sounds/abilities/epstein_dance_2.vsnd",
+				"sounds/abilities/pantera_dance_1.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 17.397551
+		}
+}

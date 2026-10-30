@@ -6,10 +6,9 @@ bratishkin_e = class({})
 function bratishkin_e:Precache(context)
     PrecacheResource("particle", "particles/econ/items/riki/riki_crownfall_immortal_weapon/riki_crownfall_immortal_tricks_cast.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/riki/riki_crownfall_immortal_weapon/riki_crownfall_immortal_tricks_end.vpcf", context)
-    PrecacheResource("particle", "particles/bratishkin_e.vpcf", context)
-    PrecacheResource("particle", "particles/bratishkin_e_scepter.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/bratishkin/bratishkin_e_zone.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/bratishkin/bratishkin_e_zone_scepter.vpcf", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_riki.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/bratishkin_e.vsndevts", context)
     PrecacheResource("model", "models/bratishkin/box/cardboardbox_lp.vmdl", context)
 end
     
@@ -72,7 +71,7 @@ function modifier_bratishkin_e_primary:OnCreated()
     local cast_particle = ParticleManager:CreateParticle("particles/econ/items/riki/riki_crownfall_immortal_weapon/riki_crownfall_immortal_tricks_cast.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(cast_particle, 0, self:GetParent():GetAbsOrigin())
 
-    local particle = ParticleManager:CreateParticle("particles/bratishkin_e.vpcf", PATTACH_WORLDORIGIN, nil)
+    local particle = ParticleManager:CreateParticle("particles/heroes/bratishkin/bratishkin_e_zone.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(particle, 1, Vector(radius, 0, radius))
     ParticleManager:SetParticleControl(particle, 2, Vector(radius, 0, radius))
@@ -80,7 +79,7 @@ function modifier_bratishkin_e_primary:OnCreated()
 
     self:GetParent():AddNoDraw()
 
-    local attack_per_second = self:GetParent():GetAttackSpeed(true) / self:GetParent():GetBaseAttackTime()
+    local attack_per_second = self:GetParent():GetAttackSpeed(true) / self:GetParent():GetBaseAttackTime(false)
     local interval = 1 / attack_per_second
     self:StartIntervalThink(interval)
 end
@@ -178,7 +177,7 @@ function modifier_bratishkin_e_primary_scepter:OnCreated()
     local cast_particle = ParticleManager:CreateParticle("particles/econ/items/riki/riki_crownfall_immortal_weapon/riki_crownfall_immortal_tricks_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(cast_particle, 0, self:GetParent():GetAbsOrigin())
 
-    local particle = ParticleManager:CreateParticle("particles/bratishkin_e_scepter.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local particle = ParticleManager:CreateParticle("particles/heroes/bratishkin/bratishkin_e_zone_scepter.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(particle, 1, Vector(radius, 0, radius))
     ParticleManager:SetParticleControl(particle, 2, Vector(radius, 0, radius))
@@ -189,7 +188,7 @@ function modifier_bratishkin_e_primary_scepter:OnCreated()
     if self:GetCaster():HasAbility("bratishkin_q_base") then
         self:GetCaster():FindAbilityByName("bratishkin_q_base"):SetActivated(false)
     end
-    local attack_per_second = self:GetParent():GetAttackSpeed(true) / self:GetParent():GetBaseAttackTime()
+    local attack_per_second = self:GetParent():GetAttackSpeed(true) / self:GetParent():GetBaseAttackTime(false)
     local interval = 1 / attack_per_second
     self:StartIntervalThink(interval)
 end

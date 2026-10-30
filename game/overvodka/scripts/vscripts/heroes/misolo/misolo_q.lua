@@ -5,8 +5,8 @@ misolo_q = class({})
 modifier_misolo_q_debuff = class({})
 
 function misolo_q:Precache(context)
-    PrecacheResource("particle", "particles/misolo_q.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/misolo_sounds.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/misolo/misolo_q_debuff.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/misolo_sounds.vsndevts", context)
 end
 
 function misolo_q:OnSpellStart()
@@ -116,6 +116,6 @@ function modifier_misolo_q_debuff:OnDestroy()
     ApplyDamage({victim = parent, attacker = caster, damage = self.damage_received * ability:GetSpecialValueFor("post_damage_pct") * 0.01, damage_type = DAMAGE_TYPE_MAGICAL, ability = ability})
 end
 
-function modifier_misolo_q_debuff:GetEffectName() return "particles/misolo_q.vpcf" end
+function modifier_misolo_q_debuff:GetEffectName() return "particles/heroes/misolo/misolo_q_debuff.vpcf" end
 function modifier_misolo_q_debuff:GetEffectAttachType() return PATTACH_OVERHEAD_FOLLOW end
 function modifier_misolo_q_debuff:GetTexture() return "misolo_q" end

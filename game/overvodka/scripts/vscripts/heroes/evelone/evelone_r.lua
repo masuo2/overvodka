@@ -6,15 +6,10 @@ evelone_r = class({})
 
 function evelone_r:Precache(context)
     PrecacheResource("particle", "particles/units/heroes/hero_night_stalker/nightstalker_ulti.vpcf", context)
-    PrecacheResource("particle", "particles/evelone_r_aura.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/evelone/evelone_r_aura.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_night_stalker/nightstalker_crippling_fear_aura.vpcf", context)
-    PrecacheResource("particle", "particles/evelone_r_effect.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/evelone/evelone_r_buff.vpcf", context)
     PrecacheResource("model", "models/evelone/evelone_ultimate.vmdl", context )
-    PrecacheResource("soundfile", "soundevents/evelone_night.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/evelone_r_1.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/evelone_r_2.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/evelone_r_3.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/evelone_r_ambient.vsndevts", context)
 end
 
 function evelone_r:OnSpellStart()
@@ -49,7 +44,7 @@ function modifier_evelone_r:RemoveOnDeath() return false end
 function modifier_evelone_r:OnCreated()
     if IsServer() then
         GameRules:BeginTemporaryNight(self:GetDuration(), self:GetParent():GetHeroID())
-        self.particle = ParticleManager:CreateParticle("particles/evelone_r_effect.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+        self.particle = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_r_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
         self.particle_2 = ParticleManager:CreateParticle("particles/units/heroes/hero_night_stalker/nightstalker_crippling_fear_aura.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
         ParticleManager:SetParticleControl(self.particle_2, 2, Vector(self.radius, self.radius, self.radius))
         self:GetParent():AddNewModifier(self:GetParent(), self:GetAbility(), "modifier_evelone_r_aura", {duration = self:GetDuration()})
@@ -107,7 +102,7 @@ function modifier_evelone_r:CheckState()
 end
 
 function modifier_evelone_r:GetEffectName()
-    return "particles/evelone_r_aura.vpcf"
+    return "particles/heroes/evelone/evelone_r_aura.vpcf"
 end
 
 function modifier_evelone_r:GetEffectAttachType()

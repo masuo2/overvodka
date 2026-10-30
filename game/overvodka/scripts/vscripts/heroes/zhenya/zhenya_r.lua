@@ -6,16 +6,15 @@ LinkLuaModifier( "modifier_zhenya_r_start", "heroes/zhenya/zhenya_r",LUA_MODIFIE
 LinkLuaModifier( "modifier_silence_item", "heroes/zhenya/zhenya_r",LUA_MODIFIER_MOTION_NONE )
 
 function zhenya_r:Precache(context)
-    PrecacheResource("particle", "particles/zhenya_r_stack.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/zhenya/zhenya_r_counter.vpcf", context)
     PrecacheResource("particle", "particles/pudge/pudgerage.vpcf", context)
-    PrecacheResource("particle", "particles/zhenya_r_start.vpcf", context)
-    PrecacheResource("particle", "particles/zhenya_r_eat.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/zhenya_r.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/zhenya/zhenya_r_cast.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/zhenya/zhenya_r_consume.vpcf", context)
 end
 
 function zhenya_r:OnSpellStart()
     if not IsServer() then return end
-    local particle = ParticleManager:CreateParticle("particles/zhenya_r_start.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
+    local particle = ParticleManager:CreateParticle("particles/heroes/zhenya/zhenya_r_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
     ParticleManager:SetParticleControl(particle, 0, self:GetCaster():GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(particle)
     self:GetCaster():EmitSound("zhenya_r")
@@ -74,8 +73,9 @@ function zhenya_r:DealDamage(caster, target, tick)
     self.damage = (self.base_damage + self.strength_damage) * tick
     local damageTable = { victim = target, attacker = caster, damage = self.damage, damage_type = DAMAGE_TYPE_MAGICAL, damage_flags = DOTA_DAMAGE_FLAG_NONE, ability = self}
     ApplyDamage(damageTable)
-    caster:HealWithParams( self.damage, self, false, true, caster, false )
-    SendOverheadEventMessage(caster, 10, caster, self.damage, nil)
+    local heal = self:GetSpecialValueFor("heal_pct") * self.damage / 100
+    caster:HealWithParams( heal, self, false, true, caster, false )
+    SendOverheadEventMessage(caster, 10, caster, heal, nil)
 end
 
 modifier_zhenya_r_caster = class({})
@@ -97,7 +97,7 @@ function modifier_zhenya_r_caster:OnCreated()
         self.fly = true
     end
     self.model_scale = 20
-    self.stack_particle = ParticleManager:CreateParticle("particles/zhenya_r_stack.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
+    self.stack_particle = ParticleManager:CreateParticle("particles/heroes/zhenya/zhenya_r_counter.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl( self.stack_particle, 1, Vector(0, 0, 0))
     self:AddParticle( self.stack_particle, false, false, -1, false, false)
     self.victims = 0
@@ -156,7 +156,7 @@ function modifier_zhenya_r_caster:OnAttackStart( params )
     self:GetCaster():RemoveGesture(ACT_DOTA_ATTACK)
     local duration = self:GetRemainingTime()
     self.model_scale = self.model_scale + 20
-    local particle = ParticleManager:CreateParticle("particles/zhenya_r_eat.vpcf", PATTACH_WORLDORIGIN, nil)
+    local particle = ParticleManager:CreateParticle("particles/heroes/zhenya/zhenya_r_consume.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(particle, 0, params.target:GetAbsOrigin())
     ParticleManager:SetParticleControl( particle, 1, self:GetParent():GetOrigin() + Vector( 0, 0, 64 ) )
     ParticleManager:ReleaseParticleIndex(particle)
@@ -170,7 +170,7 @@ function modifier_zhenya_r_caster:ChecKTargets(new)
     if self.stack_particle then
         ParticleManager:DestroyParticle(self.stack_particle, true)
     end
-    self.stack_particle = ParticleManager:CreateParticle("particles/zhenya_r_stack.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())            
+    self.stack_particle = ParticleManager:CreateParticle("particles/heroes/zhenya/zhenya_r_counter.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())            
     self.victims = self.victims + new
     self:GetCaster():SetModifierStackCount("modifier_zhenya_r_caster", self:GetAbility(), self.victims)
     ParticleManager:SetParticleControl( self.stack_particle, 1, Vector(0, self.victims, 0))

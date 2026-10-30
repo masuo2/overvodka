@@ -4,7 +4,6 @@ zhenya_innate = class({})
 
 function zhenya_innate:Precache(context)
     PrecacheResource("particle", "particles/zhenya/vernon_stomp.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/zhenya_w.vsndevts", context)
 end
 
 function zhenya_innate:GetIntrinsicModifierName() 

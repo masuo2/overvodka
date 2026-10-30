@@ -7,7 +7,7 @@ function leon_shard:GetIntrinsicModifierName()
 end
 
 function leon_shard:Precache(context)
-    PrecacheResource( "particle", "particles/leon_heal.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/leon/leon_shard_heal.vpcf", context )
 end
 
 modifier_leon_shard_passive = class({})
@@ -121,7 +121,7 @@ function modifier_leon_shard_passive:OnIntervalThink()
     if heal > 0 then
         parent:HealWithParams(heal, self, false, true, parent, false)
         SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, parent, heal, parent:GetPlayerOwner())
-        local particle = ParticleManager:CreateParticle("particles/leon_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+        local particle = ParticleManager:CreateParticle("particles/heroes/leon/leon_shard_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
         ParticleManager:ReleaseParticleIndex(particle)
         parent:EmitSound("Leon.Heal")
     end

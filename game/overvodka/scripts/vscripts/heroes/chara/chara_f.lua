@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_chara_f", "heroes/chara/chara_f", LUA_MODIFIER_MOTION_
 
 chara_f = class({})
 
+
+
 function chara_f:GetIntrinsicModifierName()
     return "modifier_chara_f"
 end
@@ -79,7 +81,7 @@ function modifier_chara_f:OnHeroKilled(k)
     local stacks = self:GetStackCount()
     if stacks >= (self.max_gain or 0) then return end
     if target and not target:IsNull() then
-        local p = ParticleManager:CreateParticle("particles/chara_face2.vpcf", PATTACH_WORLDORIGIN, nil)
+        local p = ParticleManager:CreateParticle("particles/heroes/chara/chara_f_kill_impact.vpcf", PATTACH_WORLDORIGIN, nil)
         ParticleManager:SetParticleControl(p, 0, target:GetAbsOrigin())
         ParticleManager:ReleaseParticleIndex(p)
     end

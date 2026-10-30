@@ -1,4 +1,17 @@
 cheater_granades = class({})
+
+function cheater_granades:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_viper.vsndevts", context)
+	PrecacheResource("particle", "particles/heroes/cheater/cheater_granades_molotov_zone.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/cheater/cheater_granades_frag_projectile.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/cheater/cheater_granades_molotov_projectile.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/cheater/cheater_granades_smoke_projectile.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/cheater/cheater_granades_burn_debuff.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/cheater/cheater_granades_frag_impact.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/cheater/cheater_granades_smoke_zone.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_cheater_granades", "heroes/cheater/modifier_cheater_granades", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_cheater_slow", "heroes/cheater/modifier_cheater_slow", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_cheater_smoke", "heroes/cheater/modifier_cheater_smoke", LUA_MODIFIER_MOTION_NONE )
@@ -147,7 +160,7 @@ function cheater_granades:OnProjectileHit( target, location )
 end
 
 function cheater_granades:PlayEffects( point )
-	local particle_cast = "particles/viper_immortal_ti8_nethertoxin_proj_new.vpcf"
+	local particle_cast = "particles/heroes/cheater/cheater_granades_molotov_projectile.vpcf"
 	local sound_cast = "molotov_throw"
 	local projectile_speed = self:GetSpecialValueFor( "projectile_speed" )
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
@@ -167,7 +180,7 @@ function cheater_granades:PlayEffects( point )
 end
 
 function cheater_granades:PlayEffects2( point )
-	local particle_cast = "particles/grenade_proj.vpcf"
+	local particle_cast = "particles/heroes/cheater/cheater_granades_frag_projectile.vpcf"
 	local sound_cast = "grenade_throw"
 	local projectile_speed = self:GetSpecialValueFor( "projectile_speed" )
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
@@ -186,14 +199,14 @@ function cheater_granades:PlayEffects2( point )
 	EmitSoundOn( sound_cast, self:GetCaster() )
 end
 function cheater_granades:PlayEffects3( point )
-    local particle_cast = "particles/grenade_explosion.vpcf"
+    local particle_cast = "particles/heroes/cheater/cheater_granades_frag_impact.vpcf"
     local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, nil )
 	ParticleManager:SetParticleControl( effect_cast, 0, point )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end
 
 function cheater_granades:PlayEffects4( point )
-	local particle_cast = "particles/smoke_proj.vpcf"
+	local particle_cast = "particles/heroes/cheater/cheater_granades_smoke_projectile.vpcf"
 	local sound_cast = "smoke_throw"
 	local projectile_speed = self:GetSpecialValueFor( "projectile_speed" )
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )

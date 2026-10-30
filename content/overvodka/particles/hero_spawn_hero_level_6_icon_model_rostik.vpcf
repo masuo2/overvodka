@@ -232,7 +232,7 @@
 			m_ChildRef = resource:"particles/hero_spawn_hero_level_6_model_core_rostik.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/hero_spawn_hero_level_6_model_core_glow_rostik.vpcf"
+			m_ChildRef = resource:"particles/common/spawn/hero_spawn_core_glow.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/hero_spawn_hero_level_6_model_core_glow_outer_rostik.vpcf"
@@ -251,7 +251,7 @@
 			m_flDelay = 0.33
 		},
 		{
-			m_ChildRef = resource:"particles/hero_spawn_hero_level_6_sparks_b_rostik.vpcf"
+			m_ChildRef = resource:"particles/common/spawn/hero_spawn_sparks_b.vpcf"
 			m_flDelay = 0.7
 		},
 		{

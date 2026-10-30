@@ -4,10 +4,9 @@ LinkLuaModifier("modifier_frisk_d_barrier", "heroes/frisk/frisk_d", LUA_MODIFIER
 frisk_d = class({})
 
 function frisk_d:Precache(context)
-    PrecacheResource("soundfile", "soundevents/frisk_sounds.vsndevts", context)
-    PrecacheResource("particle", "particles/frisk_d.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/frisk/frisk_d_buff.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_phoenix/phoenix_supernova_reborn.vpcf", context)
-    PrecacheResource("particle", "particles/frisk_d_heart.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/frisk/frisk_d_heart.vpcf", context)
 end
 
 function frisk_d:CastFilterResultTarget(target)
@@ -65,9 +64,9 @@ function modifier_frisk_d:OnCreated(kv)
     if not IsServer() then return end
     self.is_self = tonumber(kv.self_cast or 0) == 1
 
-    local p = ParticleManager:CreateParticle("particles/frisk_d_heart.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
+    local p = ParticleManager:CreateParticle("particles/heroes/frisk/frisk_d_heart.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
     self:AddParticle(p, false, false, -1, false, false)
-    local p1 = ParticleManager:CreateParticle("particles/frisk_d.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local p1 = ParticleManager:CreateParticle("particles/heroes/frisk/frisk_d_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(p1, 0, self:GetParent():GetAbsOrigin())
     self:AddParticle(p1, false, false, -1, false, false)
     self.enemy = nil

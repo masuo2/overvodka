@@ -36,7 +36,7 @@
 			m_flDelay = 0.25
 		},
 		{
-			m_ChildRef = resource:"particles/pa_persona_shard_fan_of_knives_blades_new.vpcf"
+			m_ChildRef = resource:"particles/common/impacts/fan_of_knives/fan_of_knives_blades.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/pa_persona_shard_fan_of_knives_cast_swirl_new.vpcf"

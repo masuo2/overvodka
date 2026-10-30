@@ -7,7 +7,7 @@ function prince_q:Precache(ctx)
     PrecacheResource("particle", "particles/econ/items/juggernaut/jugg_arcana/juggernaut_arcana_omni_slash_tgt.vpcf", ctx)
     PrecacheResource("particle", "particles/status_fx/status_effect_omnislash.vpcf", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_juggernaut.vsndevts", ctx)
-    PrecacheResource("soundfile", "soundevents/prince_sounds.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/prince_sounds.vsndevts", ctx)
 end
 
 function prince_q:GetCooldown(level)

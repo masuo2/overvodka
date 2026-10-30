@@ -1,8 +1,7 @@
 zolo_batya = class({})
 
 function zolo_batya:Precache( context )
-	PrecacheResource( "soundfile", "soundevents/sharik.vsndevts", context )
-	PrecacheResource( "particle", "particles/alchemist_smooth_criminal_unstable_concoction_explosion_new.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/zolo/zolo_batya_spawn.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/pudge/pudge_immortal_arm/pudge_immortal_arm_rot_gold.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/tuskarr/tusk_ti9_immortal/tusk_ti9_walruspunch_start.vpcf", context)
     PrecacheResource( "particle", "particles/econ/items/tuskarr/tusk_ti9_immortal/tusk_ti9_walruskick_tgt.vpcf", context)
@@ -53,7 +52,7 @@ function zolo_batya:OnSpellStart()
     batya:SetMaximumGoldBounty(100)
     batya:SetMinimumGoldBounty(100)
     batya:SetDeathXP(200)
-	local effect_cast = ParticleManager:CreateParticle( "particles/alchemist_smooth_criminal_unstable_concoction_explosion_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, batya )
+	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/zolo/zolo_batya_spawn.vpcf", PATTACH_ABSORIGIN_FOLLOW, batya )
 	ParticleManager:ReleaseParticleIndex(effect_cast)
 	local knockbackProperties =
     {

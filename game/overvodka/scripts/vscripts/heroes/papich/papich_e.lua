@@ -10,12 +10,7 @@ papich_e = class({})
 function papich_e:IsRefreshable() return false end
 
 function papich_e:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/papich_e_fly.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/papich_e_plane.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/papich_e_start.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/papich_e_end.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/papich_e_plane_start.vsndevts", context )
-    PrecacheResource( "particle", "particles/primal_beast_onslaught_range_finder_new.vpcf", context )
+    PrecacheResource( "particle", "particles/common/indicators/charge_range_finder.vpcf", context )
 end
 
 function papich_e:GetIntrinsicModifierName()
@@ -107,6 +102,9 @@ function modifier_papich_e_passive:OnIntervalThink()
         end
 		if self.parent:HasModifier("modifier_epstein_r_imprisoned") then
 			self.parent:RemoveModifierByName("modifier_epstein_r_imprisoned")
+		end
+		if self.parent:HasModifier("modifier_pantera_r_imprisoned") then
+			self.parent:RemoveModifierByName("modifier_pantera_r_imprisoned")
 		end
         self.parent:Stop()
         local caster = self:GetParent()
@@ -287,7 +285,7 @@ function modifier_papich_e_charge:TurnLogic( dt )
 end
 
 function modifier_papich_e_charge:PlayEffects1()
-	local particle_cast = "particles/primal_beast_onslaught_range_finder_new.vpcf"
+	local particle_cast = "particles/common/indicators/charge_range_finder.vpcf"
 	local effect_cast = ParticleManager:CreateParticleForPlayer( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self.parent, self.parent:GetPlayerOwner() )
 	ParticleManager:SetParticleControl( effect_cast, 0, self.parent:GetOrigin() )
 	self:AddParticle(effect_cast, false, false, -1, false, false)
@@ -416,7 +414,7 @@ function modifier_papich_e:GetActivityTranslationModifiers()
 end
 
 function modifier_papich_e:GetModifierModelChange()
-	return "arthas/jet.vmdl"
+	return "models/arthas/jet.vmdl"
 end
 
 function modifier_papich_e:GetModifierModelScale()

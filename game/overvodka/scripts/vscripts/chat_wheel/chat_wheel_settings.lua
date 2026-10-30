@@ -13,22 +13,22 @@ CHAT_WHEEL_TYPES = {
 --Список всех объектов доступных для использования в чате
 CHAT_WHEEL_LIST = {
     [1] = {
-        Name = "casino",
+        Name = "koch",
         Type = CHAT_WHEEL_TYPES.SOUND,
         ForAll = true,
-        Sound = "UUI_SOUNDS.Casino",
+        Sound = "UUI_SOUNDS.Koch",
     },
     [2] = {
-        Name = "sosat",
+        Name = "a_da_nu",
         Type = CHAT_WHEEL_TYPES.SOUND,
         ForAll = true,
-        Sound = "UUI_SOUNDS.Sosat",
+        Sound = "UUI_SOUNDS.ADaNu",
     },
     [3] = {
-        Name = "dj_stoika",
+        Name = "golda",
         Type = CHAT_WHEEL_TYPES.SOUND,
         ForAll = true,
-        Sound = "UUI_SOUNDS.DjStoika",
+        Sound = "UUI_SOUNDS.Golda",
     },
     [5] = {
         Name = "hrap",
@@ -233,6 +233,24 @@ CHAT_WHEEL_LIST = {
         Type = CHAT_WHEEL_TYPES.SOUND,
         ForAll = true,
         Sound = "UUI_SOUNDS.Lezhat",
+    },
+    [46] = {
+        Name = "casino",
+        Type = CHAT_WHEEL_TYPES.SOUND,
+        ForAll = true,
+        Sound = "UUI_SOUNDS.Casino",
+    },
+    [47] = {
+        Name = "sosat",
+        Type = CHAT_WHEEL_TYPES.SOUND,
+        ForAll = true,
+        Sound = "UUI_SOUNDS.Sosat",
+    },
+    [48] = {
+        Name = "dj_stoika",
+        Type = CHAT_WHEEL_TYPES.SOUND,
+        ForAll = true,
+        Sound = "UUI_SOUNDS.DjStoika",
     },
     
     --Текстовые

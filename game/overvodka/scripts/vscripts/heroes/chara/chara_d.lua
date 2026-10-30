@@ -4,10 +4,9 @@ LinkLuaModifier("modifier_chara_d_double",  "heroes/chara/chara_d", LUA_MODIFIER
 chara_d = class({})
 
 function chara_d:Precache(ctx)
-    PrecacheResource("particle", "particles/chara_d_knife.vpcf", ctx)
-    PrecacheResource("particle", "particles/chara_d_knife_red.vpcf", ctx)
-    PrecacheResource("particle", "particles/chara_break.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/chara_sounds.vsndevts", ctx)
+    PrecacheResource("particle", "particles/heroes/chara/chara_d_knife_projectile.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/chara/chara_d_knife_projectile_red.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/chara/chara_d_break_debuff.vpcf", ctx)
 end
 
 function chara_d:FireKnives(caster)
@@ -39,7 +38,7 @@ function chara_d:FireKnives(caster)
             iUnitTargetType  = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
             iUnitTargetFlags = DOTA_UNIT_TARGET_FLAG_NONE,
 
-            EffectName  = (is_red == 1) and "particles/chara_d_knife_red.vpcf" or "particles/chara_d_knife.vpcf",
+            EffectName  = (is_red == 1) and "particles/heroes/chara/chara_d_knife_projectile_red.vpcf" or "particles/heroes/chara/chara_d_knife_projectile.vpcf",
             fDistance   = distance,
             fStartRadius= width,
             fEndRadius  = width,
@@ -106,7 +105,7 @@ function modifier_chara_d_exhaust:IsDebuff() return true end
 
 function modifier_chara_d_exhaust:OnCreated()
     if not IsServer() then return end
-    local p = ParticleManager:CreateParticle("particles/chara_break.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local p = ParticleManager:CreateParticle("particles/heroes/chara/chara_d_break_debuff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     self:AddParticle(p, false, false, -1, false, false)
 end
 

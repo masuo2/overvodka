@@ -3,7 +3,6 @@ LinkLuaModifier( "modifier_worstsup_q_thinker", "heroes/worstsup/worstsup_q", LU
 LinkLuaModifier( "modifier_worstsup_q_effect", "heroes/worstsup/worstsup_q", LUA_MODIFIER_MOTION_NONE )
 
 function worstsup_q:Precache(context)
-	PrecacheResource( "soundfile", "soundevents/stopan.vsndevts", context )
 	PrecacheResource( "particle", "particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_time_dialate_combined.vpcf", context )
 end
 

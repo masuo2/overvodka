@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_visitor_ability_facet_1", "heroes/pale_visitor/visitor
 
 visitor_ability_facet_1 = class({})
 
+
+
 function visitor_ability_facet_1:GetIntrinsicModifierName()
     return "modifier_visitor_ability_facet_1"
 end

@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_custom_passive_autoshot", "heroes/cheater/modifier_cus
 
 custom_passive_autoshot = class({})
 
+
+
 function custom_passive_autoshot:GetIntrinsicModifierName()
     return "modifier_custom_passive_autoshot"
 end

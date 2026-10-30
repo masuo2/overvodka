@@ -1,0 +1,131 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+	"bikov_w_1" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/bikov_w_1.vsnd",
+			]
+			volume = "10.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "2400.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.220408
+		}
+	"bikov_w_2" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/bikov_w_2.vsnd",
+			]
+			volume = "10.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "2400.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.977959
+		}
+	"bikov_w_3" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/bikov_w_3.vsnd",
+			]
+			volume = "20.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "2400.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.66449
+		}
+	"bikov_e_evo" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/bikov_e_evo.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.992653
+		}
+	"bikov_e_fu" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/bikov_e_fu.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.358367
+		}
+	"bikov_q_1" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/bikov_q_1.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.697959
+		}
+	"bikov_q_2" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/bikov_q_2.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.089796
+		}
+	"bikov_r" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/bikov_r.vsnd",
+			]
+			volume = "10.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "2400.000000"
+			event_type = "1.000000"
+			vsnd_duration = 9.900408
+		}
+}

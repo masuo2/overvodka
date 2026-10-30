@@ -1,4 +1,11 @@
 sasavot_r = class({})
+
+function sasavot_r:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_ursa.vsndevts", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_ursa/ursa_enrage_buff.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_sasavot_r", "heroes/sasavot/modifier_sasavot_r", LUA_MODIFIER_MOTION_NONE )
 
 --------------------------------------------------------------------------------

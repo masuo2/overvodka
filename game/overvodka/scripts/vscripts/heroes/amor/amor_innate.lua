@@ -5,6 +5,8 @@ LinkLuaModifier("modifier_amor_bkb",            "heroes/amor/amor_innate", LUA_M
 
 amor_innate = class({})
 
+
+
 function amor_innate:GetIntrinsicModifierName()
     return "modifier_amor_innate_handler"
 end
@@ -78,7 +80,7 @@ function modifier_amor_innate_handler:OnIntervalThink()
         charges:AddCharge()
     end
 
-    local p = ParticleManager:CreateParticle("particles/jugg_fall20_immortal_healing_ward_death_sparks_flash.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    local p = ParticleManager:CreateParticle("particles/common/impacts/healing_ward_death_sparks.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     ParticleManager:ReleaseParticleIndex(p)
     ability:UseResources(false, false, false, true)
     parent:EmitSound("amor_innate")

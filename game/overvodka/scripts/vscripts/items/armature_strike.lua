@@ -3,6 +3,10 @@ LinkLuaModifier("modifier_armature_strike", "items/armature_strike", LUA_MODIFIE
 
 item_armature_strike = class({})
 
+function item_armature_strike:Spawn()
+    CustomIndicator:RegisterLinear(self, { range = "strike_range", radius = "strike_width" })
+end
+
 function item_armature_strike:GetIntrinsicModifierName() 
     return "modifier_armature_strike"
 end
@@ -73,6 +77,9 @@ end
 
 function item_armature_strike:OnAbilityPhaseStart()
     local caster = self:GetCaster()
+    if caster:GetUnitName() == "npc_dota_hero_meepo" then
+        caster:StartGestureWithPlaybackRate(ACT_DOTA_CAST_ABILITY_3, 1.5)
+    end
     local point = self:GetCursorPosition()
     local direction = (point - caster:GetAbsOrigin()):Normalized()
     self.casting_particle = ParticleManager:CreateParticle("particles/armature_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
@@ -83,6 +90,9 @@ function item_armature_strike:OnAbilityPhaseStart()
 end
 
 function item_armature_strike:OnAbilityPhaseInterrupted()
+    if self:GetCaster():GetUnitName() == "npc_dota_hero_meepo" then
+        self:GetCaster():FadeGesture(ACT_DOTA_CAST_ABILITY_3)
+    end
     if self.casting_particle then
         ParticleManager:DestroyParticle(self.casting_particle, false)
         ParticleManager:ReleaseParticleIndex(self.casting_particle)

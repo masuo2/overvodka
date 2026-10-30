@@ -1,4 +1,5 @@
 LinkLuaModifier("modifier_epstein_w_debuff", "heroes/epstein/epstein_w", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pantera_w_debuff", "heroes/epstein/epstein_w", LUA_MODIFIER_MOTION_NONE)
 
 local epstein_w_exceptions = {
 	["dvoreckov_q"] = true,
@@ -8,11 +9,17 @@ local epstein_w_exceptions = {
 
 epstein_w = class({})
 
+
+epstein_w_pantera = class(epstein_w)
+
+
+
 function epstein_w:OnSpellStart()
     if not IsServer() then return end
     local target = self:GetCursorTarget()
     if target:TriggerSpellAbsorb(self) then return end
-    target:AddNewModifier(self:GetCaster(), self, "modifier_epstein_w_debuff", { duration = self:GetSpecialValueFor("duration") * (1 - target:GetStatusResistance()) })
+    local modifierName = self:GetAbilityName() == "epstein_w_pantera" and "modifier_pantera_w_debuff" or "modifier_epstein_w_debuff"
+    target:AddNewModifier(self:GetCaster(), self, modifierName, { duration = self:GetSpecialValueFor("duration") * (1 - target:GetStatusResistance()) })
     target:EmitSound("epstein_w")
 end
 
@@ -21,7 +28,9 @@ modifier_epstein_w_debuff = class({})
 
 function modifier_epstein_w_debuff:IsHidden() return false end
 function modifier_epstein_w_debuff:IsDebuff() return true end
-function modifier_epstein_w_debuff:IsPurgable() return (not self:GetCaster():HasTalent("special_bonus_unique_epstein_5")) end
+function modifier_epstein_w_debuff:IsPurgable()
+    return not (self:GetCaster():HasTalent("special_bonus_unique_epstein_5") or self:GetCaster():HasTalent("special_bonus_unique_epstein_5_pantera"))
+end
 
 function modifier_epstein_w_debuff:OnCreated()
     self.ability = self:GetAbility()
@@ -131,3 +140,5 @@ function modifier_epstein_w_debuff:OnAbilityFullyCast(params)
         parent:AddNewModifier(caster, self.ability, "modifier_generic_muted_lua", { duration = silence })
     end
 end
+
+modifier_pantera_w_debuff = modifier_epstein_w_debuff

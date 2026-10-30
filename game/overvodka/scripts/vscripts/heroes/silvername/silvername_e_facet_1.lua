@@ -6,6 +6,8 @@ LinkLuaModifier("modifier_silvername_e_facet_1_perma_debuff", "heroes/silvername
 
 silvername_e_facet_1 = class({})
 
+
+
 function silvername_e_facet_1:IsStealable() return false end
 
 function silvername_e_facet_1:OnSpellStart()

@@ -2,6 +2,8 @@ LinkLuaModifier( "modifier_chillguy_r", "heroes/chillguy/chillguy_r", LUA_MODIFI
 
 chillguy_r = class({})
 
+
+
 function chillguy_r:OnSpellStart()
 	if not global_sounds_muted then
 		EmitSoundOn( "chillguy_r", self:GetCaster() )

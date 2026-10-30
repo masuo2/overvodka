@@ -4,12 +4,9 @@ LinkLuaModifier("modifier_papich_e_clone_debuff", "heroes/papich/papich_e_clone"
 papich_e_clone = class({})
 
 function papich_e_clone:Precache(context)
-    PrecacheResource( "particle", "particles/ancient_apparition_ice_blast_initial_ti5_new.vpcf", context )
-    PrecacheResource( "particle", "particles/shredder_whirling_death_new.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/papich/papich_e_clone_marker.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/papich/papich_e_clone_slam_impact.vpcf", context )
     PrecacheResource( "particle", "particles/econ/items/omniknight/omni_crimson_witness_2021/omniknight_crimson_witness_2021_degen_aura_debuff.vpcf", context )
-    PrecacheResource( "soundfile", "soundevents/papich_e_clone_start.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/papich_e_clone_exp.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/papich_e_clone_success.vsndevts", context )
 end
 
 function papich_e_clone:GetCooldown(level)
@@ -109,7 +106,7 @@ function modifier_papich_e_clone_thinker:IsPurgable()    return false end
 
 function modifier_papich_e_clone_thinker:OnCreated(params)
     if not IsServer() then return end
-    local ice_blast_particle = ParticleManager:CreateParticle("particles/ancient_apparition_ice_blast_initial_ti5_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local ice_blast_particle = ParticleManager:CreateParticle("particles/heroes/papich/papich_e_clone_marker.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(ice_blast_particle, 1, Vector(params.x, params.y, 0))
     self:AddParticle(ice_blast_particle, false, false, -1, false, false)
 end
@@ -124,6 +121,8 @@ function modifier_papich_e_clone_thinker:OnDestroy()
 end
 
 papich_e_clone_slam = class({})
+
+
 
 function papich_e_clone_slam:OnSpellStart()
     if not self.ice_blast_ability then
@@ -201,7 +200,7 @@ end
 function papich_e_clone_slam:OnProjectileHit_ExtraData(target, location, data)
     if not target and self.ice_blast_ability then
 
-        local particle = ParticleManager:CreateParticle("particles/shredder_whirling_death_new.vpcf", PATTACH_WORLDORIGIN, self:GetCaster())
+        local particle = ParticleManager:CreateParticle("particles/heroes/papich/papich_e_clone_slam_impact.vpcf", PATTACH_WORLDORIGIN, self:GetCaster())
         ParticleManager:SetParticleControl(particle, 0, location)
         ParticleManager:ReleaseParticleIndex(particle)
     

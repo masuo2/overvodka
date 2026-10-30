@@ -3,6 +3,12 @@ LinkLuaModifier( "modifier_chillzone_effect", "heroes/chillguy/chillzone", LUA_M
 
 chillzone = class({})
 
+function chillzone:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_faceless_void.vsndevts", context)
+end
+
+
+
 function chillzone:GetAOERadius()
 	return self:GetSpecialValueFor( "radius" )
 end
@@ -26,7 +32,7 @@ function modifier_chillzone_thinker:OnCreated()
 
 	if not IsServer() then return end
 
-	local effect_cast = ParticleManager:CreateParticle( "particles/rubick_faceless_void_chronosphere_new.vpcf", PATTACH_ABSORIGIN, self:GetParent() )
+	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/chillguy/chillzone_zone.vpcf", PATTACH_ABSORIGIN, self:GetParent() )
 	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetAbsOrigin() )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( self.radius, self.radius, self.radius ) )
 	self:AddParticle( effect_cast, false, false, -1, false, false )

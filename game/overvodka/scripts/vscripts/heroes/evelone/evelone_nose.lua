@@ -8,8 +8,8 @@ function evelone_nose:GetIntrinsicModifierName()
 end
 
 function evelone_nose:Precache(context)
-    PrecacheResource("particle", "particles/evelone_nose.vpcf", context)
-    PrecacheResource("particle", "particles/evelone_nose_2.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/evelone/evelone_nose_indicator.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/evelone/evelone_nose_indicator_ultimate.vpcf", context)
 end
 
 modifier_evelone_nose = class({})
@@ -37,11 +37,11 @@ function modifier_evelone_nose:OnIntervalThink()
     if not parent:IsAlive() then return end
     self:UpdateVisionCone()
     self:ProcessEnemies()
-    self.particle_cast = "particles/evelone_nose.vpcf"
+    self.particle_cast = "particles/heroes/evelone/evelone_nose_indicator.vpcf"
     if parent:HasModifier("modifier_evelone_r") and self.already_created == 1 then
         ParticleManager:DestroyParticle(self.effect_cast, true)
         ParticleManager:ReleaseParticleIndex(self.effect_cast)
-        self.particle_cast = "particles/evelone_nose_2.vpcf"
+        self.particle_cast = "particles/heroes/evelone/evelone_nose_indicator_ultimate.vpcf"
         self.effect_cast = ParticleManager:CreateParticleForTeam(self.particle_cast, PATTACH_POINT_FOLLOW, self:GetParent(), self:GetParent():GetTeamNumber())
         self.already_created = 0
         self.was_ultimated = 1
@@ -115,7 +115,7 @@ function modifier_evelone_nose:ProcessEnemies()
 end
 
 function modifier_evelone_nose:OnDestroy()
-    if IsServer() then
+    if IsServer() and self.effect_cast then
         ParticleManager:DestroyParticle(self.effect_cast, true)
         ParticleManager:ReleaseParticleIndex(self.effect_cast)
     end

@@ -3,8 +3,8 @@ LinkLuaModifier("modifier_peashooter_pure_attack", "heroes/dave/dave_peashooter"
 dave_peashooter = class({})
 
 function dave_peashooter:Precache(context)
-    PrecacheResource("soundfile", "soundevents/gribochki.vsndevts", context )
-    PrecacheResource("model", "pvz/peashooter.vmdl", context )
+    PrecacheResource("soundfile", "soundevents/heroes/dave_sounds.vsndevts", context)
+    PrecacheResource("model", "models/pvz/peashooter.vmdl", context )
 end
 
 function dave_peashooter:GetAbilityDamageType()

@@ -8,10 +8,9 @@ LinkLuaModifier("modifier_visitor_w_stun_2",      "heroes/pale_visitor/visitor_w
 visitor_w = class({})
 
 function visitor_w:Precache(ctx)
-    PrecacheResource("particle", "particles/visitor_w.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/pale_visitor/visitor_w_drain.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_muerta/muerta_spell_fear_debuff.vpcf", ctx)
-    PrecacheResource("particle", "particles/black_king_bar_avatar_sasavot.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/visitor_sounds.vsndevts", ctx)
+    PrecacheResource("particle", "particles/common/buffs/avatar/avatar_buff.vpcf", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_muerta.vsndevts", ctx)
 end
 
@@ -110,7 +109,7 @@ function visitor_w:OnSpellStart()
                     enemy:AddNewModifier(caster, self, "modifier_visitor_w_stun_2",
                         { duration = base_stun })
                     AddFOWViewer( caster:GetTeamNumber(), enemy:GetAbsOrigin(), 150, base_stun + 0.1, false )
-                    local p = ParticleManager:CreateParticle("particles/visitor_w.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy)
+                    local p = ParticleManager:CreateParticle("particles/heroes/pale_visitor/visitor_w_drain.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy)
                     ParticleManager:SetParticleControlEnt(p, 0, enemy, PATTACH_POINT_FOLLOW, "attach_hitloc", enemy:GetAbsOrigin(), true)
                     ParticleManager:SetParticleControlEnt(p, 1, caster, PATTACH_POINT_FOLLOW, "attach_hitloc", caster:GetAbsOrigin(), true)
                     ParticleManager:SetParticleControlEnt(p, 2, caster, PATTACH_POINT_FOLLOW, "attach_hitloc", caster:GetAbsOrigin(), true)
@@ -163,7 +162,7 @@ function visitor_w:OnSpellStart()
             { duration = self:GetSpecialValueFor("enemy_stun_dur") })
         AddFOWViewer( caster:GetTeamNumber(), target:GetAbsOrigin(), 150, self:GetSpecialValueFor("enemy_stun_dur") + 0.1, false )
     end
-    local p = ParticleManager:CreateParticle("particles/visitor_w.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
+    local p = ParticleManager:CreateParticle("particles/heroes/pale_visitor/visitor_w_drain.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
     ParticleManager:SetParticleControlEnt(p, 0, target, PATTACH_POINT_FOLLOW, "attach_hitloc", target:GetAbsOrigin(), true)
     ParticleManager:SetParticleControlEnt(p, 1, caster, PATTACH_POINT_FOLLOW, "attach_hitloc", caster:GetAbsOrigin(), true)
     ParticleManager:SetParticleControlEnt(p, 2, caster, PATTACH_POINT_FOLLOW, "attach_hitloc", caster:GetAbsOrigin(), true)
@@ -329,7 +328,7 @@ function modifier_visitor_w_scepter_buff:CheckState()
 end
 
 function modifier_visitor_w_scepter_buff:GetEffectName()
-    return "particles/black_king_bar_avatar_sasavot.vpcf"
+    return "particles/common/buffs/avatar/avatar_buff.vpcf"
 end
 function modifier_visitor_w_scepter_buff:GetEffectAttachType()
     return PATTACH_ABSORIGIN_FOLLOW

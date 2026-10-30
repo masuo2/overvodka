@@ -1,0 +1,163 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+	"borsh" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/borsh.vsnd",
+			]
+			volume = "5.000000"
+			pitch_rand_min = "0.050000"
+			pitch_rand_max = "0.150000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 4.623673
+		}
+	"kitaec" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/kitaec.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 5.093877
+		}
+	"ptichki" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/ptichki.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 5.89
+		}
+	"stariy_bred" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/stariy_bred.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 9.891701
+		}
+	"stariy_peterka" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/stariy_peterka.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.977959
+		}
+	"stariy_ult_start" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/stariy_ult_start.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.0
+		}
+	"stariy_ult" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/stariy_ult.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 5.190295
+		}
+	"veter" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/veter.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 4.545306
+		}
+	"vovchik" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/vovchik.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 3.8
+		}
+	"yo" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/yo.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.719433
+		}
+}

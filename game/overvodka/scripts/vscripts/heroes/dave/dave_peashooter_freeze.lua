@@ -3,8 +3,7 @@ LinkLuaModifier("modifier_peashooter_pure_attack", "heroes/dave/dave_peashooter"
 dave_peashooter_freeze = class({})
 
 function dave_peashooter_freeze:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/gribochki.vsndevts", context )
-    PrecacheResource("model", "pvz/peashooter_freeze.vmdl", context )
+    PrecacheResource("model", "models/pvz/peashooter_freeze.vmdl", context )
 end
 
 function dave_peashooter_freeze:OnSpellStart()

@@ -1,5 +1,14 @@
 sasavot_e_new = class({})
 
+function sasavot_e_new:Precache(context)
+    PrecacheResource("particle", "particles/units/heroes/hero_dragon_knight/dragon_knight_transform_green_mid.vpcf", context)
+    PrecacheResource("particle", "particles/units/heroes/hero_dragon_knight/dragon_knight_transform_red.vpcf", context)
+    PrecacheResource("particle", "particles/common/buffs/avatar/avatar_buff.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/sasavot/sasavot_e_new_buff.vpcf", context)
+end
+
+
+
 LinkLuaModifier("modifier_sasavot_debuff", "heroes/sasavot/sasavot_e_new.lua", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_sasavot_bonus_buff", "heroes/sasavot/sasavot_e_new.lua", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_magresist_sasavot", "heroes/sasavot/sasavot_e_new.lua", LUA_MODIFIER_MOTION_NONE)
@@ -119,7 +128,7 @@ function modifier_sasavot_debuff:OnTakeDamage(keys)
     end
 end
 function modifier_sasavot_debuff:GetEffectName()
-    return "particles/sasavot_e.vpcf"
+    return "particles/heroes/sasavot/sasavot_e_new_buff.vpcf"
 end
 function modifier_sasavot_debuff:GetEffectAttachType()
     return PATTACH_ABSORIGIN_FOLLOW
@@ -170,7 +179,7 @@ function modifier_magresist_sasavot:CheckState()
     }
 end
 function modifier_magresist_sasavot:GetEffectName()
-    return "particles/black_king_bar_avatar_sasavot.vpcf"
+    return "particles/common/buffs/avatar/avatar_buff.vpcf"
 end
 
 function modifier_magresist_sasavot:GetEffectAttachType()

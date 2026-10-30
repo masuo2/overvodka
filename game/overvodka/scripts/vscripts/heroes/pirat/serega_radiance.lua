@@ -4,7 +4,7 @@ LinkLuaModifier( "modifier_serega_radiance_debuff", "heroes/pirat/serega_radianc
 
 function serega_radiance:Precache(context)
 	PrecacheResource( "particle", "particles/econ/events/fall_2022/radiance_target_fall2022.vpcf", context )
-	PrecacheResource( "particle", "particles/radiance_owner_fall2022_new.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/pirat/serega_radiance_aura.vpcf", context )
 end
 function serega_radiance:GetIntrinsicModifierName()
 	return "modifier_serega_radiance"
@@ -22,7 +22,7 @@ function modifier_serega_radiance:OnCreated( kv )
 end
 
 function modifier_serega_radiance:PlayEffects( target )
-	local particle_cast = "particles/radiance_owner_fall2022_new.vpcf"
+	local particle_cast = "particles/heroes/pirat/serega_radiance_aura.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end

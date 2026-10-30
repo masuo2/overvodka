@@ -11,15 +11,15 @@
 	[
 		{
 			MaxPlayers = 10
-			map = "overvodka_5x5"
-		},
-		{
-			MaxPlayers = 10
 			map = "overvodka_solo"
 		},
 		{
 			MaxPlayers = 10
 			map = "overvodka_duo"
+		},
+		{
+			MaxPlayers = 10
+			map = "overvodka_5x5"
 		}
 	]
 	HideInTools = false

@@ -3,6 +3,10 @@ LinkLuaModifier("modifier_leon_q_attack_scale", "heroes/leon/leon_q", LUA_MODIFI
 
 leon_q = class({})
 
+function leon_q:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/leon_sounds.vsndevts", context)
+end
+
 function leon_q:Spawn()
     if not IsServer() then
         if CustomIndicator and CustomIndicator.RegisterAbility then
@@ -91,7 +95,7 @@ function leon_q:CreateCustomIndicator(pos, unit, behavior)
         self._ci_fx[behavior] = nil
     end
 
-    local fx = ParticleManager:CreateParticle("particles/leon_range_finder.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
+    local fx = ParticleManager:CreateParticle("particles/heroes/leon/leon_q_indicator.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
 
     self._ci_fx[behavior] = fx
     self:UpdateCustomIndicator(pos, unit, behavior)
@@ -176,9 +180,9 @@ function leon_q:FireAttack(aim_point, manual)
 
     local caster = self:GetCaster()
     if not caster or caster:IsNull() or (not caster:IsAlive()) then return end
-    local effect_name = "particles/leon_attack.vpcf"
+    local effect_name = "particles/heroes/leon/leon_q_projectile.vpcf"
     if caster:HasModifier("modifier_overvodka_store_skin_8") then
-        effect_name = "particles/leon_attack_skin.vpcf"
+        effect_name = "particles/heroes/leon/skins/skin_8/leon_q_projectile.vpcf"
     end
     aim_point = Vector(aim_point.x, aim_point.y, 0)
 

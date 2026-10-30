@@ -38,3 +38,19 @@ function CDOTA_BaseNPC:HasMellstroyArcanaSkin()
     end
     return false
 end
+
+function CDOTA_BaseNPC:RemoveAllDefaultItems()
+    local hero_name = self:GetUnitName()
+    local children = self:GetChildren()
+    --print(hero_name, "hero_name")
+    for k, child in pairs(children) do
+        --print(child:GetClassname())
+        if child and child:GetClassname() == "dota_item_wearable" then
+            local model_name = child:GetModelName()
+            --print("model_name", model_name)
+            child:SetModel("models/development/invisiblebox.vmdl")
+			child:AddEffects(EF_NODRAW)
+            UTIL_Remove(child)
+        end
+    end
+end

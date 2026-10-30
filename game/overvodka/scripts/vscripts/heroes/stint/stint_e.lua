@@ -17,18 +17,17 @@ function stint_e:Precache(context)
     PrecacheResource("model", "models/stint/inator.vmdl", context)
     PrecacheResource("particle", "particles/units/heroes/hero_ringmaster/ringmaster_wheel_destroy.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_ringmaster/ringmaster_wheel_aoe.vpcf", context)
-    PrecacheResource("particle", "particles/stint_inator_fire.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/stint/stint_e_fire.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/wraith_king/wraith_king_ti6_bracer/wraith_king_ti6_hellfireblast_debuff_fire.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/naga/naga_ti10_immortal_head/naga_ti10_immortal_song_debuff.vpcf", context)
     PrecacheResource("particle", "particles/status_fx/status_effect_siren_song.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/naga/naga_ti10_immortal_head/naga_ti10_immortal_song_cast.vpcf", context)
-    PrecacheResource("particle", "particles/stint_inator_sleep.vpcf", context)
-    PrecacheResource("particle", "particles/stint_inator_invis.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/stint/stint_e_sleep.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/stint/stint_e_invisibility.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_time_dialate_combined_v2_crimson.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_time_walk_v2_core_perturb.vpcf", context)
-    PrecacheResource("particle", "particles/stint_inator_cooldown.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/stint/stint_e_cooldown.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_sniper/sniper_headshot_slow.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/inators.vsndevts", context)
 end
 
 function stint_e:GetAOERadius()
@@ -278,7 +277,7 @@ function modifier_inator_2:OnIntervalThink()
     if not IsServer() then return end
     if not self:GetParent():IsAlive() then return end
     if self:GetParent():IsNull() then return end
-    local effect_cast = ParticleManager:CreateParticle("particles/stint_inator_fire.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/stint/stint_e_fire.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(effect_cast, 3, self:GetParent():GetAbsOrigin())
@@ -383,7 +382,7 @@ end
 
 function modifier_inator_3:PlayEffects()
 	local particle_cast1 = "particles/econ/items/naga/naga_ti10_immortal_head/naga_ti10_immortal_song_cast.vpcf"
-	local particle_cast2 = "particles/stint_inator_sleep.vpcf"
+	local particle_cast2 = "particles/heroes/stint/stint_e_sleep.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast1, PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 	effect_cast = ParticleManager:CreateParticle( particle_cast2, PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
@@ -507,7 +506,7 @@ end
 
 function modifier_inator_4:OnIntervalThink()
     if not IsServer() then return end
-    local effect_cast = ParticleManager:CreateParticle("particles/stint_inator_cooldown.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/stint/stint_e_cooldown.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(effect_cast)
 end
@@ -547,26 +546,38 @@ function modifier_inator_4_buff:OnCreated()
     ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(effect_cast)
     self.cdr_pct  = self:GetAbility():GetSpecialValueFor("cdr_fourth") * 0.01
+    self.last_cooldown_tick = GameRules:GetGameTime()
     self.interval = 0.03
     self:StartIntervalThink(self.interval)
 end
 
 function modifier_inator_4_buff:OnRefresh()
     if not IsServer() then return end
+    self:OnIntervalThink()
     self.cdr_pct = self:GetAbility():GetSpecialValueFor("cdr_fourth") * 0.01
 end
 
 function modifier_inator_4_buff:OnIntervalThink()
+    if not IsServer() or not self.cdr_pct then return end
+    local now = GameRules:GetGameTime()
+    local elapsed = math.max(0, now - (self.last_cooldown_tick or now))
+    self.last_cooldown_tick = now
+    if elapsed <= 0 then return end
     local parent = self:GetParent()
+    if not IsValid(parent) then return end
     for i = 0, parent:GetAbilityCount() - 1 do
         local ab = parent:GetAbilityByIndex(i)
-        if ab and ab:GetCooldownTimeRemaining() > 0 and ab:GetAbilityType() ~= ABILITY_TYPE_ULTIMATE then
-            local rem = ab:GetCooldownTimeRemaining()
-            local new_rem = math.max(0, rem - (self.interval * self.cdr_pct))
-            ab:EndCooldown()
-            ab:StartCooldown(new_rem)
+        if IsValid(ab) and not ab:IsItem() and ab:GetCooldownTimeRemaining() > 0 and ab:GetAbilityType() ~= ABILITY_TYPE_ULTIMATE then
+            local cycle = Cooldowns:GetState(ab)
+            local active_time = cycle and cycle.startedAt and math.min(elapsed, math.max(0, now - cycle.startedAt)) or elapsed
+            Cooldowns:ReduceRemaining(ab, active_time * self.cdr_pct)
         end
     end
+end
+
+function modifier_inator_4_buff:OnDestroy()
+    if not IsServer() then return end
+    self:OnIntervalThink()
 end
 
 
@@ -575,7 +586,7 @@ function modifier_inator_5:IsHidden() return true end
 function modifier_inator_5:IsPurgable() return false end
 function modifier_inator_5:OnCreated()
     if not IsServer() then return end
-    local effect_cast = ParticleManager:CreateParticle("particles/stint_inator_invis.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/stint/stint_e_invisibility.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(effect_cast, 2, self:GetParent():GetAbsOrigin())

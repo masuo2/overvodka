@@ -1,4 +1,6 @@
 macan_innate = class({})
+
+
 LinkLuaModifier( "modifier_macan_innate", "heroes/macan/macan_innate", LUA_MODIFIER_MOTION_NONE )
 
 function macan_innate:GetIntrinsicModifierName()
@@ -56,7 +58,7 @@ function modifier_macan_innate:GetModifierProcAttack_Feedback( params )
 end
 
 function modifier_macan_innate:PlayEffects( target )
-	local particle_cast = "particles/macan_innate.vpcf"
+	local particle_cast = "particles/heroes/macan/macan_innate_impact.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,

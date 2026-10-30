@@ -4,9 +4,8 @@ LinkLuaModifier( "modifier_kolyan_innate_buff", "heroes/kolyan/kolyan_innate", L
 kolyan_innate = class({})
 
 function kolyan_innate:Precache(context)
-    PrecacheResource("particle", "particles/kolyan_innate.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/kolyan/kolyan_innate_kill_impact.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_lone_druid/lone_druid_spirit_bear_fetch_loop_blue.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/kolyan_innate.vsndevts", context )
 end
 
 function kolyan_innate:GetIntrinsicModifierName()
@@ -39,7 +38,7 @@ function modifier_kolyan_innate:OnHeroKilled(params)
     else
         parent:AddNewModifier(parent, ability, "modifier_kolyan_innate_buff", { duration = ability:GetSpecialValueFor("duration") })
     end
-    self.effect_cast = ParticleManager:CreateParticle( "particles/kolyan_innate.vpcf", PATTACH_WORLDORIGIN, parent )
+    self.effect_cast = ParticleManager:CreateParticle( "particles/heroes/kolyan/kolyan_innate_kill_impact.vpcf", PATTACH_WORLDORIGIN, parent )
     ParticleManager:SetParticleControl( self.effect_cast, 0, parent:GetAbsOrigin() )
     ParticleManager:ReleaseParticleIndex( self.effect_cast )
     EmitSoundOn("kolyan_innate", parent)

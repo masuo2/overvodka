@@ -4,10 +4,9 @@ LinkLuaModifier("modifier_peacemaker_e_facet_magic_sleep",  "heroes/peacemaker/p
 peacemaker_e_facet_magic = class({})
 
 function peacemaker_e_facet_magic:Precache(ctx)
-    PrecacheResource("particle", "particles/peacemaker_e_facet2.vpcf", ctx)
-    PrecacheResource("particle", "particles/peacemaker_e_facet2_damage.vpcf", ctx)
-    PrecacheResource("particle", "particles/peacemaker_e_facet2_sleep.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/peacemaker_sounds.vsndevts", ctx)
+    PrecacheResource("particle", "particles/heroes/peacemaker/peacemaker_e_facet_magic_projectile.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/peacemaker/peacemaker_e_facet_magic_poison.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/peacemaker/peacemaker_e_facet_magic_sleep.vpcf", ctx)
 end
 
 function peacemaker_e_facet_magic:OnAbilityPhaseStart()
@@ -32,7 +31,7 @@ function peacemaker_e_facet_magic:OnSpellStart()
         Target = target,
         Source = caster,
         Ability = self,
-        EffectName = "particles/peacemaker_e_facet2.vpcf",
+        EffectName = "particles/heroes/peacemaker/peacemaker_e_facet_magic_projectile.vpcf",
         iMoveSpeed = 900,
         bDodgeable = true,
         bProvidesVision = true,
@@ -85,7 +84,7 @@ function modifier_peacemaker_e_facet_magic_poison:OnCreated(kv)
     end
 
     if not IsServer() then return end
-    local p = ParticleManager:CreateParticle("particles/peacemaker_e_facet2_damage.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
+    local p = ParticleManager:CreateParticle("particles/heroes/peacemaker/peacemaker_e_facet_magic_poison.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
     self:AddParticle(p, false, false, -1, false, false)
     self:StartIntervalThink(self.tick_interval)
 end
@@ -191,7 +190,7 @@ function modifier_peacemaker_e_facet_magic_sleep:CheckState()
 end
 
 function modifier_peacemaker_e_facet_magic_sleep:GetEffectName()
-    return "particles/peacemaker_e_facet2_sleep.vpcf"
+    return "particles/heroes/peacemaker/peacemaker_e_facet_magic_sleep.vpcf"
 end
 
 function modifier_peacemaker_e_facet_magic_sleep:GetEffectAttachType()

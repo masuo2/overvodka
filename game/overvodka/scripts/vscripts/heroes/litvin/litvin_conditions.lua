@@ -2,6 +2,8 @@ LinkLuaModifier( "modifier_litvin_conditions", "heroes/litvin/litvin_conditions"
 
 litvin_conditions = class({})
 
+
+
 function litvin_conditions:GetAOERadius()
 	return self:GetSpecialValueFor( "radius" )
 end

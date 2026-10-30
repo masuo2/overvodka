@@ -62,12 +62,6 @@ const SHOP_GUIDES_ITEM_NAME_REMAP = {
     item_invis_sword_datadriven: "item_cheaters_glasses",
 };
 
-const SHOP_GUIDES_NATIVE_HEIGHT_DEFAULT = 148;
-const SHOP_GUIDES_NATIVE_HEIGHT_EMPTY = 148;
-const SHOP_GUIDES_NATIVE_HEIGHT_MIN = 148;
-const SHOP_GUIDES_NATIVE_HEIGHT_MAX = 284;
-const SHOP_GUIDES_NATIVE_SUMMARY_BOTTOM_SPACING = 16;
-const SHOP_GUIDES_NATIVE_VOTE_ROW_HEIGHT = 46;
 const SHOP_GUIDES_MAX_SUMMARY_CHARS = 200;
 const SHOP_GUIDES_PICKER_PAGE_SIZE = 5;
 
@@ -76,16 +70,16 @@ const ShopGuidesState = {
     requestedHero: "",
     list: [],
     selectedGuideId: 0,
+    selectionRevision: 0,
     guide: null,
     loading: false,
     pickerOpen: false,
     pickerPage: 1,
     pickerSearchText: "",
     hiddenStandardPanels: [],
+    hiddenNativeCategories: [],
     dockReady: false,
-    nativeBuildHeightPx: SHOP_GUIDES_NATIVE_HEIGHT_DEFAULT,
-    nativeGuideOverrideActive: false,
-    defaultNativeSections: null,
+    renderedItemsKey: "",
     votePending: false,
     favoritePending: false,
     pickerFavoritesOnly: false,
@@ -263,7 +257,7 @@ function GetGuidePickerMetaText(guide) {
     }
 
     const author = guide.author_display_name || guide.author?.display_name || "";
-    return `${author} | ${$.Localize("#SHOP_GUIDES_RATING")} ${Number(guide.rating || 0)}`;
+    return [author, `${$.Localize("#SHOP_GUIDES_RATING")} ${Number(guide.rating || 0)}`, GetGuideFacetLabel(guide)].filter(Boolean).join(" | ");
 }
 
 function NormalizeShopGuidesSearchText(value) {
@@ -310,9 +304,10 @@ function FindShopGuidesOverlayParent() {
 }
 
 function RestoreStandardGuidePanel() {
-    for (const panel of ShopGuidesState.hiddenStandardPanels) {
-        if (panel && panel.IsValid && panel.IsValid()) {
-            panel.visible = true;
+    RestoreShopGuidesNativeCategories();
+    for (const entry of ShopGuidesState.hiddenStandardPanels) {
+        if (entry.panel.IsValid()) {
+            entry.panel.visible = entry.visible;
         }
     }
 
@@ -344,8 +339,10 @@ function UpdateShopGuidesPickerDock() {
         return;
     }
 
-    const pickerX = Math.round(frameX - overlayX - Math.max(238, pickerWidth) - 14);
-    const pickerY = Math.round(frameY - overlayY + 4);
+    const scaleX = overlayParent.actualuiscale_x || 1;
+    const scaleY = overlayParent.actualuiscale_y || 1;
+    const pickerX = Math.round((frameX - overlayX) / scaleX - Math.max(238, pickerWidth / scaleX) - 14);
+    const pickerY = Math.round((frameY - overlayY) / scaleY + 4);
 
     ShopGuidesPicker.style.position = `${pickerX}px ${pickerY}px 0px`;
 }
@@ -363,73 +360,21 @@ function NormalizeShopGuidesMetric(value, fallback = null) {
     return numeric;
 }
 
-function ClampShopGuidesNativeHeight(value) {
-    const numeric = Math.round(Number(value) || SHOP_GUIDES_NATIVE_HEIGHT_DEFAULT);
-    return Math.max(SHOP_GUIDES_NATIVE_HEIGHT_MIN, Math.min(SHOP_GUIDES_NATIVE_HEIGHT_MAX, numeric));
-}
-
 function NormalizeGuideItemName(itemName) {
     const normalized = String(itemName || "");
     return SHOP_GUIDES_ITEM_NAME_REMAP[normalized] || normalized;
 }
 
-function CountApproxGuideLines(text, charsPerLine) {
-    if (!text) {
-        return 0;
-    }
-
-    const normalized = String(text).replace(/\r/g, "");
-    const lines = normalized.split("\n");
-    let total = 0;
-
-    for (const line of lines) {
-        const trimmedLength = line.trim().length;
-        if (trimmedLength === 0) {
-            total += 1;
-            continue;
-        }
-
-        total += Math.max(1, Math.ceil(trimmedLength / charsPerLine));
-    }
-
-    return total;
-}
-
-function CalculateShopGuidesNativeBuildHeight(guide) {
-    if (!guide) {
-        return SHOP_GUIDES_NATIVE_HEIGHT_EMPTY;
-    }
-
-    const titleLines = Math.max(1, CountApproxGuideLines(GetGuideDisplayTitle(guide), 22));
-    const metaLines = Math.max(1, CountApproxGuideLines(FormatGuideMeta(guide), 42));
-    const summaryLines = CountApproxGuideLines(GetGuideSummaryText(guide), 30);
-    const summaryBottomSpacing = IsDefaultShopGuide(guide) ? 0 : SHOP_GUIDES_NATIVE_SUMMARY_BOTTOM_SPACING;
-    const voteRowHeight = IsDefaultShopGuide(guide) ? 0 : SHOP_GUIDES_NATIVE_VOTE_ROW_HEIGHT;
-
-    const calculatedHeight =
-        28 +                  // header row
-        18 +                  // header padding/border
-        (titleLines * 17) +
-        (metaLines * 12) +
-        (summaryLines > 0 ? 16 + (summaryLines * 15) + summaryBottomSpacing : 0) +
-        voteRowHeight +
-        18;                   // content padding
-
-    return ClampShopGuidesNativeHeight(calculatedHeight);
-}
-
-function ApplyShopGuidesNativeBuildHeight(heightPx) {
-    ShopGuidesState.nativeBuildHeightPx = ClampShopGuidesNativeHeight(heightPx);
-}
-
 function FindShopGuidesDockData(shopPanel) {
-    const nativeItemBuild = FindDotaHudElement("ItemBuild");
-    const nativeCategories = FindDotaHudElement("Categories");
-    const nativeBuildTitleContainer = FindDotaHudElement("BuildTitleContainer");
+    const nativeItemBuild = shopPanel.FindChildTraverse("ItemBuild");
+    const nativeCategories = nativeItemBuild?.FindChildTraverse("Categories");
+    const nativeBuildTitleContainer = nativeItemBuild?.FindChildTraverse("BuildTitleContainer");
     if (nativeItemBuild && nativeCategories) {
         return {
             parent: nativeItemBuild,
-            hiddenPanels: nativeBuildTitleContainer ? [nativeBuildTitleContainer] : [],
+            hiddenPanels: nativeItemBuild.Children().filter((panel) =>
+                panel === nativeBuildTitleContainer ||
+                panel.BHasClass("BuildHeaderContainer") || panel.BHasClass("PlusAssistantViolator")),
             mode: "native_build",
         };
     }
@@ -497,10 +442,10 @@ function FindShopGuidesDockData(shopPanel) {
         parent: mainPanel,
         hiddenPanels: [itemsPanel, titlesPanel],
         mode: "absolute",
-        x: Math.max(0, Math.round(minX - mainX)),
-        y: Math.max(0, Math.round(minY - mainY)),
-        width: Math.max(1, width),
-        height: Math.max(1, height),
+        x: Math.max(0, Math.round((minX - mainX) / (mainPanel.actualuiscale_x || 1))),
+        y: Math.max(0, Math.round((minY - mainY) / (mainPanel.actualuiscale_y || 1))),
+        width: Math.max(1, Math.round(width / (mainPanel.actualuiscale_x || 1))),
+        height: Math.max(1, Math.round(height / (mainPanel.actualuiscale_y || 1))),
     };
 }
 
@@ -540,21 +485,30 @@ function EnsureShopGuidesParent() {
     if (!dockData && ShopGuidesState.hiddenStandardPanels.length > 0) {
         RestoreStandardGuidePanel();
     }
+    const mode = dockData?.mode || "";
+    if (ShopGuidesState.dockParent === targetParent && ShopGuidesState.dockMode === mode && ShopGuidesRoot.GetParent() === targetParent) {
+        if (ShopGuidesState.pickerOpen) UpdateShopGuidesPickerDock();
+        return shopPanel;
+    }
+    RestoreStandardGuidePanel();
+    ShopGuidesState.dockParent = targetParent;
+    ShopGuidesState.dockMode = mode;
 
     if (ShopGuidesRoot.GetParent() !== targetParent) {
         ShopGuidesRoot.SetParent(targetParent);
     }
 
     if (dockData) {
+        ShopGuidesRoot.SetHasClass("NativeBuild", dockData.mode === "native_build");
         if (dockData.mode === "native_build") {
-            const nativeHeightPx = ShopGuidesState.nativeBuildHeightPx || SHOP_GUIDES_NATIVE_HEIGHT_DEFAULT;
             ShopGuidesRoot.style.width = "100%";
-            ShopGuidesRoot.style.height = `${nativeHeightPx}px`;
+            ShopGuidesRoot.style.height = "fit-children";
             ShopGuidesRoot.style.position = "0px 0px 0px";
 
-            const nativeCategories = FindDotaHudElement("Categories");
+            const nativeCategories = targetParent.FindChildTraverse("Categories");
             if (nativeCategories) {
-                nativeCategories.style.position = `0px ${nativeHeightPx}px 0px`;
+                targetParent.MoveChildBefore(ShopGuidesRoot, nativeCategories);
+                nativeCategories.style.position = "0px 0px 0px";
                 nativeCategories.style.paddingTop = "0px";
             }
         } else if (dockData.mode === "fill") {
@@ -568,10 +522,10 @@ function EnsureShopGuidesParent() {
         }
 
         if (ShopGuidesState.hiddenStandardPanels.length === 0) {
+            ShopGuidesState.hiddenStandardPanels = dockData.hiddenPanels.map((panel) => ({panel, visible: panel.visible}));
             for (const panel of dockData.hiddenPanels) {
                 panel.visible = false;
             }
-            ShopGuidesState.hiddenStandardPanels = dockData.hiddenPanels;
         }
     } else {
         ShopGuidesRoot.style.width = "0px";
@@ -637,6 +591,9 @@ function FormatGuideMeta(guide) {
     const views = Number(guide.views_count || 0);
     const updated = guide.updated_msk_date || "";
     const chunks = [];
+
+    const facet = GetGuideFacetLabel(guide);
+    if (facet) chunks.push(facet);
 
     if (author) {
         chunks.push(`${$.Localize("#SHOP_GUIDES_BY")} ${author}`);
@@ -770,67 +727,18 @@ function ToggleCurrentShopGuideFavorite() {
 }
 
 function EnsureShopGuidesNativeBuildPanels() {
-    const itemBuild = FindDotaHudElement("ItemBuild");
-    const categoriesRoot = FindDotaHudElement("Categories");
+    const itemBuild = FindShopGuidesParent()?.FindChildTraverse("ItemBuild");
+    const categoriesRoot = itemBuild?.FindChildTraverse("Categories");
     if (!itemBuild || !categoriesRoot) {
         return null;
     }
 
-    const categoryPanels = categoriesRoot.Children().filter((panel) => panel && panel.FindChildTraverse && panel.FindChildTraverse("ItemList"));
-    if (!categoryPanels.length) {
-        return null;
-    }
-
+    const categoryPanels = categoriesRoot.Children().filter((panel) => panel.id !== "ShopGuidesCustomCategories" && panel.FindChildTraverse("ItemList"));
     return {
         itemBuild,
         categoriesRoot,
         categoryPanels,
     };
-}
-
-function FindFirstGuideLabel(panel) {
-    if (!panel || !panel.Children) {
-        return null;
-    }
-
-    const children = panel.Children();
-    for (const child of children) {
-        if (!child) {
-            continue;
-        }
-
-        if (child.id === "ItemList") {
-            continue;
-        }
-
-        if (child.paneltype === "Label") {
-            return child;
-        }
-
-        const nested = FindFirstGuideLabel(child);
-        if (nested) {
-            return nested;
-        }
-    }
-
-    return null;
-}
-
-function GetShopGuidesItemName(shopItem) {
-    if (!shopItem) {
-        return "";
-    }
-
-    if (typeof shopItem.itemname === "string" && shopItem.itemname.length > 0) {
-        return shopItem.itemname;
-    }
-
-    const itemImage = shopItem.FindChildTraverse ? shopItem.FindChildTraverse("ItemImage") : null;
-    if (itemImage && typeof itemImage.itemname === "string" && itemImage.itemname.length > 0) {
-        return itemImage.itemname;
-    }
-
-    return "";
 }
 
 function ApplyShopGuidesItemVisualState(shopItem) {
@@ -840,14 +748,11 @@ function ApplyShopGuidesItemVisualState(shopItem) {
 
     shopItem.AddClass("MainShopItem");
     shopItem.AddClass("SideShopItem");
-    shopItem.RemoveClass("CanPurchase");
     shopItem.RemoveClass("Popular");
 
     const panelsToHide = [
         "PopularOverlay",
         "Popular",
-        "CanPurchaseOverlay",
-        "CanPurchase",
     ];
 
     for (const panelId of panelsToHide) {
@@ -863,47 +768,6 @@ function ApplyShopGuidesItemVisualState(shopItem) {
             panel.style.visibility = "collapse";
         }
     }
-}
-
-function CaptureDefaultNativeBuildSections(nativePanels) {
-    if (!nativePanels || !nativePanels.categoryPanels) {
-        return [];
-    }
-
-    const sections = [];
-
-    for (const categoryPanel of nativePanels.categoryPanels) {
-        const itemList = categoryPanel && categoryPanel.FindChildTraverse ? categoryPanel.FindChildTraverse("ItemList") : null;
-        if (!itemList) {
-            continue;
-        }
-
-        const items = [];
-        for (const child of itemList.Children()) {
-            const itemName = GetShopGuidesItemName(child);
-            if (!itemName) {
-                continue;
-            }
-
-            items.push({
-                item_name: itemName,
-                note: "",
-            });
-        }
-
-        if (!items.length) {
-            continue;
-        }
-
-        const titleLabel = FindFirstGuideLabel(categoryPanel);
-        sections.push({
-            key: titleLabel ? titleLabel.text : "",
-            title: titleLabel ? titleLabel.text : "",
-            items,
-        });
-    }
-
-    return sections;
 }
 
 function SanitizeCurrentNativeBuildPanels(nativePanels) {
@@ -932,8 +796,18 @@ function PopulateNativeGuideItemList(itemList, items) {
             itemname: NormalizeGuideItemName(item.item_name),
             style: "width: 42px; height: width-percentage(72.7%); margin-bottom: 5px; margin-right: 6px;",
         });
+        shopItem.SetDraggable(true);
         ApplyShopGuidesItemVisualState(shopItem);
     }
+}
+
+function RestoreShopGuidesNativeCategories() {
+    for (const entry of ShopGuidesState.hiddenNativeCategories) {
+        if (entry.panel.IsValid()) entry.panel.visible = entry.visible;
+    }
+    ShopGuidesState.hiddenNativeCategories = [];
+    const custom = FindShopGuidesParent()?.FindChildTraverse("ShopGuidesCustomCategories");
+    if (custom) custom.visible = false;
 }
 
 function RenderShopGuidesIntoNativeBuild(itemSections) {
@@ -942,31 +816,43 @@ function RenderShopGuidesIntoNativeBuild(itemSections) {
         return false;
     }
 
-    const sectionsToRender = itemSections.filter((section) => ShopGuidesToArray(section.items).length > 0);
-
-    for (let index = 0; index < nativePanels.categoryPanels.length; index++) {
-        const categoryPanel = nativePanels.categoryPanels[index];
-        const itemList = categoryPanel.FindChildTraverse("ItemList");
-        if (!itemList) {
-            continue;
-        }
-
-        const section = sectionsToRender[index];
-        categoryPanel.visible = !!section;
-
-        if (!section) {
-            itemList.RemoveAndDeleteChildren();
-            continue;
-        }
-
-        const titleLabel = FindFirstGuideLabel(categoryPanel);
-        if (titleLabel) {
-            titleLabel.text = GetGuideSectionTitle(section.key, section.title);
-        }
-
-        PopulateNativeGuideItemList(itemList, ShopGuidesToArray(section.items));
+    let custom = nativePanels.itemBuild.FindChildTraverse("ShopGuidesCustomCategories");
+    const key = JSON.stringify(itemSections);
+    if (!custom) {
+        custom = $.CreatePanel("Panel", nativePanels.categoriesRoot, "ShopGuidesCustomCategories");
+        ShopGuidesState.renderedItemsKey = "";
     }
-
+    if (custom.GetParent() !== nativePanels.categoriesRoot) custom.SetParent(nativePanels.categoriesRoot);
+    // This panel lives in Valve's layout, outside this layout's stylesheet scope.
+    custom.style.width = "100%";
+    custom.style.height = "fit-children";
+    custom.style.flowChildren = "down";
+    nativePanels.categoriesRoot.visible = true;
+    ShopGuidesState.hiddenNativeCategories = ShopGuidesState.hiddenNativeCategories.filter((entry) => entry.panel.IsValid());
+    for (const panel of nativePanels.categoriesRoot.Children()) {
+        if (panel === custom) continue;
+        if (!ShopGuidesState.hiddenNativeCategories.some((entry) => entry.panel === panel)) {
+            ShopGuidesState.hiddenNativeCategories.push({panel, visible: panel.visible});
+        }
+        panel.visible = false;
+    }
+    custom.visible = true;
+    if (ShopGuidesState.renderedItemsKey === key) return true;
+    custom.RemoveAndDeleteChildren();
+    for (const section of itemSections) {
+        const items = ShopGuidesToArray(section.items);
+        if (!items.length) continue;
+        const category = $.CreatePanel("Panel", custom, "");
+        category.AddClass("ItemBuildCategory");
+        const title = $.CreatePanel("Panel", category, "");
+        title.AddClass("ItemCategoryTitle");
+        const label = $.CreatePanel("Label", title, "CategoryName");
+        label.AddClass("CategoryName");
+        label.text = GetGuideSectionTitle(section.key, section.title);
+        const itemList = $.CreatePanel("Panel", category, "ItemList");
+        PopulateNativeGuideItemList(itemList, items);
+    }
+    ShopGuidesState.renderedItemsKey = key;
     return true;
 }
 
@@ -975,8 +861,13 @@ function SetShopGuidesPickerOpen(isOpen) {
         return;
     }
 
+    const wasOpen = ShopGuidesState.pickerOpen;
     ShopGuidesState.pickerOpen = !!isOpen && ShopGuidesState.list.length > 0;
     ShopGuidesPicker.SetHasClass("Open", ShopGuidesState.pickerOpen);
+
+    if (wasOpen && !ShopGuidesState.pickerOpen) {
+        $.DispatchEvent("DropInputFocus");
+    }
 
     if (ShopGuidesState.pickerOpen) {
         UpdateShopGuidesPickerDock();
@@ -1033,6 +924,7 @@ function CreateGuideWrappedItems(parent, items) {
                 itemname: NormalizeGuideItemName(item.item_name),
                 style: "width: 42px; height: width-percentage(72.7%); margin-top: 3px; margin-bottom: 3px; margin-right: 6px; margin-left: 0px;",
             });
+            shopItem.SetDraggable(true);
             shopItem.AddClass("ShopGuidesShopItem");
             ApplyShopGuidesItemVisualState(shopItem);
         }
@@ -1066,35 +958,17 @@ function RenderShopGuideDetails() {
 
     const itemSections = ShopGuidesToArray(guide.item_sections);
     const nativePanels = EnsureShopGuidesNativeBuildPanels();
-    if (nativePanels && !ShopGuidesState.defaultNativeSections) {
-        const capturedSections = CaptureDefaultNativeBuildSections(nativePanels);
-        if (capturedSections.length > 0) {
-            ShopGuidesState.defaultNativeSections = capturedSections;
-        }
-    }
-
-    const hasNativeItems = itemSections.some((section) => ShopGuidesToArray(section.items).length > 0);
-    const shouldPreserveDefaultNativeBuild = IsDefaultShopGuide(guide) && !ShopGuidesState.nativeGuideOverrideActive;
     let usingNativeBuild = false;
 
-    if (shouldPreserveDefaultNativeBuild) {
-        usingNativeBuild = true;
-        ShopGuidesState.nativeGuideOverrideActive = false;
+    if (IsDefaultShopGuide(guide)) {
+        usingNativeBuild = !!nativePanels;
         if (nativePanels) {
+            nativePanels.categoriesRoot.visible = true;
+            RestoreShopGuidesNativeCategories();
             SanitizeCurrentNativeBuildPanels(nativePanels);
         }
     } else {
-        const defaultNativeSections = ShopGuidesState.defaultNativeSections && ShopGuidesState.defaultNativeSections.length > 0
-            ? ShopGuidesState.defaultNativeSections
-            : itemSections;
-        usingNativeBuild = RenderShopGuidesIntoNativeBuild(IsDefaultShopGuide(guide) ? defaultNativeSections : itemSections);
-        if (usingNativeBuild) {
-            if (IsDefaultShopGuide(guide)) {
-                ShopGuidesState.nativeGuideOverrideActive = false;
-            } else if (hasNativeItems) {
-                ShopGuidesState.nativeGuideOverrideActive = true;
-            }
-        }
+        usingNativeBuild = RenderShopGuidesIntoNativeBuild(itemSections);
     }
 
     ShopGuidesSections.visible = !usingNativeBuild;
@@ -1123,6 +997,7 @@ function RenderShopGuideDetails() {
         }
     }
 
+    if (usingNativeBuild) return;
     const skillBuild = ShopGuidesToArray(guide.skill_build);
     for (const skillEntry of skillBuild) {
         const row = $.CreatePanel("Panel", ShopGuidesSkillsList, "");
@@ -1294,7 +1169,7 @@ function RenderShopGuidesState() {
         ? $.Localize("#SHOP_GUIDES_SELECT")
         : $.Localize("#SHOP_GUIDES_EMPTY_SHORT");
 
-    if (ShopGuidesState.loading) {
+    if (ShopGuidesState.loading && !guide) {
         ShopGuidesSelectedTitle.text = $.Localize("#SHOP_GUIDES_LOADING");
         ShopGuidesSelectedMeta.text = "";
         ShopGuidesSummary.visible = false;
@@ -1311,7 +1186,6 @@ function RenderShopGuidesState() {
     }
 
     if (!hasGuides) {
-        ApplyShopGuidesNativeBuildHeight(SHOP_GUIDES_NATIVE_HEIGHT_EMPTY);
         ShopGuidesSelectedTitle.text = $.Localize("#SHOP_GUIDES_TITLE");
         ShopGuidesSelectedMeta.text = "";
         ShopGuidesSummary.visible = false;
@@ -1340,7 +1214,6 @@ function RenderShopGuidesState() {
 
     ShopGuidesSelectedTitle.text = GetGuideDisplayTitle(guide);
     ShopGuidesSelectedMeta.text = FormatGuideMeta(guide);
-    ApplyShopGuidesNativeBuildHeight(CalculateShopGuidesNativeBuildHeight(guide));
     RenderShopGuideDetails();
 }
 
@@ -1355,8 +1228,6 @@ function RequestShopGuidesForHero(heroScriptName) {
     ShopGuidesState.pickerPage = 1;
     ShopGuidesState.pickerSearchText = "";
     ShopGuidesState.pickerFavoritesOnly = false;
-    ShopGuidesState.nativeGuideOverrideActive = false;
-    ShopGuidesState.defaultNativeSections = null;
     SetShopGuidesPickerOpen(false);
     RenderShopGuidesState();
     RenderShopGuidesPicker();
@@ -1378,6 +1249,7 @@ function SelectShopGuide(guideID) {
     }
 
     ShopGuidesState.selectedGuideId = numericGuideID;
+    ShopGuidesState.selectionRevision += 1;
     ShopGuidesState.loading = true;
     ShopGuidesState.votePending = false;
     SetShopGuidesPickerOpen(false);
@@ -1392,18 +1264,13 @@ function SelectShopGuide(guideID) {
 
 function OnShopGuidesListResponse(event) {
     const heroScriptName = event?.hero_script_name || "";
-    if (heroScriptName !== ShopGuidesState.heroScriptName) {
+    if (heroScriptName !== ShopGuidesState.heroScriptName || !AcceptGuideSelectionRevision(ShopGuidesState, event)) {
         return;
     }
 
     ShopGuidesState.list = MoveDefaultGuideToTop(ShopGuidesToArray(event.guides));
     ShopGuidesState.selectedGuideId = Number(event.selected_guide_id || 0);
-    if (ShopGuidesState.selectedGuideId === 0) {
-        ShopGuidesState.guide = ShopGuidesState.list.find((guide) => IsDefaultShopGuide(guide)) || null;
-        ShopGuidesState.loading = false;
-    } else {
-        ShopGuidesState.loading = ShopGuidesState.list.length > 0;
-    }
+    ShopGuidesState.loading = !ShopGuidesState.guide || Number(ShopGuidesState.guide.id) !== ShopGuidesState.selectedGuideId;
     ShopGuidesState.votePending = false;
     ShopGuidesState.favoritePending = false;
     RenderShopGuidesPicker();
@@ -1412,7 +1279,7 @@ function OnShopGuidesListResponse(event) {
 
 function OnShopGuideResponse(event) {
     const guide = event?.guide;
-    if (!guide || (guide.hero_script_name || "") !== ShopGuidesState.heroScriptName) {
+    if (!guide || (guide.hero_script_name || "") !== ShopGuidesState.heroScriptName || !AcceptGuideSelectionRevision(ShopGuidesState, event)) {
         return;
     }
 
@@ -1514,6 +1381,15 @@ function OnShopGuideError() {
 }
 
 function UpdateShopGuidesVisibility() {
+    if (!ShopGuidesRoot.IsValid() || Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_POST_GAME)) return;
+    if (!IsShopGuidesOpen()) {
+        ShopGuidesRoot.SetHasClass("Visible", false);
+        SetShopGuidesPickerOpen(false);
+        ScheduleShopGuidesVisibilityUpdate();
+        return;
+    }
+    const previousDock = ShopGuidesState.dockParent;
+    const wasVisible = ShopGuidesRoot.BHasClass("Visible");
     const shopPanel = EnsureShopGuidesParent();
     const heroScriptName = GetLocalGuideHeroScriptName();
     const shouldShow = !!shopPanel && !!heroScriptName && IsShopGuidesOpen() && ShopGuidesState.dockReady;
@@ -1524,7 +1400,7 @@ function UpdateShopGuidesVisibility() {
             RestoreStandardGuidePanel();
         }
         SetShopGuidesPickerOpen(false);
-        $.Schedule(0.03, UpdateShopGuidesVisibility);
+        ScheduleShopGuidesVisibilityUpdate();
         return;
     }
 
@@ -1540,15 +1416,24 @@ function UpdateShopGuidesVisibility() {
         ShopGuidesState.pickerPage = 1;
         ShopGuidesState.pickerSearchText = "";
         ShopGuidesState.pickerFavoritesOnly = false;
-        ShopGuidesState.nativeGuideOverrideActive = false;
-        ShopGuidesState.defaultNativeSections = null;
     }
 
     if (ShopGuidesState.requestedHero !== heroScriptName) {
         RequestShopGuidesForHero(heroScriptName);
+    } else if (ShopGuidesState.guide && (!wasVisible || previousDock !== ShopGuidesState.dockParent)) {
+        RenderShopGuidesState();
     }
 
-    $.Schedule(0.03, UpdateShopGuidesVisibility);
+    ScheduleShopGuidesVisibilityUpdate();
+}
+
+let shopGuidesVisibilitySchedule = null;
+function ScheduleShopGuidesVisibilityUpdate() {
+    if (shopGuidesVisibilitySchedule !== null) $.CancelScheduled(shopGuidesVisibilitySchedule);
+    shopGuidesVisibilitySchedule = $.Schedule(0.25, () => {
+        shopGuidesVisibilitySchedule = null;
+        UpdateShopGuidesVisibility();
+    });
 }
 
 (function () {
@@ -1557,6 +1442,13 @@ function UpdateShopGuidesVisibility() {
     GameEvents.Subscribe("guides_vote_response", OnShopGuideVoteResponse);
     GameEvents.Subscribe("guides_favorite_response", OnShopGuideFavoriteResponse);
     GameEvents.Subscribe("guides_error_response", OnShopGuideError);
+    $.RegisterForUnhandledEvent("DOTAHUDShopOpened", UpdateShopGuidesVisibility);
+    $.RegisterForUnhandledEvent("DOTAHUDShopClosed", UpdateShopGuidesVisibility);
+    CustomNetTables.SubscribeNetTableListener("overvodka_facets", () => {
+        if (!ShopGuidesRoot.IsValid() || !ShopGuidesRoot.BHasClass("Visible")) return;
+        RenderShopGuidesState();
+        RenderShopGuidesPicker();
+    });
 
     $.Schedule(0.0, () => {
         if (!EnsureShopGuidesMainPanels()) {

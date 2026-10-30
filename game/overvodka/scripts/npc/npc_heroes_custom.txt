@@ -3,8 +3,9 @@
 {
 	"npc_dota_hero_pudge"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/kachok/kachok.vmdl"
-		"DisableWearables"	"1"
 		"SoundSet"		"Hero_Pudge"
 		"HeroSelectSoundEffect"		"step_start"
 		"VoiceFile"		""
@@ -98,8 +99,9 @@
 	}
 	"npc_dota_hero_kunkka"
 	{
-		"Model"		"ebanko/ebanko.vmdl"
-		"DisableWearables"				"1"	
+		"Complexity"		"1"
+		"DisableWearables"		"1"
+		"Model"		"models/ebanko/ebanko.vmdl"
 		"VoiceFile"		""
 		"SoundSet"		"Hero_Kunkka"
 		"Enabled"		"1"
@@ -148,6 +150,8 @@
 	}
 	"npc_dota_hero_terrorblade"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/heroes/terrorblade/terrorblade.vmdl"
 		"SoundSet"		"Hero_Terrorblade"
 		"Enabled"		"1"
@@ -203,8 +207,9 @@
 	}
 	"npc_dota_hero_sniper"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"		"models/drake/drake.vmdl"
-		"DisableWearables"	"1"
 		"SoundSet"		"Hero_Enigma"
 		"Enabled"		"1"
 		"ModelScale"		"0.75"
@@ -243,7 +248,7 @@
 		}
 		"AttackAcquisitionRange"		"950"
 		"AttackRange"		"550"
-		"ProjectileModel"		"particles/drake_base_attack.vpcf"
+		"ProjectileModel"		"particles/heroes/shkolnik/shkolnik_base_attack_projectile.vpcf"
 		"ProjectileSpeed"		"900"
 		"AttributePrimary"		"DOTA_ATTRIBUTE_INTELLECT"
 		"AttributeBaseStrength"		"20"
@@ -261,10 +266,11 @@
 	}
 	"npc_dota_hero_lion"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/chef/chef.vmdl"
 		"SoundSet"		"Hero_Lion"
 		"Enabled"		"1"
-		"DisableWearables"	"1"
 		"ModelScale"		"1.3"
 		"LoadoutScale"		"0.9"
 		"HeroSelectSoundEffect"		"chef_start"
@@ -297,7 +303,7 @@
 		"AttackAnimationPoint"		"0.430000"
 		"AttackAcquisitionRange"		"800"
 		"AttackRange"		"600"
-		"ProjectileModel"		"particles/chef_base_attack.vpcf"
+		"ProjectileModel"		"particles/heroes/chef/chef_attack_projectile.vpcf"
 		"ProjectileSpeed"		"900"
 		"AttributePrimary"		"DOTA_ATTRIBUTE_INTELLECT"
 		"AttributeBaseStrength"		"18"
@@ -312,8 +318,9 @@
 	}
 	"npc_dota_hero_tinker"
 	{
-		"Model"		"pvz/dave.vmdl"
-		"DisableWearables"	"1"
+		"Complexity"		"2"
+		"DisableWearables"		"1"
+		"Model"		"models/pvz/dave.vmdl"
 		"SoundSet"		"Hero_Tinker"
 		"Enabled"		"1"
 		"HeroSelectSoundEffect"		"dave_start"
@@ -361,10 +368,11 @@
 	}
 	"npc_dota_hero_brewmaster"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"		"models/speed/ishowspeed.vmdl"
 		"ModelScale"		"1.6"
 		"LoadoutScale"		"1.15"
-		"DisableWearables"	"1"
 		"HeroSelectSoundEffect"		"artem_start"
 		"SoundSet"		"Hero_Earthshaker"
 		"SimilarHeroes"  "2,36,51"
@@ -407,8 +415,9 @@
 	}
 	"npc_dota_hero_invoker"
 	{
+		"Complexity"		"3"
+		"DisableWearables"		"1"
 		"Model"		"models/dvoreckov/dvoreckov.vmdl"
-		"DisableWearables"	"1"
 		"ModelScale"		"1.3"
 		"LoadoutScale"		"1.0"
 		"SimilarHeroes"  "17,10,86"
@@ -441,47 +450,7 @@
 		"Ability25"		"dvoreckov_innate"
 		"BotImplemented"	""
 
-		"Facets"
-		{
-			"dvoreckov_facet_rap"
-			{
-				"Icon"				"invoker_quas"
-				"Color"				"Purple"
-				"GradientID"		"0"
-			}
-			"dvoreckov_facet_alco"
-			{
-				"Icon"				"invoker_wex"
-				"Color"				"Blue"
-				"GradientID"		"0"
-			}
-			"dvoreckov_facet_nico"
-			{
-				"Icon"				"invoker_exort"
-				"Color"				"Yellow"
-				"GradientID"		"0"
-			}
-			"invoker_agnostic"
-			{
-				"Deprecated"		"true"
-			}			
-			"invoker_elitist"
-			{
-				"Deprecated"		"true"
-			}
-			"invoker_quas_focus"
-			{
-				"Deprecated"		"true"
-			}			
-			"invoker_wex_focus"
-			{
-				"Deprecated"		"true"
-			}
-			"invoker_exort_focus"
-			{
-				"Deprecated"		"true"
-			}
-		}
+		"Facets"	""
 		"AbilityTalentStart"		"17"
 		"ArmorPhysical"		"0"
 		"StatusHealthRegen"		"0.5"
@@ -508,10 +477,11 @@
 	}
 	"npc_dota_hero_meepo"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"		"models/tung_sahur/tung_tung_tung_sahur.vmdl"
 		"SoundSet"		"Hero_Meepo"
 		"Enabled"		"1"
-		"DisableWearables"	"1"
 		"ModelScale"		"1.5"
 		"LoadoutScale"		"1.2"
 		"SimilarHeroes"		"70,8,1"
@@ -563,8 +533,9 @@
 	}
 	"npc_dota_hero_rubick"
 	{
+		"Complexity"		"3"
+		"DisableWearables"		"1"
 		"Model"		"models/worstsup/worst.vmdl"
-		"DisableWearables"	"1"
 		"HealthBarOffset"	"230"
 		"SoundSet"		"Hero_Rubick"
 		"Enabled"		"1"
@@ -652,8 +623,9 @@
 	}
 	"npc_dota_hero_axe"
 	{
-		"Model"		"macan/macan.vmdl"
+		"Complexity"		"1"
 		"DisableWearables"		"1"
+		"Model"		"models/macan/macan.vmdl"
 		"SoundSet"		"Hero_PrimalBeast"
 		"Enabled"		"1"
 		"ModelScale"		"1.3"
@@ -703,6 +675,8 @@
 	//=================================================================================================================
 	"npc_dota_hero_wisp_lua"
 	{
+		"Complexity"		"3"
+		"DisableWearables"		"1"
 		"override_hero"				"npc_dota_hero_wisp"			// Hero to override
 		"Ability1"					"dark_willow_bramble_maze_lua"
 		"Ability2"					"dark_willow_shadow_realm_lua"
@@ -713,8 +687,9 @@
 	}
 	"npc_dota_hero_phoenix"
 	{
-		"Model"					"models/silvername/silvername2.vmdl"
+		"Complexity"		"2"
 		"DisableWearables"		"1"
+		"Model"					"models/silvername/silvername2.vmdl"
 		"HealthBarOffset"		"230"
 		"SoundSet"				"Hero_OgreMagi"
 		"IdleSoundLoop"			""
@@ -914,10 +889,11 @@
 	}
 	"npc_dota_hero_bounty_hunter"
 	{
-		"Model"		"mellstroy/models/heroes/mell/mellstroy.vmdl"
+		"Complexity"		"3"
+		"DisableWearables"		"1"
+		"Model"		"models/mellstroy/mellstroy.vmdl"
 		"SoundSet"		"Hero_Marci"
 		"Enabled"		"1"
-		"DisableWearables"				"1"	
 		"HeroSelectSoundEffect"		""
 		"GibType"		"default"
 		"ModelScale"		"1.2"
@@ -966,8 +942,9 @@
 	}
 	"npc_dota_hero_ursa"
 	{
-		"Model"		"litvin/models/heroes/lit/litvin.vmdl"
-		"DisableWearables"				"1"	
+		"Complexity"		"1"
+		"DisableWearables"		"1"
+		"Model"		"models/litvin/litvin.vmdl"
 		"SoundSet"		"Hero_Ursa"
 		"HeroSelectSoundEffect"		"lit_start"
 		"Enabled"		"1"
@@ -1014,8 +991,9 @@
 	}
 	"npc_dota_hero_zuus"
 	{
-		"Model"			  "stariy/models/heroes/stariy/stariy.vmdl"
-		"DisableWearables"				"1"	
+		"Complexity"		"1"
+		"DisableWearables"		"1"
+		"Model"			  "models/stariy/stariy.vmdl"
 		"ModelScale"		"1.1"
 		"LoadoutScale"		"0.95"
 		"HealthBarOffset"		"270"
@@ -1065,12 +1043,13 @@
 	}
 	"npc_dota_hero_tidehunter"
 	{
-		"Model"		"tamaev/1_tamaev_normal_normal_1024_lod1.vmdl"
+		"Complexity"		"1"
+		"DisableWearables"		"1"
+		"Model"		"models/tamaev/1_tamaev_normal_normal_1024_lod1.vmdl"
 		"SoundSet"		"Hero_Tidehunter"
 		"PickSound"		"tidehunter_tide_spawn_09"
 		"BanSound"		"tidehunter_tide_anger_04"
 		"Enabled"		"1"
-		"DisableWearables"	"1"
 		"ModelScale"		"1.35"
 		"LoadoutScale"		"1.15"
 		"SimilarHeroes"  "7,70,109"
@@ -1116,9 +1095,10 @@
 	}
 	"npc_dota_hero_earthshaker"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"		"models/arsen/arsen.vmdl"
 		"SoundSet"		"Hero_Earthshaker"
-		"DisableWearables" "1"
 		"Enabled"		"1"
 		"ModelScale"		"1.3"
 		"LoadoutScale"		"1.0"
@@ -1166,10 +1146,11 @@
 	}
 	"npc_dota_hero_furion"
 	{
-		"Model"		"nix/model.vmdl"
+		"Complexity"		"2"
+		"DisableWearables"		"1"
+		"Model"		"models/nix/model.vmdl"
 		"SoundSet"		"Hero_Furion"
 		"Enabled"		"1"
-		"DisableWearables"	"1"
 		"ModelScale"		"1.32"
 		"VersusScale"		"1.1"
 		"LoadoutScale"		"1.1"
@@ -1219,8 +1200,10 @@
 	}
 	"npc_dota_hero_antimage"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"		"models/pirat/serega_pirat.vmdl"
-		"DisableWearables"	"1"
+		
 		"SoundSet"		"Hero_Antimage"
 		"Enabled"		"1"
 		"ModelScale"		"0.900000"
@@ -1270,12 +1253,14 @@
 	}
 	"npc_dota_hero_clinkz"
 	{
-		"Model"		"cheater/models/heroes/cheat/phoenixspinbot.vmdl"
+		"Complexity"		"2"
+		"DisableWearables"		"1"
+		"Model"		"models/cheater/phoenixspinbot.vmdl"
 		"IdleExpression"		"scenes/clinkz/clinkz_exp_idle_01.vcd"
 		"SoundSet"		""
 		"IdleSoundLoop"		"Hero_Clinkz.IdleLoop"
 		"Enabled"		"1"
-		"DisableWearables"				"1"	
+		
 		"ModelScale"		"3.0"
 		"VersusScale"		"2.0"
 		"LoadoutScale"		"2.0"
@@ -1352,7 +1337,7 @@
 		"AttackAnimationPoint"		"0.4"
 		"AttackAcquisitionRange"		"800"
 		"AttackRange"		"550"
-		"ProjectileModel"		"particles/sniper_base_attack_charlie_new.vpcf"
+		"ProjectileModel"		"particles/heroes/cheater/cheater_base_attack_projectile.vpcf"
 		"ProjectileSpeed"		"2500"
 		"AttributePrimary"		"DOTA_ATTRIBUTE_AGILITY"
 		"AttributeBaseStrength"		"20"
@@ -1373,8 +1358,10 @@
 	}
 	"npc_dota_hero_ogre_magi"
 	{
-		"Model"		"zolo/models/heroes/zol/model.vmdl"
-		"DisableWearables"				"1"	
+		"Complexity"		"1"
+		"DisableWearables"		"1"
+		"Model"		"models/zolo/model.vmdl"
+		
 		"ModelScale"		"1.2"
 		"VersusScale"		"1"
 		"LoadoutScale"		"1.1"
@@ -1422,9 +1409,11 @@
 	}
 	"npc_dota_hero_ancient_apparition"
 	{
-		"Model"		"chillguy/models/heroes/chill/chillguyrigged.vmdl"
+		"Complexity"		"1"
+		"DisableWearables"		"1"
+		"Model"		"models/chillguy/chillguyrigged.vmdl"
 		"SoundSet"		"Hero_ancient_apparition"
-		"DisableWearables"	"1"
+		
 		"Enabled"		"1"
 		"ModelScale"		"1.2"
 		"VersusScale"		"1.2"
@@ -1473,10 +1462,12 @@
 	}
 	"npc_dota_hero_bloodseeker"
 	{
-		"Model"					"sasavot/model.vmdl"
+		"Complexity"		"2"
+		"DisableWearables"		"1"
+		"Model"					"models/sasavot/model.vmdl"
 		"IdleExpression"		"scenes/bloodseeker/bloodseeker_exp_idle_01.vcd"
 		"SoundSet"				"Hero_Lycan"
-		"DisableWearables"		"1"
+		
 		"Enabled"				"1"
 		"ModelScale"			"1.3"
 		"VersusScale"			"0.88"
@@ -1523,10 +1514,12 @@
 	}
 	"npc_dota_hero_juggernaut"
 	{
-		"Model"		"golovach/golovach.vmdl"
+		"Complexity"		"1"
+		"DisableWearables"		"1"
+		"Model"		"models/golovach/golovach.vmdl"
 		"SoundSet"		"Hero_Alchemist"
 		"Enabled"		"1"
-		"DisableWearables"	"1"
+		
 		"ModelScale"		"1.30000"
 		"VersusScale"		"1.30000"
 		"LoadoutScale"		"0.9"
@@ -1573,9 +1566,11 @@
 	}
 	"npc_dota_hero_skeleton_king"
 	{
-		"Model"		"arthas/untitled_1.vmdl"
+		"Complexity"		"3"
+		"DisableWearables"		"1"
+		"Model"		"models/arthas/untitled_1.vmdl"
 		"SoundSet"		"Hero_Nevermore"
-		"DisableWearables"	"1"
+		
 		"Enabled"		"1"
 		"PickSound"		""
 		"ModelScale"		"1.30000"
@@ -1631,8 +1626,10 @@
 	}
 	"npc_dota_hero_rattletrap"
 	{
-		"Model"		"vihor/igor_vikhorkov.vmdl"
-		"DisableWearables"	"1"
+		"Complexity"		"1"
+		"DisableWearables"		"1"
+		"Model"		"models/vihor/igor_vikhorkov.vmdl"
+		
 		"SoundSet"		"Hero_Rattletrap"
 		"Enabled"		"1"
 		"ModelScale"		"1.2"
@@ -1681,8 +1678,10 @@
 	}
 	"npc_dota_hero_storm_spirit"
 	{
-		"Model"		"rostik/rostik.vmdl"
-		"DisableWearables"	"1"
+		"Complexity"		"2"
+		"DisableWearables"		"1"
+		"Model"		"models/rostik/rostik.vmdl"
+		
 		"SoundSet"		"Hero_StormSpirit"
 		"Enabled"		"1"
 		"ModelScale"		"1.25"
@@ -1736,8 +1735,10 @@
 	}
 	"npc_dota_hero_necrolyte"
 	{
-		"Model"		"peterka/5opka.vmdl"
-		"DisableWearables"	"1"
+		"Complexity"		"1"
+		"DisableWearables"		"1"
+		"Model"		"models/peterka/5opka.vmdl"
+		
 		"IdleExpression"		"scenes/necrolyte/necrolyte_exp_idle_01.vcd"
 		"SoundSet"		"Hero_Necrolyte"
 		"Enabled"		"1"
@@ -1790,12 +1791,14 @@
 	}
 	"npc_dota_hero_morphling"
 	{
-		"Model"		"sans/sans_rig.vmdl"
+		"Complexity"		"2"
+		"DisableWearables"		"1"
+		"Model"		"models/sans/sans_rig.vmdl"
 		"SoundSet"		"Hero_Rubick"
 		"Enabled"		"1"
 		"ModelScale"		"1.15"
 		"LoadoutScale"		"1.0"
-		"DisableWearables"	"1"
+		
 		"HeroSelectSoundEffect"		""
 		"GibType"		"ethereal"
 		"SimilarHeroes"  "74,17,22"
@@ -1848,9 +1851,11 @@
 	}
 	"npc_dota_hero_faceless_void"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/evelone/evelone.vmdl"
 		"HeroSelectSoundEffect"		"evelone_start"
-		"DisableWearables"			"1"
+		
 		"SoundSet"		"Hero_FacelessVoid"
 		"Enabled"		"1"
 		"ModelScale"		"1.25"
@@ -1899,10 +1904,12 @@
 	}
 	"npc_dota_hero_slark"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/bratishkin/bratishkin.vmdl"
 		"SoundSet"		"Hero_Alchemist"
 		"Enabled"		"1"
-		"DisableWearables"	"1"
+		
 		"ModelScale"		"1.3"
 		"LoadoutScale"		"1.4"
 		"HealthBarOffset"	"270"
@@ -1953,9 +1960,11 @@
 	}
 	"npc_dota_hero_weaver"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"				"models/azazin/azazin.vmdl"
 		"SoundSet"			"Hero_ArcWarden"
-		"DisableWearables" 	"1"
+		
 		"Enabled"			"1"
 		"ModelScale"		"1.3"
 		"LoadoutScale"		"1.1"
@@ -1994,6 +2003,15 @@
 				"Icon"				"pudge_hook"
 				"Color"				"Blue"
 				"GradientID"		"0"
+				"Abilities"
+				{
+					"Ability1"
+					{
+						"AbilityName"	"azazin_q_hook"
+						"AbilityIndex"	"0"
+						"AutoLevelAbility" "false"
+					}
+				}
 			}
 			"weaver_skitterstep"
 			{
@@ -2031,8 +2049,10 @@
 	}
 	"npc_dota_hero_riki"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/stray/stray.vmdl"
-		"DisableWearables"	"1"
+		
 		"SoundSet"		"Hero_Riki"
 		"Enabled"		"1"
 		"ModelScale"		"1.3"
@@ -2080,10 +2100,12 @@
 	}
 	"npc_dota_hero_omniknight"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/stint/stint.vmdl"
 		"SoundSet"		"Hero_Omniknight"
 		"Enabled"		"1"
-		"DisableWearables"	"1"
+		
 		"ModelScale"		"1.3"
 		"LoadoutScale"		"0.95"
 		"SimilarHeroes"		"2,7,26"
@@ -2130,9 +2152,11 @@
 	}
 	"npc_dota_hero_void_spirit"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"						"models/invincible/invincible.vmdl"
 		"SoundSet"					"Hero_NightStalker"
-		"DisableWearables"			"1"
+		
 		"Enabled"					"1"
 		"ModelScale"				"1.45"
 		"LoadoutScale"				"1.4"
@@ -2180,8 +2204,10 @@
 	}
 	"npc_dota_hero_mars"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"						"models/zhenya/zhenya.vmdl"
-		"DisableWearables"			"1"
+		
 		"ModelScale"				"1.2"
 		"LoadoutScale"				"1.2"
 		"SimilarHeroes"				"7,29,2"
@@ -2228,8 +2254,10 @@
 	}
 	"npc_dota_hero_phantom_lancer"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"						"models/kolyan/kolyan.vmdl"
-		"DisableWearables"			"1"
+		
 		"HealthBarOffset"			"250"
 		"SoundSet"					"Hero_Tusk"
 		"Enabled"					"1"
@@ -2280,8 +2308,10 @@
 	}
 	"npc_dota_hero_primal_beast"
 	{
-		"Model"					"models/t2x2/t2x2.vmdl"
+		"Complexity"		"1"
 		"DisableWearables"		"1"
+		"Model"					"models/t2x2/t2x2.vmdl"
+		
 		"SoundSet"				"Hero_PrimalBeast"
 		"Enabled"				"1"
 		"SimilarHeroes"			"7,29,2"
@@ -2333,9 +2363,11 @@
 
 	"npc_dota_hero_ringmaster"
 	{
+		"Complexity"		"3"
+		"DisableWearables"		"1"
 		"Model"					"models/mazellov/mazellov.vmdl"
 		"Enabled"				"1"
-		"DisableWearables"		"1"
+		
 		"ModelScale"			"1.15"
 		"LoadoutScale"			"1.1"
 		"SimilarHeroes"			"35,17,86"
@@ -2391,13 +2423,15 @@
 	}
 	"npc_dota_hero_warlock"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"				"models/royale/king/royal_clash_character_0723211955_texture.vmdl"
 		"SoundSet"			"Hero_Warlock"
 		"Enabled"			"1"
 		"ModelScale"		"1.3"
 		"LoadoutScale"		"1.3"
 		"SimilarHeroes"		"34,110,35"
-		"DisableWearables"	"1"
+		
 		"HealthBarOffset"	"225"
 		"HeroSelectSoundEffect"		"royale_start"
 		"GibType"		"default"
@@ -2448,8 +2482,10 @@
 	}
 	"npc_dota_hero_spirit_breaker"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/flash/flash.vmdl"
-		"DisableWearables"	"1"
+		
 		"SoundSet"		"Hero_NightStalker"
 		"Enabled"		"1"
 		"SimilarHeroes"		"126,78,8"
@@ -2545,8 +2581,10 @@
 	}
 	"npc_dota_hero_templar_assassin"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/frisk/frisk.vmdl"
-		"DisableWearables"	"1"
+		
 		"SoundSet"		"Hero_NyxAssassin"
 		"Enabled"		"1"
 		"ModelScale"		"1.9"
@@ -2601,8 +2639,10 @@
 	}
 	"npc_dota_hero_spectre"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/chara/chara.vmdl"
-		"DisableWearables"	"1"
+		
 		"HealthBarOffset"	"230"
 		"SoundSet"		"Hero_PhantomAssassin"
 		"IdleSoundLoop"		""
@@ -2655,8 +2695,10 @@
 	}
 	"npc_dota_hero_winter_wyvern"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"				"models/bikov/bikov.vmdl"
-		"DisableWearables"	"1"
+		
 		"HealthBarOffset"	"230"
 		"ModelScale"		"1.0"
 		"LoadoutScale"		"0.95"
@@ -2691,7 +2733,7 @@
 		"AttackAnimationPoint"		"0.250000"
 		"AttackAcquisitionRange"		"800"
 		"AttackRange"		"425"
-		"ProjectileModel"		"particles/bikov_attack.vpcf"
+		"ProjectileModel"		"particles/heroes/bikov/bikov_attack_projectile.vpcf"
 		"ProjectileSpeed"		"700"
 		"AttributePrimary"		"DOTA_ATTRIBUTE_INTELLECT"
 		"AttributeBaseStrength"		"22"
@@ -2711,11 +2753,13 @@
 	}
 	"npc_dota_hero_puck"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/heroes/lion/lion.vmdl"
 		"IdleExpression"		"scenes/lion/lion_exp_idle_01.vcd"
 		"SoundSet"		"Hero_Lion"
 		"Enabled"		"1"
-		"DisableWearables"	"1"
+		
 		"ModelScale"		"0.8"
 		"LoadoutScale"		"1.1"
 		"HeroSelectSoundEffect"		"lev_start"
@@ -2764,8 +2808,10 @@
 	}
 	"npc_dota_hero_abaddon"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"		"models/prince/prince.vmdl"
-		"DisableWearables"	"1"
+		
 		"HealthBarOffset"	"220"
 		"SoundSet"		"Hero_Abaddon"
 		"ModelScale"		"0.8"
@@ -2818,8 +2864,10 @@
 	}
 	"npc_dota_hero_tusk"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"		"models/seregga/seregga.vmdl"
-		"DisableWearables"	"1"
+		
 		"HealthBarOffset"	"230"
 		"ModelScale"		"1.35"
 		"VersusScale"		"1.25"
@@ -2873,8 +2921,10 @@
 	}
 	"npc_dota_hero_undying"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"				"models/visitor/visitor.vmdl"
-		"DisableWearables"	"1"
+		
 		"HealthBarOffset"	"230"
 		"SoundSet"			"Hero_Undying"
 		"IdleSoundLoop"		""
@@ -2901,38 +2951,7 @@
 		"Ability16"		"special_bonus_unique_visitor_7"
 		"Ability17"		"special_bonus_unique_visitor_8"
 		"BotImplemented"	""
-		"Facets"
-		{
-			"visitor_facet_1"
-			{
-				"Icon"				"summons"
-				"Color"				"Green"
-				"GradientID"		"4"
-				"Abilities"
-				{
-					"Ability1"
-					{
-						"AbilityName"	"visitor_ability_facet_1"
-						"AutoLevelAbility"	"false"
-					}
-				}
-			}
-			"undying_rotting_mitts" 
-			{
-				"Deprecated"	"true"
-			}
-			"visitor_facet_2"
-			{
-				"Icon"				"strength"
-				"Color"				"Red"
-				"GradientID"		"1"
-			}	
-			"undying_ripped" 
-			{
-				"Deprecated"		"true"
-			}
-
-		}
+		"Facets" ""
 		"ArmorPhysical"					"0"
 		"AttackCapabilities"			"DOTA_UNIT_CAP_MELEE_ATTACK"
 		"AttackDamageMin"				"27"
@@ -2959,8 +2978,10 @@
 	}
 	"npc_dota_hero_ember_spirit"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"		"models/peacemaker/peacemaker.vmdl"
-		"DisableWearables"	"1"
+		
 		"HealthBarOffset"	"230"
 		"SoundSet"		"Hero_NightStalker"
 		"IdleSoundLoop"		""
@@ -3064,9 +3085,11 @@
 	}
 	"npc_dota_hero_nyx_assassin"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"		"models/kolibri/kolibri.vmdl"
 		"SoundSet"		"Hero_NyxAssassin"
-		"DisableWearables"	"1"
+		
 		"HealthBarOffset"	"150"
 		"ModelScale"		"0.5"
 		"LoadoutScale"		"0.5"
@@ -3116,12 +3139,14 @@
 	}
 	"npc_dota_hero_hoodwink"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"		"models/leon/leon.vmdl"
 		"SoundSet"		""
 		"BotImplemented"	""
 		"ModelScale"		"0.75"
 		"LoadoutScale"		"0.8"
-		"DisableWearables"	"1"
+		
 		"SimilarHeroes"				"82,109,88"
 		"HeroSelectSoundEffect"		"Hero_Leon.Pick"
 		"AbilityLayout"					"5"
@@ -3174,8 +3199,10 @@
 	}
 	"npc_dota_hero_slardar"
 	{
+		"Complexity"		"2"
+		"DisableWearables"		"1"
 		"Model"				"models/pistoletov/alexpistol.vmdl"
-		"DisableWearables"	"1"
+		
 		"HealthBarOffset"	"230"
 		"SoundSet"			"Hero_Kunkka"
 		"ModelScale"		"0.88"
@@ -3226,8 +3253,10 @@
 	}
 	"npc_dota_hero_bristleback"
 	{
+		"Complexity"		"1"
+		"DisableWearables"		"1"
 		"Model"				"models/amor/amor.vmdl"
-		"DisableWearables"	"1"
+		
 		"HealthBarOffset"	"230"
 		"SoundSet"			"Hero_Tusk"
 		"IdleSoundLoop"		""
@@ -3282,8 +3311,10 @@
 	}
 	"npc_dota_hero_beastmaster"
     {
+		"Complexity"		"1"
+		"DisableWearables"		"1"
         "Model"     		"models/epstein/epstein.vmdl"
-		"DisableWearables"	"1"
+		
         "SoundSet"      	"Hero_NightStalker"
 		"BotImplemented"	""
         "ModelScale"        "1.25"
@@ -3335,8 +3366,10 @@
 	}
 	"npc_dota_hero_broodmother"
 	{
+		"Complexity"		"3"
+		"DisableWearables"		"1"
 		"Model"		"models/misolo/misolo_brood.vmdl"
-		"DisableWearables"	"1"
+		
 		"SoundSet"		"Hero_Broodmother"
 		"Enabled"		"1"
 		"ModelScale"		"0.93"
@@ -3387,8 +3420,10 @@
 	}
 	"npc_dota_hero_pangolier"
 	{
+		"Complexity"		"3"
+		"DisableWearables"		"1"
 		"Model"						"models/nightfall/nightfall.vmdl"
-		"DisableWearables"			"1"
+		
 		"HealthBarOffset"			"230"
 		"SoundSet"					"Hero_NightStalker"
 		"HeroSelectSoundEffect"		"Hero_Pangolier.Pick"

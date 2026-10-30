@@ -3,11 +3,13 @@ LinkLuaModifier("modifier_papich_q", "heroes/papich/papich_q", LUA_MODIFIER_MOTI
 papich_q = class({})
 modifier_papich_q = class({})
 
+function papich_q:Spawn()
+    CustomIndicator:RegisterLinear(self, { range = "range", radius = "radius" })
+end
+
 function papich_q:Precache(context)
-    PrecacheResource("particle", "particles/papich_q.vpcf", context)
-    PrecacheResource("soundfile","soundevents/question1.vsndevts", context)
-    PrecacheResource("soundfile","soundevents/question2.vsndevts", context)
-    PrecacheResource("soundfile","soundevents/question3.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/papich/papich_q_wave.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/papich_sounds.vsndevts", context)
 end
 
 function papich_q:OnSpellStart()
@@ -81,7 +83,7 @@ function modifier_papich_q:OnCreated(kv)
 
     self.dir_angle = math.deg(math.atan2(self.dir.x, self.dir.y))
 
-    self.fx = ParticleManager:CreateParticle("particles/papich_q.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
+    self.fx = ParticleManager:CreateParticle("particles/heroes/papich/papich_q_wave.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
     ParticleManager:SetParticleControl(self.fx, 1, self.dir * self.speed)
     ParticleManager:SetParticleControl(self.fx, 3, self.parent:GetAbsOrigin())
     self:AddParticle(self.fx, false, false, -1, false, false)

@@ -2,8 +2,7 @@ ashab_train = class({})
 LinkLuaModifier( "modifier_train", "heroes/ashab/ashab_train", LUA_MODIFIER_MOTION_NONE )
 
 function ashab_train:Precache(context)
-	PrecacheResource( "soundfile", "soundevents/ashab_train.vsndevts", context )
-	PrecacheResource( "particle", "particles/tamaev_train.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/ashab/ashab_train_buff.vpcf", context )
 end
 
 function ashab_train:OnSpellStart()
@@ -19,7 +18,7 @@ modifier_train = class({})
 function modifier_train:IsPurgable() return false end
 
 function modifier_train:OnCreated( kv )
-	local particle = ParticleManager:CreateParticle("particles/tamaev_train.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+	local particle = ParticleManager:CreateParticle("particles/heroes/ashab/ashab_train_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
 	ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
 	ParticleManager:SetParticleControl(particle, 1, self:GetParent():GetAbsOrigin())
 	ParticleManager:SetParticleControlEnt(particle, 2, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_hitloc", self:GetParent():GetAbsOrigin(), true)

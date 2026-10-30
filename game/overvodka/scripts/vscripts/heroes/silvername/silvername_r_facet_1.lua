@@ -4,6 +4,8 @@ LinkLuaModifier("modifier_silvername_r_facet_1_scepter",   "heroes/silvername/si
 
 silvername_r_facet_1 = class({})
 
+
+
 function silvername_r_facet_1:IsStealable() return true end
 
 function silvername_r_facet_1:GetIntrinsicModifierName()

@@ -3,7 +3,6 @@ LinkLuaModifier( "modifier_worstsup_q_dota_thinker", "heroes/worstsup/worstsup_q
 LinkLuaModifier( "modifier_worstsup_q_dota_effect", "heroes/worstsup/worstsup_q_dota", LUA_MODIFIER_MOTION_NONE )
 
 function worstsup_q_dota:Precache(context)
-	PrecacheResource( "soundfile", "soundevents/stopan.vsndevts", context )
 	PrecacheResource( "particle", "particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_time_dialate_combined.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_faceless_void/faceless_void_chrono_speed.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_chronosphere_combined_v2.vpcf", context )
@@ -200,7 +199,7 @@ end
 
 function modifier_worstsup_q_dota_thinker:PlayEffects()
 	local particle_cast = "particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_chronosphere_combined_v2.vpcf"
-	local effect_cast = assert(loadfile("rubick_spell_steal_lua/rubick_spell_steal_lua_arcana"))(self, particle_cast, PATTACH_ABSORIGIN, self:GetParent() )
+	local effect_cast = ParticleManager:CreateParticle(particle_cast, PATTACH_ABSORIGIN, self:GetParent())
 	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( self.radius, self.radius, self.radius ) )
 	self:AddParticle(

@@ -2,8 +2,14 @@ LinkLuaModifier("modifier_epstein_innate", "heroes/epstein/epstein_innate", LUA_
 LinkLuaModifier("modifier_epstein_innate_phase", "heroes/epstein/epstein_innate", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_epstein_innate_post", "heroes/epstein/epstein_innate", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_epstein_innate_clone", "heroes/epstein/epstein_innate", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pantera_innate_phase", "heroes/epstein/epstein_innate", LUA_MODIFIER_MOTION_NONE)
 
 epstein_innate = class({})
+
+
+epstein_innate_pantera = class(epstein_innate)
+
+
 
 function epstein_innate:GetIntrinsicModifierName()
     return "modifier_epstein_innate"
@@ -28,7 +34,9 @@ end
 
 function modifier_epstein_innate:_IsOriginalModelNow()
     if not self.parent or self.parent:IsNull() then return false end
-    return (self.parent:GetModelName() == "models/epstein/epstein.vmdl" and (not self.parent:HasModifier("modifier_epstein_innate_phase")))
+    return self.parent:GetModelName() == "models/epstein/epstein.vmdl"
+        and not self.parent:HasModifier("modifier_epstein_innate_phase")
+        and not self.parent:HasModifier("modifier_pantera_innate_phase")
 end
 
 function modifier_epstein_innate:_HideWeapon()
@@ -41,6 +49,10 @@ end
 
 function modifier_epstein_innate:_ShowWeapon()
     if not IsServer() then return end
+    if self.parent:HasModifier("modifier_pantera_arcana") then
+        self:_HideWeapon()
+        return
+    end
     if self.parent.weapon then
         self.parent.weapon:SetModelScale(0.5)
         self.parent.weapon:SetParent(self.parent, "attach_weapon")
@@ -58,8 +70,10 @@ function modifier_epstein_innate:OnIntervalThink()
     local is_original = self:_IsOriginalModelNow()
 
     if not is_original then
-        self._was_not_original_model = true
-        self:_HideWeapon()
+        if not self._was_not_original_model then
+            self._was_not_original_model = true
+            self:_HideWeapon()
+        end
         return
     end
 
@@ -102,6 +116,11 @@ function modifier_epstein_innate:SpawnFakeDeathClone(parent, ability, origin)
 
     local clone = CreateUnitByName("npc_epstein_clone", origin, false, parent, parent, parent:GetTeamNumber())
     if not clone or clone:IsNull() or not IsValidEntity(clone) then return end
+    if ability:GetAbilityName() == "epstein_innate_pantera" then
+        clone:SetModel("models/pantera/pantera.vmdl")
+        clone:SetOriginalModel("models/pantera/pantera.vmdl")
+        clone:SetModelScale(1.1)
+    end
     clone:RemoveGesture(ACT_DOTA_SPAWN)
     clone:StartGesture(ACT_DOTA_DIE)
     clone:SetOwner(parent)
@@ -136,7 +155,7 @@ function modifier_epstein_innate:OnTakeDamage(params)
     if not ability then return end
     if parent:PassivesDisabled() then return end
     if not ability:IsCooldownReady() then return end
-    if parent:HasModifier("modifier_epstein_innate_phase") then return end
+    if parent:HasModifier("modifier_epstein_innate_phase") or parent:HasModifier("modifier_pantera_innate_phase") then return end
     if parent:GetMana() < ability:GetManaCost(ability:GetLevel() - 1) then return 0 end
 
     if not params.damage or params.damage <= 0 then return end
@@ -154,7 +173,8 @@ function modifier_epstein_innate:OnTakeDamage(params)
 
     self:SpawnFakeDeathClone(parent, ability, origin)
 
-    parent:AddNewModifier(parent, ability, "modifier_epstein_innate_phase", {
+    local modifierName = ability:GetAbilityName() == "epstein_innate_pantera" and "modifier_pantera_innate_phase" or "modifier_epstein_innate_phase"
+    parent:AddNewModifier(parent, ability, modifierName, {
         duration = ability:GetSpecialValueFor("phase_duration"),
         center_x = origin.x, center_y = origin.y, center_z = origin.z
     })
@@ -207,7 +227,7 @@ function modifier_epstein_innate_phase:OnCreated(kv)
     self.parent:AddNoDraw()
     AddFOWViewer(self.parent:GetTeamNumber(), self.parent:GetAbsOrigin(), self.radius, self:GetDuration() + 0.5, false)
 
-    self.fx_marker = ParticleManager:CreateParticle("particles/epstein_innate.vpcf", PATTACH_WORLDORIGIN, nil)
+    self.fx_marker = ParticleManager:CreateParticle("particles/heroes/epstein/epstein_innate_marker.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(self.fx_marker, 0, self.selected)
     ParticleManager:SetParticleControl(self.fx_marker, 1, Vector(self.radius + 275, 0, 1))
     ParticleManager:SetParticleControl(self.fx_marker, 2, Vector(1, 0, 0))
@@ -249,7 +269,7 @@ function modifier_epstein_innate_phase:SetValidTarget(location)
     if self.point_marker then
         ParticleManager:SetParticleControl(self.point_marker, 0, self.selected)
     else
-        self.point_marker = ParticleManager:CreateParticle("particles/epstein_innate.vpcf", PATTACH_WORLDORIGIN, nil)
+        self.point_marker = ParticleManager:CreateParticle("particles/heroes/epstein/epstein_innate_marker.vpcf", PATTACH_WORLDORIGIN, nil)
         ParticleManager:SetParticleControl(self.point_marker, 0, self.selected)
         ParticleManager:SetParticleControl(self.point_marker, 1, Vector(150, 0, 1))
         ParticleManager:SetParticleControl(self.point_marker, 2, Vector(1, 0, 1))
@@ -326,3 +346,5 @@ function modifier_epstein_innate_clone:CheckState()
         [MODIFIER_STATE_ROOTED] = true,
     }
 end
+
+modifier_pantera_innate_phase = modifier_epstein_innate_phase

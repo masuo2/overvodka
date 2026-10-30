@@ -1,4 +1,13 @@
 serega_song = class({})
+
+function serega_song:Precache(context)
+	PrecacheResource("particle", "particles/status_fx/status_effect_siren_song.vpcf", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_siren/naga_siren_siren_song_cast.vpcf", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_siren/naga_siren_song_aura.vpcf", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_siren/naga_siren_song_debuff.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_serega_song", "heroes/pirat/serega_song", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_serega_song_debuff", "heroes/pirat/serega_song", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_serega_song_scepter", "heroes/pirat/serega_song", LUA_MODIFIER_MOTION_NONE )
@@ -29,6 +38,8 @@ function serega_song:OnSpellStart()
 end
 
 serega_song_end = class({})
+
+
 function serega_song_end:IsStealable() return false end
 function serega_song_end:OnSpellStart()
 	self.modifier:End()

@@ -1,0 +1,405 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+	"Royale.Cast" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_cast.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.744399
+		}
+	"MegaKnight.Deploy" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_r_deploy.vsnd",
+			]
+			volume = "3.500000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.227755
+		}
+	"MegaKnight.Deploy.Evo" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_megaknight_evo.vsnd",
+			]
+			volume = "3.500000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 3.552653
+		}
+	"MegaKnight.Jump.Evo" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_megaknight_evo_jump.vsnd",
+			]
+			volume = "3.500000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "3000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.272653
+		}
+	"MegaKnight.Jump.Land" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_r_jump_land.vsnd",
+			]
+			volume = "3.500000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.828571
+		}
+	"MegaKnight.Jump.Cast" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_r_jump_cast.vsnd",
+			]
+			volume = "3.500000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.992653
+		}
+	"MegaKnight.Jump.Prepare" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_r_jump_prepare.vsnd",
+			]
+			volume = "3.500000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.992653
+		}
+	"MegaKnight.Attack" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_r_attack.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.783673
+		}
+	"Royale.Zap" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_zap.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.358367
+		}
+	"Royale.Zap.Evo" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_zap_evo.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.985306
+		}
+	"Royale.Snowball.Throw" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_snowball_throw.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.12898
+		}
+	"Royale.Snowball.Impact" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_snowball_impact.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.467211
+		}
+	"Royale.Rage" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_rage.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 4.019955
+		}
+	"Royale.Freeze" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_freeze.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 3.86322
+		}
+	"InfernoTower.Spawn" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_inferno_spawn.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.998277
+		}
+	"InfernoTower.Loop" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_inferno_loop.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 12.277551
+		}
+	"GoblinGang.Deploy" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_goblin_deploy.vsnd",
+			]
+			volume = "2.500000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.87
+		}
+	"GoblinGang.Melee.Attack" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_goblin_melee_attack.vsnd",
+			]
+			volume = "1.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.339592
+		}
+	"GoblinGang.Ranged.Attack" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_goblin_ranged_attack.vsnd",
+				"sounds/abilities/royale_goblin_ranged_attack_1.vsnd",
+				"sounds/abilities/royale_goblin_ranged_attack_2.vsnd",
+			]
+			volume = "1.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.313469
+		}
+	"Royale.DoubleElixir" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_innate.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 4.722358
+		}
+	"Sparky.Deploy" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_sparky_deploy.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.052063
+		}
+	"Sparky.Shot" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_sparky_shot.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.274195
+		}
+	"Sparky.Hit" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_sparky_hit.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.657324
+		}
+	"Sparky.Charge" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_sparky_charge.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 3.082449
+		}
+	"Royale.Death" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/royale_die.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.966531
+		}
+}

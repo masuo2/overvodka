@@ -3,6 +3,8 @@ LinkLuaModifier("modifier_zhenya_e_stats", "heroes/zhenya/zhenya_e", LUA_MODIFIE
 
 zhenya_e = class({})
 
+
+
 function zhenya_e:GetIntrinsicModifierName()
     return "modifier_zhenya_e_passive"
 end

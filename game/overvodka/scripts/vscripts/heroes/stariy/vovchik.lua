@@ -1,5 +1,13 @@
 vovchik = class({})
 
+function vovchik:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_bane.vsndevts", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_bane/bane_sap.vpcf", context)
+	PrecacheResource("particle", "particles/econ/items/wraith_king/wraith_king_arcana/wk_arc_reincarn_bone_explosion_style2.vpcf", context)
+end
+
+
+
 function vovchik:CastFilterResultTarget( hTarget )
 	local immune = 0
 

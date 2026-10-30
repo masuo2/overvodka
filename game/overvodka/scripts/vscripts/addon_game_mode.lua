@@ -40,6 +40,12 @@ require('vote')
 require('units/hero_boss_event')
 require('overvodka_events')
 require('chaos_orb')
+require('systems/overvodka_input')
+require('systems/overvodka_runes')
+require('systems/overvodka_car')
+require('systems/overvodka_facets')
+require('systems/ability_gold_cost')
+require('util/cooldowns')
 ---------------------------------------------------------------------------
 -- Precache
 ---------------------------------------------------------------------------
@@ -97,8 +103,11 @@ function OvervodkaGameMode:InitGameMode()
 
   	require( "scripts/vscripts/filters" )
   	FilterManager:Init()
+	OvervodkaFacets:Init()
+	AbilityGoldCost:Init()
+	Cooldowns:Init()
 	if GetMapName() ~= "overvodka_5x5" then
-  		MusicZoneTrigger:Init()
+  		--MusicZoneTrigger:Init()
 	end
 	DebugPanel:Init()
 	CustomGameEventManager:RegisterListener( "event_update_loud_server", Dynamic_Wrap(self, "event_update_loud_server"))
@@ -273,7 +282,11 @@ function OvervodkaGameMode:InitGameMode()
 		GameRules:SetTimeOfDay( 0.25 )
 		GameRules:SetStrategyTime( 20.0 )
 		GameRules:SetCustomGameBansPerTeam( 5 )
-		GameRules:GetGameModeEntity():SetDraftingBanningTimeOverride( 15.0 )
+		if IsInToolsMode() then
+			GameRules:GetGameModeEntity():SetDraftingBanningTimeOverride( 0.0 )
+		else
+			GameRules:GetGameModeEntity():SetDraftingBanningTimeOverride( 15.0 )
+		end
 	else
 		GameRules:GetGameModeEntity():SetRuneEnabled( DOTA_RUNE_BOUNTY, false )
 		GameRules:GetGameModeEntity():SetRuneEnabled( DOTA_RUNE_REGENERATION, false )
@@ -283,13 +296,18 @@ function OvervodkaGameMode:InitGameMode()
 		GameRules:GetGameModeEntity():SetGiveFreeTPOnDeath( false )
 		GameRules:SetHideKillMessageHeaders( true )
 		GameRules:SetUseUniversalShopMode( true )
-		GameRules:SetStrategyTime( 15.0 )
 		if GetMapName() == "overvodka_duo" then
 			GameRules:SetCustomGameBansPerTeam( 2 )
 		else
 			GameRules:SetCustomGameBansPerTeam( 1 )
 		end
-		GameRules:GetGameModeEntity():SetDraftingBanningTimeOverride( 0.0 )
+		if IsInToolsMode() then
+			GameRules:GetGameModeEntity():SetDraftingBanningTimeOverride( 0.0 )
+			GameRules:SetStrategyTime( 600.0 )
+		else
+			GameRules:GetGameModeEntity():SetDraftingBanningTimeOverride( 10.0 )
+			GameRules:SetStrategyTime( 10.0 )
+		end
 	end
 	GameRules:GetGameModeEntity():SetFountainPercentageHealthRegen( 0 )
 	GameRules:GetGameModeEntity():SetFountainPercentageManaRegen( 0 )
@@ -311,6 +329,7 @@ function OvervodkaGameMode:InitGameMode()
 	GameRules:GetGameModeEntity():SetDraftingHeroPickSelectTimeOverride( 60.0 )
 
 	ListenToGameEvent( "game_rules_state_change", Dynamic_Wrap( OvervodkaGameMode, 'OnGameRulesStateChange' ), self )
+	ListenToGameEvent( "dota_player_pick_hero", Dynamic_Wrap( OvervodkaGameMode, "OnHeroPick" ), self )
 	ListenToGameEvent( "npc_spawned", Dynamic_Wrap( OvervodkaGameMode, "OnNPCSpawned" ), self )
 	ListenToGameEvent( "dota_on_hero_finish_spawn", Dynamic_Wrap( OvervodkaGameMode, "OnHeroFinishSpawn" ), self )
 	ListenToGameEvent( "dota_team_kill_credit", Dynamic_Wrap( OvervodkaGameMode, 'OnTeamKillCredit' ), self )
@@ -499,7 +518,13 @@ end
 ---------------------------------------------------------------------------
 ---------------------------------------------------------------------------
 function OvervodkaGameMode:FinalizeGameEnd(victoryTeam)
-    print("[GameMode] Все данные сохранены. Безопасное завершение игры.")
+    if self.bGameFinalized then return end
+    self.bGameFinalized = true
+    if self.gameEndTimer then
+        Timers:RemoveTimer(self.gameEndTimer)
+        self.gameEndTimer = nil
+    end
+    print("[GameMode] Завершение игры.")
     
     local tTeamScores = {}
     for team = DOTA_TEAM_FIRST, (DOTA_TEAM_COUNT-1) do
@@ -513,6 +538,16 @@ end
 function OvervodkaGameMode:EndGame(victoryTeam)
     if self.bGameHasEnded then return end
     self.bGameHasEnded = true
+
+    -- Arm before saving: a missing HTTP callback or save error must not block victory.
+    self.gameEndTimer = Timers:CreateTimer({
+        endTime = 5.0,
+        useGameTime = false,
+        callback = function()
+            print("[GameMode] Истекло время ожидания сохранения. Завершение без подтверждения сервера.")
+            self:FinalizeGameEnd(victoryTeam)
+        end,
+    })
 
     print("[GameMode] EndGame вызван. Начинается процесс сохранения.")
 	
@@ -835,6 +870,9 @@ end
 -- Update player labels and the scoreboard
 ---------------------------------------------------------------------------
 function OvervodkaGameMode:OnThink()
+	if OvervodkaFacets then
+		OvervodkaFacets:RefreshPlayerSelections()
+	end
 	for nPlayerID = 0, (DOTA_MAX_TEAM_PLAYERS-1) do
 		self:UpdatePlayerColor( nPlayerID )
 	end
@@ -993,6 +1031,14 @@ function OvervodkaGameMode:ExecuteOrderFilter( filterTable )
 		local pickedItem = item:GetContainedItem()
 
 		if pickedItem == nil then
+			return true
+		end
+		local pickedName = pickedItem:GetAbilityName()
+		if pickedName and string.find( pickedName, "item_overvodka_rune_" ) == 1 then
+			local picker = filterTable["units"] and filterTable["units"]["0"] and EntIndexToHScript( filterTable["units"]["0"] )
+			if not picker or not IsRealHero( picker ) then
+				return false
+			end
 			return true
 		end
 		if pickedItem:GetAbilityName() == "item_treasure_chest" then

@@ -1,0 +1,163 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->
+{
+	"peacemaker_q" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/peacemaker_q.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.802449
+		}
+	"peacemaker_q_cast" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/peacemaker_q_cast.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.952018
+		}
+	"peacemaker_w_cast" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/peacemaker_w_cast.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.966531
+		}
+	"Peacemaker.Vigilante" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/peacemaker_scepter.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.020000"
+			pitch_rand_max = "0.020000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 20.154921
+		}
+	"Peacemaker.Deagle.Attack" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/peacemaker_deagle_attack.vsnd",
+			]
+			volume = "1.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.802449
+		}
+	"Peacemaker.Deagle.Crit" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/peacemaker_e_facet1.vsnd",
+			]
+			volume = "1.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.959184
+		}
+	"Peacemaker.Dart.Cast" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/peacemaker_e_facet2.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.719819
+		}
+	"Peacemaker.Intro" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/peacemaker_r.vsnd",
+			]
+			volume = "12.000000"
+			pitch_rand_min = "-0.030000"
+			pitch_rand_max = "0.030000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "2500.000000"
+			event_type = "1.000000"
+			vsnd_duration = 8.176327
+		}
+	"Peacemaker.Dart.Hit" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/peacemaker_e_facet2_hit.vsnd",
+			]
+			volume = "5.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.209025
+		}
+	"Peacemaker.Shard.Death" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/peacemaker_shard.vsnd",
+			]
+			volume = "5.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.648617
+		}
+}

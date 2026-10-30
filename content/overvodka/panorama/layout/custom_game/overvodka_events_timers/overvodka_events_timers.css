@@ -38,6 +38,57 @@
     height: 36px;
     border-radius: 50%;
     horizontal-align: center;
+    border: 0px solid transparent;
+    transition-property: border, box-shadow, brightness;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-in-out;
+}
+
+.OvervodkaEventsTimers.DeathHintHighlighted .NewTimerCircle
+{
+    border: 3px solid #f2cb69;
+    box-shadow: 0px 0px 12px 2px #e7b840aa;
+    brightness: 1.2;
+}
+
+.OvervodkaEventHintArrow
+{
+    width: 112px;
+    height: 112px;
+    horizontal-align: left;
+    vertical-align: top;
+    opacity: 0;
+    visibility: collapse;
+    z-index: 500;
+    transition-property: opacity, transform;
+    transition-duration: 0.12s, 0.1s;
+    transition-timing-function: ease-in-out, linear;
+}
+
+.OvervodkaEventHintArrow.Visible
+{
+    opacity: 1;
+    visibility: visible;
+}
+
+.OvervodkaEventHintArrowImage
+{
+    width: 100%;
+    height: 100%;
+    background-image: url("file://{images}/custom_game/red_arrow.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    saturation: 0;
+    wash-color: #e0ad45;
+    brightness: 2.0;
+    transform: rotateZ(90deg);
+    img-shadow: 0px 0px 10px 2.0 #d7aa3ccc;
+}
+
+.OvervodkaEventHintArrow.PointsRight .OvervodkaEventHintArrowImage
+{
+    transform: rotateZ(-90deg);
 }
 
 .NewTimerBG

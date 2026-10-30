@@ -3,7 +3,6 @@ LinkLuaModifier("modifier_royale_shard_ai", "heroes/royale/royale_shard", LUA_MO
 royale_shard = class({})
 
 function royale_shard:Precache(context)
-    PrecacheResource("soundfile", "soundevents/royale_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/sparky_proj.vpcf", context)
     PrecacheResource( "particle", "particles/royale_die.vpcf", context )
     PrecacheResource("particle", "particles/sparky_charge_1.vpcf", context)

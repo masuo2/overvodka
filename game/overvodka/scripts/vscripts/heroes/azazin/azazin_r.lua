@@ -4,13 +4,10 @@ LinkLuaModifier( "modifier_azazin_r_debuff", "heroes/azazin/azazin_r", LUA_MODIF
 azazin_r = class({})
 k = 0
 function azazin_r:Precache(context)
-    PrecacheResource( "particle", "particles/azazin_r_ambient.vpcf", context )
-    PrecacheResource( "particle", "particles/azazin_r_radius.vpcf", context )
-    PrecacheResource( "particle", "particles/azazin_r_debuff.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/azazin/azazin_r_ambient.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/azazin/azazin_r_radius.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/azazin/azazin_r_debuff.vpcf", context )
     PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_dark_willow.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/azazin_r_1.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/azazin_r_2.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/azazin_r.vsndevts", context )
     PrecacheResource( "model", "models/azazin/azazin_girl.vmdl", context )
 end
 
@@ -63,7 +60,7 @@ function modifier_azazin_r:OnCreated( kv )
 	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
 	self.manacost = self:GetAbility():GetSpecialValueFor( "mana_cost_per_second" )
     self.gold_per_second = self:GetAbility():GetSpecialValueFor( "gold_per_second" )
-    local particle = ParticleManager:CreateParticle("particles/azazin_r_radius.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local particle = ParticleManager:CreateParticle("particles/heroes/azazin/azazin_r_radius.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(particle, 1, Vector(self.radius + 25, self.radius + 25, self.radius + 25))
     self:AddParticle(particle, false, false, -1, false, false)
 	self.damageTable = 
@@ -141,7 +138,7 @@ function modifier_azazin_r:Burn()
 end
 
 function modifier_azazin_r:GetEffectName()
-	return "particles/azazin_r_ambient.vpcf"
+	return "particles/heroes/azazin/azazin_r_ambient.vpcf"
 end
 
 function modifier_azazin_r:GetEffectAttachType()
@@ -164,7 +161,7 @@ function modifier_azazin_r_debuff:DeclareFunctions()
 end
 
 function modifier_azazin_r_debuff:GetEffectName()
-    return "particles/azazin_r_debuff.vpcf"
+    return "particles/heroes/azazin/azazin_r_debuff.vpcf"
 end
 
 function modifier_azazin_r_debuff:GetEffectAttachType()

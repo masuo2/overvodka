@@ -9,31 +9,18 @@ LinkLuaModifier( "modifier_azazin_q_hook_self",      "heroes/azazin/azazin_q", L
 azazin_q = class({})
 k = 0
 function azazin_q:Precache( context )
-    PrecacheResource( "particle", "particles/azazin_q.vpcf", context )
-    PrecacheResource( "particle", "particles/azazin_q_hook.vpcf", context )
-    PrecacheResource( "soundfile", "soundevents/game_sounds_hero_pudge.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/azazin_q_1.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/azazin_q_2.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/azazin_q_3.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/azazin_q.vsndevts", context )
+    PrecacheResource( "particle", "particles/heroes/azazin/azazin_q_projectile.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/azazin/azazin_q_hook_projectile.vpcf", context )
+    PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_pudge.vsndevts", context )
 	PrecacheResource( "model", "models/props_tree/ti7/ggbranch.vmdl", context )
 end
 
 function azazin_q:GetBehavior()
-    if self:GetSpecialValueFor( "hook" ) == 1 then
-        return DOTA_ABILITY_BEHAVIOR_POINT + DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING
-    end
     return DOTA_ABILITY_BEHAVIOR_UNIT_TARGET
 end
 
 function azazin_q:GetCastRange( location, target )
-    if self:GetSpecialValueFor( "hook" ) == 1 then
-        if IsClient() then
-            return self:GetSpecialValueFor( "cast_range" )
-        end
-    else
-        return self:GetSpecialValueFor( "cast_range" )
-    end
+    return self:GetSpecialValueFor( "cast_range" )
 end
 
 function azazin_q:GetCastPoint()
@@ -42,7 +29,7 @@ end
 
 function azazin_q:OnSpellStart()
     local caster = self:GetCaster()
-    self.is_hook = self:GetSpecialValueFor( "hook" ) == 1
+    self.is_hook = self:GetAbilityName() == "azazin_q_hook"
     if not IsServer() then return end
     if self.is_hook then
         local point = self:GetCursorPosition()
@@ -84,7 +71,7 @@ function azazin_q:OnSpellStart()
 
         local data = {}
         data.cast_location = origin
-        self.projectiles[id] = data
+        self:GetProjectileStorage()[id] = data
 
         caster:AddNewModifier(caster, self, "modifier_azazin_q_hook_self", { duration = 0.59 })
 
@@ -99,7 +86,7 @@ function azazin_q:OnSpellStart()
             Target = target,
             Source = caster,
             Ability = self,
-            EffectName = "particles/azazin_q.vpcf",
+            EffectName = "particles/heroes/azazin/azazin_q_projectile.vpcf",
             iMoveSpeed = 1600,
             bDodgeable = true,
             bProvidesVision = false,
@@ -129,7 +116,7 @@ function azazin_q:PlayEffects( point, data )
 	local radius = self:GetSpecialValueFor( "hook_width" )
 	local duration = distance/speed * 2
 
-	local effect_cast = ParticleManager:CreateParticle( "particles/azazin_q_hook.vpcf", PATTACH_CUSTOMORIGIN, self:GetCaster() )
+	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/azazin/azazin_q_hook_projectile.vpcf", PATTACH_CUSTOMORIGIN, self:GetCaster() )
 	ParticleManager:SetParticleControlEnt( effect_cast, 0, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_attack2", Vector(0,0,0), true )
 	ParticleManager:SetParticleControl( effect_cast, 1, point )
 	ParticleManager:SetParticleControl( effect_cast, 2, Vector( speed, distance, radius ) )
@@ -215,13 +202,18 @@ function azazin_q:BaseHit( target, location )
     target:EmitSound("Hero_Pudge.AttackHookImpact")
 end
 
-azazin_q.projectiles = {}
+function azazin_q:GetProjectileStorage()
+    self.projectiles = self.projectiles or {}
+    return self.projectiles
+end
+
 function azazin_q:HookHit( target, location, handle )
-	local data = self.projectiles[handle]
+	local projectiles = self:GetProjectileStorage()
+	local data = projectiles[handle]
 	if not data then return true end
 
 	if not target then
-		self.projectiles[handle] = nil
+		projectiles[handle] = nil
 		self:SetEffects1( data )
 		return true
 	end
@@ -398,7 +390,9 @@ function modifier_azazin_q_hook:OnCreated( kv )
 
 	if not IsServer() then return end
 
-	self.data = self.ability.projectiles[kv.handle]
+	local projectiles = self.ability:GetProjectileStorage()
+	local handle = tonumber(kv.handle) or kv.handle
+	self.data = projectiles[handle]
 	if not self.data then
 		self.failed = true
 		self:Destroy()
@@ -406,7 +400,7 @@ function modifier_azazin_q_hook:OnCreated( kv )
 	end
 	self.origin = self.data.cast_location
 
-	self.ability.projectiles[kv.handle] = nil
+	projectiles[handle] = nil
 
 	self.enemy = self.parent:GetTeamNumber()~=self.caster:GetTeamNumber()
 	self.stunned = self.enemy and (not self.parent:IsMagicImmune())
@@ -507,4 +501,26 @@ function modifier_azazin_q_hook_self:CheckState()
 	return {
 		[MODIFIER_STATE_STUNNED] = true
 	}
+end
+
+azazin_q_hook = class(azazin_q)
+
+
+
+function azazin_q_hook:Spawn()
+    CustomIndicator:RegisterLinear(self, { radius = "hook_width", range = function(ability)
+        local caster = ability:GetCaster()
+        return ability:GetSpecialValueFor("hook_distance") + caster:GetCastRangeBonus()
+            + (caster:HasTalent("special_bonus_unique_azazin_3") and 150 or 0)
+    end })
+end
+
+function azazin_q_hook:GetBehavior()
+    return DOTA_ABILITY_BEHAVIOR_POINT + DOTA_ABILITY_BEHAVIOR_IGNORE_BACKSWING + DOTA_ABILITY_BEHAVIOR_AOE
+end
+
+function azazin_q_hook:GetCastRange( location, target )
+    if IsClient() then
+        return self:GetSpecialValueFor( "cast_range" )
+    end
 end

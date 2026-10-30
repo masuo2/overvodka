@@ -86,7 +86,7 @@ function FixModelScene(){
     }
     
     if(!Fixed && Game.GameStateIsBefore( DOTA_GameState.DOTA_GAMERULES_STATE_PRE_GAME )){
-        $.Schedule(0, FixModelScene)
+        $.Schedule(0.1, FixModelScene)
     }
 }
 

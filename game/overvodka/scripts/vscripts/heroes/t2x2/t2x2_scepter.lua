@@ -1,11 +1,14 @@
 t2x2_scepter = class({})
 LinkLuaModifier( "modifier_t2x2_scepter", "heroes/t2x2/t2x2_scepter", LUA_MODIFIER_MOTION_NONE )
 
+function t2x2_scepter:Spawn()
+    CustomIndicator:RegisterLinear(self, { range = "arrow_range", radius = "arrow_width" })
+end
+
 function t2x2_scepter:Precache(context)
-    PrecacheResource("soundfile", "soundevents/t2x2_sounds.vsndevts", context )
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_muerta.vsndevts", context )
-    PrecacheResource("particle", "particles/t2x2_scepter.vpcf", context )
-    PrecacheResource("particle", "particles/t2x2_scepter_debuff.vpcf", context )
+    PrecacheResource("particle", "particles/heroes/t2x2/t2x2_scepter_projectile.vpcf", context )
+    PrecacheResource("particle", "particles/common/debuffs/fear/fear_debuff.vpcf", context )
 end
 
 function t2x2_scepter:OnAbilityPhaseStart()
@@ -21,7 +24,7 @@ function t2x2_scepter:OnSpellStart()
     if point == origin then
         point = point + caster:GetForwardVector()
     end
-	local projectile_name = "particles/t2x2_scepter.vpcf"
+	local projectile_name = "particles/heroes/t2x2/t2x2_scepter_projectile.vpcf"
 	local projectile_speed = self:GetSpecialValueFor("arrow_speed")
 	local projectile_distance = self:GetSpecialValueFor("arrow_range")
 	local projectile_start_radius = self:GetSpecialValueFor("arrow_width")
@@ -143,7 +146,7 @@ function modifier_t2x2_scepter:StatusEffectPriority()
 end
 
 function modifier_t2x2_scepter:GetEffectName()
-	return "particles/t2x2_scepter_debuff.vpcf"
+	return "particles/common/debuffs/fear/fear_debuff.vpcf"
 end
 
 function modifier_t2x2_scepter:GetEffectAttachType()

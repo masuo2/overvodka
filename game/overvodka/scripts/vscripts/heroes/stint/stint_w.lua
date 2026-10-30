@@ -3,9 +3,8 @@ LinkLuaModifier("modifier_stint_w_debt", "heroes/stint/stint_w", LUA_MODIFIER_MO
 stint_w = class({})
 
 function stint_w:Precache(context)
-    PrecacheResource("particle", "particles/stint_counter.vpcf", context)
-    PrecacheResource("particle", "particles/stint_debt.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/stint_w.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/stint/stint_w_counter.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/stint/stint_w_debt.vpcf", context)
 end
 
 function stint_w:GetGoldCost()
@@ -90,10 +89,10 @@ function stint_w:OnSpellStart()
     if mT == 1.5 or mT == 2.5 then
         part2_target = 28
     end
-    local effect_caster = ParticleManager:CreateParticle("particles/stint_counter.vpcf", PATTACH_OVERHEAD_FOLLOW, caster)
+    local effect_caster = ParticleManager:CreateParticle("particles/heroes/stint/stint_w_counter.vpcf", PATTACH_OVERHEAD_FOLLOW, caster)
     ParticleManager:SetParticleControl(effect_caster, 1, Vector(part1_caster, 0, 0))
     ParticleManager:SetParticleControl(effect_caster, 2, Vector(part2_caster, 0, 0))
-    local effect_target = ParticleManager:CreateParticle("particles/stint_counter.vpcf", PATTACH_OVERHEAD_FOLLOW, target)
+    local effect_target = ParticleManager:CreateParticle("particles/heroes/stint/stint_w_counter.vpcf", PATTACH_OVERHEAD_FOLLOW, target)
     ParticleManager:SetParticleControl(effect_target, 1, Vector(part1_target, 0, 0))
     ParticleManager:SetParticleControl(effect_target, 2, Vector(part2_target, 0, 0))
     ParticleManager:ReleaseParticleIndex(effect_caster)
@@ -200,9 +199,9 @@ function modifier_stint_w_debt:OnIntervalThink()
         self.caster:ModifyGold(actual, false, 0)
         debt = debt - actual
         self:SetStackCount(debt)
-        local effect_cast_debtor = ParticleManager:CreateParticle("particles/stint_debt.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.debtor)
+        local effect_cast_debtor = ParticleManager:CreateParticle("particles/heroes/stint/stint_w_debt.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.debtor)
         ParticleManager:ReleaseParticleIndex(effect_cast_debtor)
-        local effect_cast_caster = ParticleManager:CreateParticle("particles/stint_debt.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.caster)
+        local effect_cast_caster = ParticleManager:CreateParticle("particles/heroes/stint/stint_w_debt.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.caster)
         ParticleManager:ReleaseParticleIndex(effect_cast_caster)
     end
     if debt <= 0 then self:Destroy() end

@@ -145,7 +145,7 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/warlock_upheaval_b_new_night.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/upheaval_night_ground.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/warlock_upheaval_smoke_new_night.vpcf"
@@ -154,7 +154,7 @@
 			m_ChildRef = resource:"particles/units/heroes/hero_warlock/warlock_upheaval_darkness.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/warlock_upheaval_light_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/upheaval_light.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/warlock_upheaval_smoke_new_night.vpcf"

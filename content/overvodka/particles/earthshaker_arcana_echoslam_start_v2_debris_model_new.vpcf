@@ -180,7 +180,7 @@
 			m_ModelList = 
 			[
 				{
-					m_model = resource:"sans/bone_arcana.vmdl"
+					m_model = resource:"models/sans/bone_arcana.vmdl"
 				},
 			]
 			m_nLOD = 1

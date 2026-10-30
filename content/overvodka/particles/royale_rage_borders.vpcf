@@ -27,7 +27,7 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/marci_bodyguard_radius_decal_azazin.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/bodyguard/bodyguard_radius_decal.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/units/heroes/hero_marci/marci_bodyguard_radius_edge.vpcf"
@@ -37,11 +37,11 @@
 			m_ChildRef = resource:"particles/marci_bodyguard_radius_smoke_royale.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/marci_bodyguard_radius_burst_azazin.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/bodyguard/bodyguard_radius_burst.vpcf"
 			m_flDelay = 0.4
 		},
 		{
-			m_ChildRef = resource:"particles/marci_bodyguard_radius_start_azazin.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/bodyguard/bodyguard_radius_start.vpcf"
 		},
 	]
 }

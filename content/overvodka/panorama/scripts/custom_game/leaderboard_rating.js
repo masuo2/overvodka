@@ -27,7 +27,7 @@ var Leaderboard = {};
             Divine: "divine", Hamstergod: "hamstergod"
         };
         const key = map[rankClass] || "bronze";
-        return 'url("file://{images}/custom_game/ranks/' + key + '.png")';
+        return "file://{images}/custom_game/ranks/" + key + ".png";
     }
 
     function WarmUp(panel) {
@@ -154,7 +154,7 @@ var Leaderboard = {};
         if (!icon || !text || value == null) return;
 
         const rankClass = GetRankClassName(Number(value) || 0);
-        icon.style.backgroundImage = rankImageFromClass(rankClass);
+        icon.SetImage(rankImageFromClass(rankClass));
         icon.visible = true;
 
         const lbl = modeLabel(cat);

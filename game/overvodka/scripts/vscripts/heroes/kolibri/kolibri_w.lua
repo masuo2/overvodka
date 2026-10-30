@@ -3,7 +3,7 @@ LinkLuaModifier("modifier_kolibri_w_slow", "heroes/kolibri/kolibri_w", LUA_MODIF
 kolibri_w = class({})
 
 function kolibri_w:Precache(ctx)
-    PrecacheResource("particle", "particles/kolibri_w_land.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/kolibri/kolibri_w_land.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/beastmaster/bm_weapon_2021/bm_weapon_2021_immortal_hawk_tail.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/skywrath_mage/skywrath_arcana/skywrath_arcana_concussive_shot_slow_debuff.vpcf", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_beastmaster.vsndevts", ctx)
@@ -68,7 +68,7 @@ function kolibri_w:OnSpellStart()
             local damage = self:GetSpecialValueFor("damage")
             local slow_duration = self:GetSpecialValueFor("slow_duration")
 
-            local particle = ParticleManager:CreateParticle("particles/kolibri_w_land.vpcf", PATTACH_WORLDORIGIN, caster)
+            local particle = ParticleManager:CreateParticle("particles/heroes/kolibri/kolibri_w_land.vpcf", PATTACH_WORLDORIGIN, caster)
             ParticleManager:SetParticleControl(particle, 0, Vector(landing_pos.x,landing_pos.y,landing_pos.z))
             local units = FindUnitsInRadius(caster:GetTeamNumber(), landing_pos, nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0, 0, false)
 

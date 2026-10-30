@@ -2,12 +2,21 @@
     <scripts>
         <include src="file://{resources}/scripts/custom_game/utils.js" />
         <include src="file://{resources}/scripts/custom_game/pick_guides.js" />
+        <include src="file://{resources}/scripts/custom_game/planning_hint.js" />
     </scripts>
     <styles>
         <include src="file://{resources}/styles/custom_game/pick_guides.css" />
+        <include src="file://{resources}/styles/custom_game/planning_hint.css" />
     </styles>
 
     <Panel class="PickGuidesRoot" hittest="false">
+        <Panel id="PlanningHintDialog" hittest="false" hittestchildren="true">
+            <Label id="PlanningHintText" text="#Pick_Guides_Planning_Hint" hittest="false" />
+            <Button id="PlanningHintOkButton" hittest="true" onactivate="ClosePlanningHint()">
+                <Label text="#Hero_Pick_Hint_OK" hittest="false" />
+            </Button>
+        </Panel>
+
         <Panel id="PickGuidesFrame" hittest="true">
             <Panel id="PickGuidesHeader" hittest="false">
                 <Label id="PickGuidesHeaderTitle" text="#SHOP_GUIDES_TITLE" />

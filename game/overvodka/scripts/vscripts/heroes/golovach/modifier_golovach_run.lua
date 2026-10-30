@@ -120,7 +120,7 @@ function modifier_golovach_run:GetModifierMoveSpeed_Absolute()
     return self:GetAbility():GetSpecialValueFor("speed")
 end
 function modifier_golovach_run:PlayEffects1()
-    local particle_cast = "particles/muerta_ultimate_form_screen_effect_new.vpcf"
+    local particle_cast = "particles/heroes/golovach/golovach_e_screen_overlay.vpcf"
 
     local effect_cast = ParticleManager:CreateParticleForPlayer( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent(), self:GetParent():GetPlayerOwner() )
     ParticleManager:SetParticleControl( effect_cast, 1, Vector(1,0,0) )

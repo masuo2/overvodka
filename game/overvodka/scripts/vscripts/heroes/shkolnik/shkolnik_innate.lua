@@ -1,4 +1,11 @@
 shkolnik_innate = class({})
+
+function shkolnik_innate:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_enchantress.vsndevts", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_enchantress/enchantress_untouchable.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_shkolnik_innate", "heroes/shkolnik/shkolnik_innate", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_shkolnik_innate_debuff", "heroes/shkolnik/shkolnik_innate", LUA_MODIFIER_MOTION_NONE )
 

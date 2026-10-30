@@ -4,10 +4,8 @@ LinkLuaModifier( "modifier_speed_shake_scepter", "heroes/speed/speed_shake", LUA
 speed_shake = class({})
 
 function speed_shake:Precache(context)
-    PrecacheResource("particle", "particles/speed_r.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/speed/speed_shake_buff.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/juggernaut/jugg_arcana/juggernaut_arcana_omni_slash_tgt.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/gennadiy_start.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/gennadiy.vsndevts", context)
 end
 
 function speed_shake:GetAbilityTextureName()
@@ -79,7 +77,7 @@ function modifier_speed_shake:OnCreated()
         ability = self:GetAbility(),
     }
 
-    self.particle = ParticleManager:CreateParticle( "particles/speed_r.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+    self.particle = ParticleManager:CreateParticle( "particles/heroes/speed/speed_shake_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
     ParticleManager:SetParticleControl( self.particle, 5, Vector( radius + 60, 0, 0 ) )
     self:AddParticle( self.particle, false, false, -1, false, false )
 

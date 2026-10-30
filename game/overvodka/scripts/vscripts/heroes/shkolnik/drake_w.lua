@@ -3,9 +3,8 @@ drake_w = class({})
 LinkLuaModifier( "modifier_drake_w_petrified", "heroes/shkolnik/drake_w", LUA_MODIFIER_MOTION_NONE )
 
 function drake_w:Precache( context )
-    PrecacheResource( "particle", "particles/drake_w.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/shkolnik/drake_w_cast.vpcf", context )
     PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_medusa.vsndevts", context)
-    PrecacheResource( "soundfile", "soundevents/drake_w.vsndevts", context)
     PrecacheResource( "particle", "particles/units/heroes/hero_medusa/medusa_stone_gaze_debuff_stoned.vpcf", context)
 end
 
@@ -28,7 +27,7 @@ function drake_w:OnSpellStart()
         0,
         false
     )
-    local p = ParticleManager:CreateParticle("particles/drake_w.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
+    local p = ParticleManager:CreateParticle("particles/heroes/shkolnik/drake_w_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     ParticleManager:SetParticleControl(p, 0, caster:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(p)
     EmitSoundOn( "drake_w", caster )

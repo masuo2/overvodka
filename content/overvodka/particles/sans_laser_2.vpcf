@@ -1,4 +1,4 @@
-<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:vpcf61:version{39d3ce1d-9442-4407-9b78-8317145b1732} -->
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:vpcf66:version{dd571be4-586e-4f41-8b2d-5bbc969e1c53} -->
 {
 	_class = "CParticleSystemDefinition"
 	m_bShouldHitboxesFallbackToRenderBounds = false
@@ -199,43 +199,34 @@
 				},
 			]
 			m_nOutputBlendMode = "PARTICLE_OUTPUT_BLEND_MODE_ADD"
+			m_bDisableOperator = true
 		},
 	]
 	m_Children = 
 	[
 		{
 			m_ChildRef = resource:"particles/sans_laser_e_2.vpcf"
-		},
-		{
-			m_ChildRef = resource:"particles/units/heroes/hero_tinker/tinker_laser_b.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/units/heroes/hero_tinker/laser_cutter_sparks.vpcf"
+			m_ChildRef = resource:"particles/sans/sans_laserf.vpcf"
+		},
+		{
+			m_ChildRef = resource:"particles/sans/sans_lasera.vpcf"
+		},
+		{
+			m_ChildRef = resource:"particles/sans/sans_laserb_2.vpcf"
+		},
+		{
+			m_ChildRef = resource:"particles/sans/sans_laserc.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/units/heroes/hero_tinker/tinker_laser_c.vpcf"
+			m_ChildRef = resource:"particles/sans/sans_laserd.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/units/heroes/hero_tinker/tinker_laser_d.vpcf"
-			m_bDisableChild = true
-		},
-		{
-			m_ChildRef = resource:"particles/units/heroes/hero_tinker/laser_cutter_sparks_j.vpcf"
-			m_bDisableChild = true
-		},
-		{
-			m_ChildRef = resource:"particles/units/heroes/hero_tinker/tinker_laser_f.vpcf"
-			m_bDisableChild = true
-		},
-		{
-			m_ChildRef = resource:"particles/units/heroes/hero_tinker/tinker_laser_g.vpcf"
-			m_bDisableChild = true
-		},
-		{
-			m_ChildRef = resource:"particles/units/heroes/hero_tinker/tinker_laser_h.vpcf"
+			m_ChildRef = resource:"particles/sans/sans_lasere.vpcf"
 			m_bDisableChild = true
 		},
 	]

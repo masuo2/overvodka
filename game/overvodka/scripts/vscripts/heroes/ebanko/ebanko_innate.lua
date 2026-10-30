@@ -1,4 +1,6 @@
 ebanko_innate = class({})
+
+
 LinkLuaModifier( "modifier_ebanko_innate", "heroes/ebanko/ebanko_innate", LUA_MODIFIER_MOTION_NONE )
 
 function ebanko_innate:GetIntrinsicModifierName()

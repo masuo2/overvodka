@@ -1,5 +1,9 @@
 silvername_q_facet_3 = class({})
 
+function silvername_q_facet_3:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/silvername_sounds.vsndevts", context)
+end
+
 function silvername_q_facet_3:OnAbilityPhaseStart()
     if not IsServer() then return end
     self:GetCaster():EmitSound( "silvername_q_facet_3" )

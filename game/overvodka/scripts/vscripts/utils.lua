@@ -2,6 +2,7 @@ LinkLuaModifier("modifier_subscriber_effect", 			"modifiers/modifier_subscriber_
 LinkLuaModifier("modifier_win_condition", 				"modifiers/modifier_win_condition", 				 LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_sans_arcana", 				"modifiers/modifier_sans_arcana", 					 LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_invincible_arcana", 			"modifiers/modifier_invincible_arcana", 			 LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pantera_arcana", 				"modifiers/modifier_pantera_arcana", 				 LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_overvodka_pet", 				"modifiers/modifier_overvodka_pet", 				 LUA_MODIFIER_MOTION_NONE)
 
 LinkLuaModifier("modifier_generic_stunned_lua", 		"modifiers/generic/modifier_generic_stunned_lua",    LUA_MODIFIER_MOTION_NONE)
@@ -67,6 +68,14 @@ LinkLuaModifier("modifier_overvodka_store_pet_6", 		"modifiers/store/modifier_ov
 LinkLuaModifier("modifier_overvodka_store_pet_7", 		"modifiers/store/modifier_overvodka_store_pet_7", 	 LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_overvodka_store_pet_8", 		"modifiers/store/modifier_overvodka_store_pet_8", 	 LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_overvodka_store_pet_9", 		"modifiers/store/modifier_overvodka_store_pet_9", 	 LUA_MODIFIER_MOTION_NONE)
+
+LinkLuaModifier("modifier_overvodka_rune_marker", 		"systems/overvodka_runes", LUA_MODIFIER_MOTION_NONE)
+
+LinkLuaModifier("modifier_overvodka_car_invuln",        "systems/overvodka_car", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_overvodka_car_drive",         "systems/overvodka_car", LUA_MODIFIER_MOTION_HORIZONTAL)
+LinkLuaModifier("modifier_overvodka_car_grab_warning",  "systems/overvodka_car", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_overvodka_car_hand_pull",     "systems/overvodka_car", LUA_MODIFIER_MOTION_HORIZONTAL)
+LinkLuaModifier("modifier_overvodka_car_captured",      "systems/overvodka_car", LUA_MODIFIER_MOTION_NONE)
 
 LinkLuaModifier("modifier_item_red_chips", 		"items/chips", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_item_green_chips", 	"items/chips", LUA_MODIFIER_MOTION_NONE)

@@ -4,24 +4,20 @@ LinkLuaModifier("modifier_shkolnik_shard_buff", "heroes/shkolnik/shkolnik_shard"
 
 function shkolnik_shard:Precache(context)
     PrecacheResource("particle", "particles/econ/events/ti9/ti9_drums_musicnotes.vpcf", context)
-    PrecacheResource("particle", "particles/invoker_kid_book_new.vpcf", context)
-    PrecacheResource( "soundfile", "soundevents/shkola.vsndevts", context )
+    PrecacheResource("particle", "particles/heroes/shkolnik/shkolnik_shard_cast.vpcf", context)
 end
 
 function shkolnik_shard:OnSpellStart()
     local caster = self:GetCaster()
     EmitSoundOn("shkola", caster)
-    local particle_cast = "particles/invoker_kid_book_new.vpcf"
+    local particle_cast = "particles/heroes/shkolnik/shkolnik_shard_cast.vpcf"
     local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, caster )
     ParticleManager:ReleaseParticleIndex( effect_cast )
     local duration = self:GetSpecialValueFor("duration")
     for i = 0, caster:GetAbilityCount() - 1 do
         local ability = caster:GetAbilityByIndex(i)
         if ability and ability ~= self then
-            local remaining_cd = ability:GetCooldownTimeRemaining()
-            local new_cd = math.max(remaining_cd - duration, 0)
-            ability:EndCooldown()
-            ability:StartCooldown(new_cd)
+            Cooldowns:ReduceRemaining(ability, duration)
         end
     end
 

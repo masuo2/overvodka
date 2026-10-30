@@ -14,7 +14,6 @@ invincible_w = class({})
 function invincible_w:Precache(context)
     PrecacheResource( "particle", 'particles/sxssss/drow_banshee_wail_parent.vpcf', context )
     PrecacheResource( "particle", 'particles/sxssss/drow_banshee_wail_explosion.vpcf', context )
-    PrecacheResource( "soundfile", "soundevents/invincible_w.vsndevts", context)
 end
 function invincible_w:GetAbilityTextureName()
     if self:GetCaster():HasArcana() then

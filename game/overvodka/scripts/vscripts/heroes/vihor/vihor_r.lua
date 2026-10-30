@@ -6,13 +6,11 @@ function vihor_ultimate:Precache(context)
     PrecacheResource("particle", "particles/units/heroes/hero_gyrocopter/gyro_death_explosion.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/techies/techies_arcana/techies_suicide_arcana.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_marci/marci_bodyguard_radius_glow.vpcf", context)
-    PrecacheResource("particle", "particles/vihor_r_start.vpcf", context)
-    PrecacheResource("particle", "particles/vihor_r.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/vihor/vihor_ultimate_buildup.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/vihor/vihor_ultimate_vortex.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/arc_warden/arc_warden_frostivus_2023/arc_warden_magnetic_frostivus_start.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/antimage/antimage_ti7/antimage_blink_start_ti7_flame.vpcf", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_shredder.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/vihor_r_start.vsndevts", context )
-	PrecacheResource("soundfile", "soundevents/vihor_r.vsndevts", context )
 end
 
 function vihor_ultimate:OnAbilityPhaseStart()
@@ -43,7 +41,7 @@ function modifier_vihor_r:RemoveOnDeath() return false end
 function modifier_vihor_r:OnCreated()
     self.radius = self:GetAbility():GetSpecialValueFor("radius")
     if not IsServer() then return end
-    local particle_1 = ParticleManager:CreateParticle("particles/vihor_r_start.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local particle_1 = ParticleManager:CreateParticle("particles/heroes/vihor/vihor_ultimate_buildup.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     local particle = ParticleManager:CreateParticle("particles/units/heroes/hero_marci/marci_bodyguard_radius_glow.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(particle, 1, Vector(self.radius + 50, self.radius + 50, self.radius + 50))
@@ -61,7 +59,7 @@ function modifier_vihor_r:OnIntervalThink()
     end
 end
 function modifier_vihor_r:GetEffectName()
-    return "particles/vihor_r.vpcf"
+    return "particles/heroes/vihor/vihor_ultimate_vortex.vpcf"
 end
 function modifier_vihor_r:GetEffectAttachType()
     return PATTACH_ABSORIGIN_FOLLOW

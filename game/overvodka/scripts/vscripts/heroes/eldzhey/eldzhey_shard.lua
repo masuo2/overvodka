@@ -4,7 +4,6 @@ LinkLuaModifier("modifier_eldzhey_shard", "heroes/eldzhey/eldzhey_shard", LUA_MO
 
 function eldzhey_shard:Precache(context)
     PrecacheResource("particle", "particles/items_fx/drum_of_endurance_buff.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/vivo.vsndevts", context )
 end
 
 function eldzhey_shard:OnSpellStart()

@@ -1,0 +1,88 @@
+.HeroPickHintOverlay {
+    width: 100%;
+    height: 100%;
+    background-color: transparent;
+    visibility: collapse;
+    z-index: 1000;
+}
+
+.HeroPickHintOverlay.Visible {
+    visibility: visible;
+}
+
+.HeroPickHintBackdrop {
+    width: 100%;
+    height: 100%;
+    align: left top;
+    position: 0px 0px 0px;
+    background-color: #000000;
+    opacity: 0.6;
+    blur: gaussian( 20 );
+    z-index: 999;
+}
+
+.HeroPickHintDialog {
+    width: 480px;
+    min-height: 160px;
+    align: center center;
+    margin-top: 20%;
+    flow-children: down;
+    padding: 26px 45px 20px 45px;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#3a3122f5), color-stop(0.45, #282219f5), to(#1c1712f5));
+    border: 3px solid #a4864f;
+    border-brush: gradient(linear, 0% 0%, 100% 100%, from(#f0d58c), color-stop(0.35, #a4864f), to(#6d5229));
+    border-radius: 12px;
+    box-shadow: 0px 0px 24px #d7aa3c66;
+    z-index: 1000;
+}
+
+.HeroPickHintText {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 2px;
+    color: #ead8ad;
+    font-size: 20px;
+    font-weight: semi-bold;
+    text-align: center;
+    vertical-align: center;
+    text-shadow: 0px 2px 4px 2 #000000cc;
+    white-space: normal;
+}
+
+.HeroPickHintOkButton {
+    width: 158px;
+    height: 41px;
+    horizontal-align: center;
+    flow-children: none;
+    margin-top: 10px;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#d0a84f), color-stop(0.5, #ad8135), to(#76501f));
+    border: 2px solid #e5c57a;
+    border-radius: 7px;
+    box-shadow: 0px 0px 11px #d7aa3c55;
+    transition-property: brightness, border, box-shadow;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-in-out;
+}
+
+.HeroPickHintOkButton:hover {
+    brightness: 1.2;
+    border-color: #fff0b8;
+    box-shadow: 0px 0px 16px #f0ca6777;
+}
+
+.HeroPickHintOkButton:active {
+    brightness: 0.85;
+}
+
+.HeroPickHintOkButton Label {
+    width: fit-children;
+    height: fit-children;
+    align: center center;
+    margin: 0px;
+    padding: 0px;
+    color: #fff0c2;
+    font-size: 18px;
+    font-weight: bold;
+    text-align: center;
+    text-shadow: 0px 1px 3px 2 #000000aa;
+}

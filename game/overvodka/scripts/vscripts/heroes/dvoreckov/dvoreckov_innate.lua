@@ -1,5 +1,7 @@
 dvoreckov_innate = class({})
 
+
+
 LinkLuaModifier("modifier_dvoreckov_innate", "heroes/dvoreckov/dvoreckov_innate.lua", LUA_MODIFIER_MOTION_NONE)
 
 function dvoreckov_innate:GetIntrinsicModifierName()

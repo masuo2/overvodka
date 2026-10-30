@@ -4,7 +4,6 @@ drake_scepter = class({})
 
 function drake_scepter:Precache(context)
     PrecacheResource( "particle", "particles/step_effect.vpcf", context )
-    PrecacheResource( "soundfile", "soundevents/drake_scepter.vsndevts", context )
 end
 
 function drake_scepter:GetBehavior()

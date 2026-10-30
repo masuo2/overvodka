@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_kolibri_innate", "heroes/kolibri/kolibri_innate", LUA_
 
 kolibri_innate = class({})
 
+
+
 function kolibri_innate:GetIntrinsicModifierName()
 	return "modifier_kolibri_innate"
 end

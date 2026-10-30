@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_prince_innate", "heroes/prince/prince_innate", LUA_MOD
 
 prince_innate = class({})
 
+
+
 function prince_innate:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
@@ -13,7 +15,7 @@ function prince_innate:OnSpellStart()
     local disarm_duration = self:GetSpecialValueFor("disarm_duration")
     local caster_origin = caster:GetAbsOrigin()
 
-    local p = ParticleManager:CreateParticle("particles/prince_innate.vpcf", PATTACH_WORLDORIGIN, nil)
+    local p = ParticleManager:CreateParticle("particles/heroes/prince/prince_innate_impact.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(p, 0, caster_origin)
     ParticleManager:SetParticleControl(p, 2, caster_origin)
     ParticleManager:SetParticleControl(p, 7, Vector(radius, 0, 0))
@@ -174,7 +176,7 @@ function modifier_prince_innate:OnAttackLanded(params)
     if unique_count >= attackers_need then
         EmitSoundOn("prince_innate", parent)
         local parent_origin = parent:GetAbsOrigin()
-        local p = ParticleManager:CreateParticle("particles/prince_innate.vpcf", PATTACH_WORLDORIGIN, nil)
+        local p = ParticleManager:CreateParticle("particles/heroes/prince/prince_innate_impact.vpcf", PATTACH_WORLDORIGIN, nil)
         ParticleManager:SetParticleControl(p, 0, parent_origin)
         ParticleManager:SetParticleControl(p, 2, parent_origin)
         ParticleManager:SetParticleControl(p, 7, Vector(radius, 0, 0))

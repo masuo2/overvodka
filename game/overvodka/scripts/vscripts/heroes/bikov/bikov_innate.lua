@@ -3,6 +3,8 @@ LinkLuaModifier("modifier_bikov_innate_buff", "heroes/bikov/bikov_innate", LUA_M
 
 bikov_innate = class({})
 
+
+
 function bikov_innate:GetIntrinsicModifierName()
 	return "modifier_bikov_innate_aura"
 end

@@ -3,10 +3,7 @@ LinkLuaModifier( "modifier_stariy_disarmed", "heroes/stariy/stariy_zveri", LUA_M
 LinkLuaModifier( "modifier_stariy_silenced", "heroes/stariy/stariy_zveri", LUA_MODIFIER_MOTION_NONE )
 
 function stariy_zveri:Precache(context)
-	PrecacheResource("soundfile", "soundevents/borsh.vsndevts", context)
-	PrecacheResource("soundfile", "soundevents/veter.vsndevts", context)
-	PrecacheResource("soundfile", "soundevents/kitaec.vsndevts", context)
-	PrecacheResource("soundfile", "soundevents/ptichki.vsndevts", context)
+	PrecacheResource("soundfile", "soundevents/heroes/stariy_sounds.vsndevts", context)
 	PrecacheResource("particle", "particles/econ/items/skywrath_mage/skywrath_arcana/skywrath_arcana_rod_of_atos_projectile.vpcf", context)
 	PrecacheResource("particle", "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_disarm_ti6_debuff.vpcf", context)
 	PrecacheResource("particle", "particles/econ/items/drow/drow_arcana/drow_arcana_silenced_v2.vpcf", context)

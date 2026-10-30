@@ -37,7 +37,7 @@ end
 
 local function PlayPravinSwapParticle(caster)
     local origin = caster:GetAbsOrigin()
-    local particle = ParticleManager:CreateParticle("particles/nix_pravin_swap.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
+    local particle = ParticleManager:CreateParticle("particles/heroes/nix/nix_swap_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     ParticleManager:SetParticleControl(particle, 1, Vector(100, 0, 0))
     ParticleManager:SetParticleControl(particle, 3, origin)
     ParticleManager:ReleaseParticleIndex(particle)
@@ -175,12 +175,14 @@ end
 nix_levin = class({})
 nix_pravin = class({})
 
+
+
 function nix_levin:IsStealable() return false end
 function nix_pravin:IsStealable() return false end
 
 function nix_levin:Precache(context)
     PrecacheResource("particle", "particles/ui/ui_slark_goalburst_relic.vpcf", context)
-    PrecacheResource("particle", "particles/nix_pravin_swap.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/nix/nix_swap_cast.vpcf", context)
     PrecacheResource("particle", "particles/custom_hud/nix_levin.vpcf", context)
     PrecacheResource("particle", "particles/custom_hud/nix_pravin.vpcf", context)
     PrecacheResource("particle", "particles/items3_fx/octarine_core_lifesteal.vpcf", context)

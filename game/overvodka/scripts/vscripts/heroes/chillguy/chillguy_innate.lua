@@ -2,6 +2,8 @@ LinkLuaModifier( "modifier_chillguy_innate", "heroes/chillguy/chillguy_innate", 
 
 chillguy_innate = class({})
 
+
+
 function chillguy_innate:GetIntrinsicModifierName()
     return "modifier_chillguy_innate"
 end

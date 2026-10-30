@@ -1,5 +1,10 @@
 chef_shout = class({})
 
+function chef_shout:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/chef_sounds.vsndevts", context)
+    PrecacheResource("particle", "particles/econ/items/beastmaster/bm_shoulder_ti7/bm_shoulder_ti7_roar.vpcf", context)
+end
+
 function chef_shout:GetAOERadius()
     return self:GetSpecialValueFor( "radius" )
 end

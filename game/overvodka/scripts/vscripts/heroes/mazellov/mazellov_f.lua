@@ -1,17 +1,13 @@
-LinkLuaModifier("modifier_mazellov_f_dot",               "heroes/mazellov/mazellov_f.lua", LUA_MODIFIER_MOTION_NONE)
-LinkLuaModifier("modifier_mazellov_f_slow",              "heroes/mazellov/mazellov_f.lua", LUA_MODIFIER_MOTION_NONE)
-LinkLuaModifier("modifier_mazellov_f_resist_reduction",  "heroes/mazellov/mazellov_f.lua", LUA_MODIFIER_MOTION_NONE)
-LinkLuaModifier("modifier_mazellov_f_miss_chance",       "heroes/mazellov/mazellov_f.lua", LUA_MODIFIER_MOTION_NONE)
-LinkLuaModifier("modifier_mazellov_f_passive",           "heroes/mazellov/mazellov_f.lua", LUA_MODIFIER_MOTION_NONE)
-LinkLuaModifier("modifier_mazellov_f_orb_unit",          "heroes/mazellov/mazellov_f.lua", LUA_MODIFIER_MOTION_NONE)
-LinkLuaModifier("modifier_mazellov_f_orb_ambient",       "heroes/mazellov/mazellov_f.lua", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_mazellov_f_dot",               "heroes/mazellov/mazellov_f", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_mazellov_f_slow",              "heroes/mazellov/mazellov_f", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_mazellov_f_resist_reduction",  "heroes/mazellov/mazellov_f", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_mazellov_f_miss_chance",       "heroes/mazellov/mazellov_f", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_mazellov_f_passive",           "heroes/mazellov/mazellov_f", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_mazellov_f_orb_unit",          "heroes/mazellov/mazellov_f", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_mazellov_f_orb_ambient",       "heroes/mazellov/mazellov_f", LUA_MODIFIER_MOTION_NONE)
 
 for i = 1, 4 do
-    LinkLuaModifier("modifier_mazellov_f_orb_hit_"..i, "heroes/mazellov/mazellov_f.lua", LUA_MODIFIER_MOTION_NONE)
-end
-
-local function IsValidEntitySafe(h)
-    return h ~= nil and not h:IsNull()
+    LinkLuaModifier("modifier_mazellov_f_orb_hit_"..i, "heroes/mazellov/mazellov_f", LUA_MODIFIER_MOTION_NONE)
 end
 
 local function NormalizeAngle(a)
@@ -46,6 +42,7 @@ function modifier_mazellov_f_passive:IsPurgable() return false end
 
 function modifier_mazellov_f_passive:OnCreated()
     if not IsServer() then return end
+    if IsInToolsMode() then return end
     self:StartIntervalThink(0.10)
 end
 
@@ -53,10 +50,10 @@ function modifier_mazellov_f_passive:OnIntervalThink()
     if not IsServer() then return end
 
     local ability = self:GetAbility()
-    if ability == nil or ability:IsNull() then return end
+    if not IsValid(ability) then return end
 
     local caster = self:GetParent()
-    if caster == nil or caster:IsNull() then return end
+    if not IsValid(caster) then return end
     if not ability:IsCooldownReady() then return end
     if not caster:IsAlive() then return end
     if caster:IsIllusion() then return end
@@ -69,7 +66,7 @@ function modifier_mazellov_f_passive:OnIntervalThink()
     local index = ((caster.mazellov_f_orb_index - 1) % 4) + 1
 
     local slot = caster.mazellov_f_units[index]
-    if IsValidEntitySafe(slot) then
+    if IsValid(slot) then
         UTIL_Remove(slot)
         caster.mazellov_f_units[index] = nil
     end
@@ -92,8 +89,9 @@ function modifier_mazellov_f_passive:OnIntervalThink()
         "npc_kirieshka",
         pos, true, caster, caster:GetOwner(), caster:GetTeamNumber()
     )
-    if not IsValidEntitySafe(unit) then return end
+    if not IsValid(unit) then return end
 
+    unit:AddNewModifier(caster, ability, "modifier_not_on_minimap", {})
     unit:AddNewModifier(caster, ability, "modifier_mazellov_f_orb_ambient", { orb_index = index })
     unit:AddNewModifier(caster, ability, "modifier_mazellov_f_orb_unit", {
         duration       = duration,
@@ -147,7 +145,7 @@ function modifier_mazellov_f_orb_unit:OnCreated(kv)
     self.caster  = self:GetCaster()
     self.ability = self:GetAbility()
     self.unit    = self:GetParent()
-    if not IsValidEntitySafe(self.caster) or self.ability == nil or self.ability:IsNull() or not IsValidEntitySafe(self.unit) then
+    if not IsValid(self.caster, self.ability, self.unit) then
         self:Destroy()
         return
     end
@@ -177,12 +175,12 @@ end
 function modifier_mazellov_f_orb_unit:OnIntervalThink()
     if not IsServer() then return end
 
-    if not IsValidEntitySafe(self.caster) then
-        if IsValidEntitySafe(self.unit) then UTIL_Remove(self.unit) end
+    if not IsValid(self.caster) then
+        if IsValid(self.unit) then UTIL_Remove(self.unit) end
         self:Destroy()
         return
     end
-    if not IsValidEntitySafe(self.unit) then
+    if not IsValid(self.unit) then
         self:Destroy()
         return
     end
@@ -201,13 +199,8 @@ function modifier_mazellov_f_orb_unit:OnIntervalThink()
     local pos = origin + Vector(math.cos(self.angle), math.sin(self.angle), 0) * self.radius
     pos.z = origin.z + 100
 
-    if IsValidEntitySafe(self.unit) then
-        self.unit:SetAbsOrigin(pos)
-        self.unit:SetForwardVector((pos - origin):Normalized())
-    else
-        self:Destroy()
-        return
-    end
+    self.unit:SetAbsOrigin(pos)
+    self.unit:SetForwardVector((pos - origin):Normalized())
     local enemies = FindUnitsInRadius(
         self.caster:GetTeamNumber(), pos, nil, self.hit_radius,
         DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
@@ -217,7 +210,7 @@ function modifier_mazellov_f_orb_unit:OnIntervalThink()
     if #enemies == 0 then return end
 
     local target = enemies[1]
-    if not IsValidEntitySafe(target) then return end
+    if not IsValid(target) then return end
 
     if target:HasModifier("modifier_mazellov_f_orb_hit_"..self.orb_index) then return end
 
@@ -246,17 +239,17 @@ end
 
 function modifier_mazellov_f_orb_unit:OnDestroy()
     if not IsServer() then return end
-    if IsValidEntitySafe(self.unit) then
+    if IsValid(self.unit) then
         UTIL_Remove(self.unit)
     end
 
     local caster = self.caster
-    if not IsValidEntitySafe(caster) then return end
+    if not IsValid(caster) then return end
     local anyAlive = false
     if caster.mazellov_f_units then
         for i = 1,4 do
             local u = caster.mazellov_f_units[i]
-            if IsValidEntitySafe(u) and u:IsAlive() then
+            if IsValid(u) and u:IsAlive() then
                 anyAlive = true
                 break
             end

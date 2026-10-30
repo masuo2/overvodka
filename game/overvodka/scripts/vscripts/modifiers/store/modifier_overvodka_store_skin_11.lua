@@ -23,5 +23,5 @@ function modifier_overvodka_store_skin_11:DeclareFunctions()
 end
 
 function modifier_overvodka_store_skin_11:GetModifierModelChange()
-	return "macan/macan_arcana/macanarcana.vmdl"
+	return "models/macan/macan_arcana/macanarcana.vmdl"
 end

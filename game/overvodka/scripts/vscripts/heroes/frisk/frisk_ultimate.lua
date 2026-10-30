@@ -6,11 +6,10 @@ LinkLuaModifier("modifier_frisk_save_pulse_slow", "heroes/frisk/frisk_ultimate",
 frisk_ultimate = class({})
 
 function frisk_ultimate:Precache(context)
-    PrecacheResource("particle", "particles/frisk_r.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/frisk/frisk_ultimate_anchor_marker.vpcf", context)
     PrecacheResource("particle", "particles/econ/events/ti5/blink_dagger_end_lvl2_ti5.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/frisk_sounds.vsndevts", context)
     PrecacheResource("model", "models/items/pedestals/pedestal_2/pedestal_2.vmdl", context)
-    PrecacheResource("particle", "particles/frisk_r_tp.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/frisk/frisk_ultimate_pulse.vpcf", context)
     PrecacheUnitByNameSync("npc_frisk_save", context)
 end
 
@@ -35,7 +34,7 @@ local function DoSavedPulse(caster, ability, origin)
     local pos = origin or caster:GetAbsOrigin()
     local damage = base + (caster:GetIntellect(false)) * int_mult / 100
 
-    local p = ParticleManager:CreateParticle("particles/frisk_r_tp.vpcf", PATTACH_ABSORIGIN, caster)
+    local p = ParticleManager:CreateParticle("particles/heroes/frisk/frisk_ultimate_pulse.vpcf", PATTACH_ABSORIGIN, caster)
     ParticleManager:SetParticleControl(p, 0, pos)
     ParticleManager:SetParticleControl(p, 1, pos)
     ParticleManager:SetParticleControl(p, 2, Vector(radius,radius,radius))
@@ -306,7 +305,7 @@ function modifier_frisk_save_anchor:OnIntervalThink()
     pos.z = pos.z + 80
     local jitter = RandomVector(12); jitter.z = math.random(6,12)
 
-    local p = ParticleManager:CreateParticle("particles/frisk_r.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    local p = ParticleManager:CreateParticle("particles/heroes/frisk/frisk_ultimate_anchor_marker.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     ParticleManager:SetParticleControl(p, 0, pos + jitter)
     ParticleManager:ReleaseParticleIndex(p)
 end
@@ -352,6 +351,8 @@ end
 
 
 frisk_save_destroy = class({})
+
+
 
 function frisk_save_destroy:OnSpellStart()
     if not IsServer() then return end

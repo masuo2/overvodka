@@ -6,6 +6,7 @@
 		<include src="file://{resources}/scripts/custom_game/sans_updater_panel.js" />
 		<include src="file://{resources}/scripts/custom_game/utils.js" />
 		<include src="file://{resources}/scripts/custom_game/guide_skill_suggestion.js" />
+		<include src="file://{resources}/scripts/custom_game/overvodka_ctrl_tracker.js" />
 	</scripts>
 	<Panel>
 		<CustomUIElement type="HudTopBar"			layoutfile="file://{resources}/layout/custom_game/multiteam_top_scoreboard.xml" />
@@ -42,5 +43,20 @@
 		<CustomUIElement type="PregameStrategy" 	layoutfile="file://{resources}/layout/custom_game/overvodka_menu.xml" />
 		<!-- <CustomUIElement type="GameInfo" 			layoutfile="file://{resources}/layout/custom_game/overthrow_game_info.xml" /> -->
 		<Image src="file://{images}/custom_game/error_sans_effect.png" />
+		<Image src="file://{images}/custom_game/daily_roulette/coins_15.png" />
+		<Image src="file://{images}/custom_game/daily_roulette/coins_30.png" />
+		<Image src="file://{images}/custom_game/daily_roulette/coins_50.png" />
+		<Image src="file://{images}/custom_game/daily_roulette/coins_100.png" />
+		<Image src="file://{images}/custom_game/overvodka_notif.png" />
+		<Image src="file://{images}/custom_game/donate/500_coins.png" />
+		<Image src="file://{images}/custom_game/donate/2500_coins.png" />
+		<Image src="file://{images}/custom_game/donate/6000_coins.png" />
+		<Image src="file://{images}/custom_game/donate/20000_coins.png" />
+		<Image src="file://{images}/custom_game/donate/prime_7.png" />
+		<Image src="file://{images}/custom_game/donate/prime_30.png" />
+		<Image src="file://{images}/custom_game/donate/prime_90.png" />
+		<Image src="file://{images}/custom_game/donate/prime_180.png" />
+		<Image src="file://{images}/heroes/npc_dota_hero_pantera.png" />
+		<Image src="file://{images}/custom_game/store/skins/skin_pantera.png" />
 	</Panel>
 </root>

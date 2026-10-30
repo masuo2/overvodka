@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_papich_facet_regen_no_enemies", "heroes/papich/papich_
 
 papich_facet_regen = class({})
 
+
+
 function papich_facet_regen:GetIntrinsicModifierName()
     return "modifier_papich_facet_regen_no_enemies"
 end

@@ -4,7 +4,6 @@ LinkLuaModifier( "modifier_rivendare_lua_debuff", "heroes/silvername/silvername_
 silvername_rivendare = class({})
 
 function silvername_rivendare:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/baron.vsndevts", context )
     PrecacheResource( "model", "models/heroes/abaddon/abaddon.vmdl", context )
     PrecacheResource( "particle", "particles/doom_bringer_doom_new.vpcf", context )
 	PrecacheResource( "particle", "particles/status_fx/status_effect_beserkers_call.vpcf", context )

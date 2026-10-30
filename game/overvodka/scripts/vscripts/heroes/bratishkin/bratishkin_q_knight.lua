@@ -12,11 +12,7 @@ function bratishkin_q_knight:Precache( context )
     PrecacheResource( "particle", "particles/units/heroes/hero_sven/sven_spell_great_cleave_crit.vpcf", context )
     PrecacheResource( "model", "models/bratishkin/knight/base.vmdl", context )
 	PrecacheResource( "model", "models/items/sven/weapon_ruling_sword.vmdl", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_knight_attack.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_q_knight.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_q_knight_1.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_q_knight_2.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_q_knight_3.vsndevts", context )
+    PrecacheResource("soundfile", "soundevents/heroes/bratishkin_sounds.vsndevts", context)
 end
 
 function bratishkin_q_knight:GetIntrinsicModifierName()

@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_amor_f", "heroes/amor/amor_f", LUA_MODIFIER_MOTION_NON
 
 amor_f = class({})
 
+
+
 function amor_f:GetIntrinsicModifierName()
     return "modifier_amor_f"
 end

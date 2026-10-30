@@ -4,14 +4,20 @@ LinkLuaModifier("modifier_pistol_r_torrent_slow", "heroes/pistol/pistol_r", LUA_
 
 pistol_r = class({})
 
+function pistol_r:Spawn()
+    CustomIndicator:RegisterLinear(self, { geometry = function(ability, origin, direction, position)
+        local distance = ability:GetSpecialValueFor("ship_speed") * ability:GetSpecialValueFor("crash_delay")
+        return position - direction * distance, position, ability:GetSpecialValueFor("width")
+    end })
+end
+
 function pistol_r:Precache(ctx)
     PrecacheResource("particle", "particles/econ/items/kunkka/kunkka_immortal/kunkka_immortal_ghost_ship_cannons.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/kunkka/kunkka_immortal/kunkka_immortal_ghost_ship_marker.vpcf", ctx)
-    PrecacheResource("particle", "particles/pistol_r_cannon.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/pistol/pistol_r_projectile.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_kunkka/kunkka_spell_torrent_bubbles.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_kunkka/kunkka_spell_torrent_splash.vpcf", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_kunkka.vsndevts", ctx)
-    PrecacheResource("soundfile", "soundevents/pistol_sounds.vsndevts", ctx)
 end
 
 local function SetUnitOnClearGround(unit)
@@ -266,7 +272,7 @@ function pistol_r:_LaunchOneShip(cast_id, ship_index, crash_pos)
 
                     ProjectileManager:CreateLinearProjectile({
                         Ability = self,
-                        EffectName = "particles/pistol_r_cannon.vpcf",
+                        EffectName = "particles/heroes/pistol/pistol_r_projectile.vpcf",
                         vSpawnOrigin = spawn,
                         fDistance = cannon_range,
                         fStartRadius = cannon_radius,

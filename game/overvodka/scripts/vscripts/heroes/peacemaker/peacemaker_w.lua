@@ -3,11 +3,10 @@ LinkLuaModifier("modifier_peacemaker_w_armor", "heroes/peacemaker/peacemaker_w",
 peacemaker_w = class({})
 
 function peacemaker_w:Precache(ctx)
-    PrecacheResource("particle", "particles/peacemaker_w.vpcf", ctx)
-    PrecacheResource("particle", "particles/sven_ti10_hgs_ringvpcf_new.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/peacemaker/peacemaker_w_cast.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/peacemaker/peacemaker_w_cast_ring.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/wraith_king/wraith_king_arcana/wk_arc_wraithfireblast_explosion.vpcf", ctx)
     PrecacheResource("particle", "particles/events/crownfall/survivors/abilities/techies/remote_mines/techies_land_mine_ball_explosion.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/peacemaker_sounds.vsndevts", ctx)
 end
 
 function peacemaker_w:GetAbilityDamageType()
@@ -42,7 +41,7 @@ function peacemaker_w:OnSpellStart()
 
     --caster:EmitSound("peacemaker_w")
 
-    local p = ParticleManager:CreateParticle("particles/sven_ti10_hgs_ringvpcf_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
+    local p = ParticleManager:CreateParticle("particles/heroes/peacemaker/peacemaker_w_cast_ring.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     ParticleManager:SetParticleControl(p, 0, origin)
     ParticleManager:ReleaseParticleIndex(p)
 
@@ -51,7 +50,7 @@ function peacemaker_w:OnSpellStart()
     ParticleManager:SetParticleControlEnt(p2, 3, caster, PATTACH_POINT_FOLLOW, "attach_head", Vector(0,0,0), true)
     ParticleManager:ReleaseParticleIndex(p2)
 
-    local p3 = ParticleManager:CreateParticle("particles/peacemaker_w.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
+    local p3 = ParticleManager:CreateParticle("particles/heroes/peacemaker/peacemaker_w_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     ParticleManager:SetParticleControl(p3, 0, origin)
     ParticleManager:ReleaseParticleIndex(p3)
 

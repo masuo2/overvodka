@@ -1,0 +1,240 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:vpcf66:version{dd571be4-586e-4f41-8b2d-5bbc969e1c53} -->
+{
+	_class = "CParticleSystemDefinition"
+	m_nBehaviorVersion = 12
+	m_nMaxParticles = 16
+	m_flConstantRadius = 80.0
+	m_ConstantColor = [ 52, 250, 62, 255 ]
+	m_flCullRadius = -1.0
+	m_Emitters = [ { _class = "C_OP_InstantaneousEmitter" m_nParticlesToEmit = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 16.0 } }, ]
+	m_Initializers =
+	[
+		{ _class = "C_INIT_CreateWithinSphereTransform" m_TransformInput = { m_nControlPoint = 10 } },
+		{
+			_class = "C_INIT_InitFloat"
+			m_nOutputField = 7
+			m_InputValue =
+			{
+				m_nType = "PF_TYPE_LITERAL"
+				m_flLiteralValue = 0.3
+			}
+		},
+		{ _class = "C_INIT_RemapParticleCountToScalar" m_nFieldOutput = 7 m_nInputMax = 2 m_nSetMethod = "PARTICLE_SET_SCALE_INITIAL_VALUE" },
+		{ _class = "C_INIT_RemapParticleCountToScalar" m_nFieldOutput = 7 m_nInputMin = 13 m_nInputMax = 15 m_flOutputMin = 1.0 m_flOutputMax = 0.0 m_nSetMethod = "PARTICLE_SET_SCALE_INITIAL_VALUE" },
+	]
+	m_Operators =
+	[
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 10 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 0.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 11 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 1.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 12 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 2.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 13 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 3.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 14 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 4.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 15 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 5.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 16 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 6.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 17 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 7.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 18 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 8.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 19 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 9.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 20 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 10.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 21 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 11.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 22 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 12.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 23 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 13.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 24 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 14.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 25 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 15.0 } },
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 58 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = -0.25 m_flNotchedRangeMax = 0.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 58 m_nVectorComponent = 1 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 0.75 m_flNotchedRangeMax = 1.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 58 m_nVectorComponent = 2 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 1.75 m_flNotchedRangeMax = 2.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 59 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 2.75 m_flNotchedRangeMax = 3.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 59 m_nVectorComponent = 1 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 3.75 m_flNotchedRangeMax = 4.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 59 m_nVectorComponent = 2 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 4.75 m_flNotchedRangeMax = 5.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 60 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 5.75 m_flNotchedRangeMax = 6.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 60 m_nVectorComponent = 1 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 6.75 m_flNotchedRangeMax = 7.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 60 m_nVectorComponent = 2 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 7.75 m_flNotchedRangeMax = 8.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 61 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 8.75 m_flNotchedRangeMax = 9.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 61 m_nVectorComponent = 1 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 9.75 m_flNotchedRangeMax = 10.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 61 m_nVectorComponent = 2 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 10.75 m_flNotchedRangeMax = 11.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 62 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 11.75 m_flNotchedRangeMax = 12.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 62 m_nVectorComponent = 1 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 12.75 m_flNotchedRangeMax = 13.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 62 m_nVectorComponent = 2 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 13.75 m_flNotchedRangeMax = 14.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_nOutputField = 18
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 63 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 14.75 m_flNotchedRangeMax = 15.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 0 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = -0.25 m_flNotchedRangeMax = 0.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 0 m_nVectorComponent = 1 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 0.75 m_flNotchedRangeMax = 1.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 0 m_nVectorComponent = 2 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 1.75 m_flNotchedRangeMax = 2.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 1 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 2.75 m_flNotchedRangeMax = 3.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 1 m_nVectorComponent = 1 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 3.75 m_flNotchedRangeMax = 4.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 1 m_nVectorComponent = 2 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 4.75 m_flNotchedRangeMax = 5.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 2 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 5.75 m_flNotchedRangeMax = 6.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 2 m_nVectorComponent = 1 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 6.75 m_flNotchedRangeMax = 7.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 2 m_nVectorComponent = 2 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 7.75 m_flNotchedRangeMax = 8.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 3 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 8.75 m_flNotchedRangeMax = 9.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 3 m_nVectorComponent = 1 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 9.75 m_flNotchedRangeMax = 10.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 3 m_nVectorComponent = 2 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 10.75 m_flNotchedRangeMax = 11.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 4 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 11.75 m_flNotchedRangeMax = 12.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 4 m_nVectorComponent = 1 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 12.75 m_flNotchedRangeMax = 13.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 4 m_nVectorComponent = 2 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 13.75 m_flNotchedRangeMax = 14.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{
+			_class = "C_OP_SetFloat"
+			m_InputValue = { m_nType = "PF_TYPE_CONTROL_POINT_COMPONENT" m_nControlPoint = 5 m_nVectorComponent = 0 }
+			m_Lerp = { m_nType = "PF_TYPE_PARTICLE_NUMBER" m_nMapType = "PF_MAP_TYPE_NOTCHED" m_flNotchedRangeMin = 14.75 m_flNotchedRangeMax = 15.25 m_flNotchedOutputInside = 1.0 m_flNotchedOutputOutside = 0.0 }
+		},
+		{ _class = "C_OP_MovementPlaceOnGround" m_flOffset = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 10.0 } m_flMaxTraceLength = 2048.0 m_nTraceSet = "PARTICLE_TRACE_SET_STATIC" },
+		{ _class = "C_OP_Decay" m_nOpEndCapState = "PARTICLE_ENDCAP_ENDCAP_ON" },
+		{ _class = "C_OP_EndCapTimedDecay" m_flDecayTime = 0.1 },
+	]
+	m_Renderers =
+	[
+		{
+			_class = "C_OP_RenderRopes"
+			m_nSplitField = 18
+			m_nOrientationType = "PARTICLE_ORIENTATION_WORLD_Z_ALIGNED"
+			m_nMinTesselation = 2
+			m_nMaxTesselation = 4
+			m_flTextureVWorldSize = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 400.0 }
+			m_flRadiusScale = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 0.9 }
+			m_vecTexturesInput = [ { m_hTexture = resource:"materials/particle/beam_range_finder_fill.vtex" }, ]
+			m_nOutputBlendMode = "PARTICLE_OUTPUT_BLEND_MODE_MOD2X"
+			m_bSaturateColorPreAlphaBlend = false
+		},
+
+	]
+	m_Children = [ { m_ChildRef = resource:"particles/mazellov_w_path_edges.vpcf" }, ]
+}

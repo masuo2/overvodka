@@ -1,4 +1,12 @@
 sahur_ultimate = class({})
+
+function sahur_ultimate:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_disruptor.vsndevts", context)
+	PrecacheResource("particle", "particles/heroes/sahur/sahur_ultimate_zone.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/sahur/sahur_ultimate_blackout.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_sahur_r", "heroes/sahur/sahur_r", LUA_MODIFIER_MOTION_NONE )
 
 function sahur_ultimate:GetAOERadius()
@@ -138,7 +146,7 @@ function modifier_sahur_r:GetAuraSearchType()
 end
 
 function modifier_sahur_r:PlayEffects1( duration )
-	local particle_cast = "particles/disruptor_2022_immortal_static_storm_custom.vpcf"
+	local particle_cast = "particles/heroes/sahur/sahur_ultimate_zone.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, self:GetParent() )
 	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( self.radius, self.radius, self.radius ) )
@@ -147,7 +155,7 @@ function modifier_sahur_r:PlayEffects1( duration )
 end
 
 function modifier_sahur_r:PlayEffects2( target )
-	local particle_cast = "particles/kirill_r_black.vpcf"
+	local particle_cast = "particles/heroes/sahur/sahur_ultimate_blackout.vpcf"
 	local effect_cast = ParticleManager:CreateParticleForPlayer(particle_cast, PATTACH_ABSORIGIN_FOLLOW, target, target:GetPlayerOwner())
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end

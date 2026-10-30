@@ -8,11 +8,10 @@ function leon_r:GetIntrinsicModifierName()
 end
 
 function leon_r:Precache(context)
-	PrecacheResource( "soundfile", "soundevents/leon_sounds.vsndevts", context )
-	PrecacheResource( "particle", "particles/leon_r_start.vpcf", context )
-    PrecacheResource( "particle", "particles/glimmer_cape_embers_n.vpcf", context )
-    PrecacheResource( "particle", "particles/leon_r_ready.vpcf", context )
-    PrecacheResource( "particle", "particles/leon_r_cast.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/leon/leon_r_start.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/leon/leon_r_invisible_embers.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/leon/leon_r_ready.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/leon/leon_r_cast.vpcf", context )
 end
 
 function leon_r:OnSpellStart()
@@ -60,7 +59,7 @@ function modifier_leon_r_cd_reduce:_UpdateReadyFx()
     if should_show then
         if not self._fx then
             self._fx = ParticleManager:CreateParticle(
-                "particles/leon_r_ready.vpcf",
+                "particles/heroes/leon/leon_r_ready.vpcf",
                 PATTACH_ABSORIGIN_FOLLOW,
                 parent
             )
@@ -103,15 +102,7 @@ function modifier_leon_r_cd_reduce:OnAttackLanded(params)
     local minus = ability:GetSpecialValueFor("minus_cd") or 0
     if minus <= 0 then return end
 
-    local remaining = ability:GetCooldownTimeRemaining()
-    if remaining <= 0 then return end
-
-    ability:EndCooldown()
-
-    local new_cd = math.max(0, remaining - minus)
-    if new_cd > 0 then
-        ability:StartCooldown(new_cd)
-    end
+    Cooldowns:ReduceRemaining(ability, minus)
 end
 
 
@@ -126,14 +117,14 @@ function modifier_leon_r:OnCreated()
     if parent:HasTalent("special_bonus_unique_leon_7") then
         parent:Purge( false, true, false, false, false )
     end
-	local p = ParticleManager:CreateParticle( "particles/leon_r_start.vpcf", PATTACH_WORLDORIGIN, nil )
+	local p = ParticleManager:CreateParticle( "particles/heroes/leon/leon_r_start.vpcf", PATTACH_WORLDORIGIN, nil )
 	ParticleManager:SetParticleControl( p, 0, parent:GetAbsOrigin() )
 	ParticleManager:ReleaseParticleIndex( p )
-    self.effect_cast = ParticleManager:CreateParticle("particles/glimmer_cape_embers_n.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    self.effect_cast = ParticleManager:CreateParticle("particles/heroes/leon/leon_r_invisible_embers.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     ParticleManager:SetParticleControl(self.effect_cast, 0, parent:GetAbsOrigin())
     ParticleManager:SetParticleControl(self.effect_cast, 1, parent:GetAbsOrigin())
     ParticleManager:SetParticleControl(self.effect_cast, 2, parent:GetAbsOrigin())
-    local p2 = ParticleManager:CreateParticle("particles/leon_r_cast.vpcf", PATTACH_WORLDORIGIN, nil)
+    local p2 = ParticleManager:CreateParticle("particles/heroes/leon/leon_r_cast.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(p2, 0, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(p2)
 end

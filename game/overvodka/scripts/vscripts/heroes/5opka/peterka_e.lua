@@ -5,13 +5,11 @@ LinkLuaModifier("modifier_peterka_e_cooldown", "heroes/5opka/peterka_e", LUA_MOD
 
 peterka_e = class({})
 function peterka_e:Precache(context)
-	PrecacheResource("particle", "particles/peterka_chargeup.vpcf", context)
-	PrecacheResource("particle", "particles/peterka_charge.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/5opka/peterka_e_chargeup.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/5opka/peterka_e_charge.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_primal_beast/primal_beast_onslaught_range_finder.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_primal_beast/primal_beast_onslaught_impact.vpcf", context)
-	PrecacheResource("soundfile", "soundevents/5opka_e.vsndevts", context)
-	PrecacheResource("soundfile", "soundevents/5opka_e_cast.vsndevts", context)
-	PrecacheResource("model", "peterka/emelya.vmdl", context)
+	PrecacheResource("model", "models/peterka/emelya.vmdl", context)
 end
 function peterka_e:OnSpellStart()
 	if not IsServer() then return end
@@ -61,6 +59,8 @@ function peterka_e:OnChargeFinish( interrupt, target )
 end
 
 peterka_e_release = class({})
+
+
 
 function peterka_e_release:IsStealable()
 	return false
@@ -119,7 +119,7 @@ function modifier_peterka_e_cast:DeclareFunctions()
 end
 
 function modifier_peterka_e_cast:GetModifierModelChange()
-	return "peterka/emelya.vmdl"
+	return "models/peterka/emelya.vmdl"
 end
 
 function modifier_peterka_e_cast:OnOrder(params)
@@ -217,7 +217,7 @@ function modifier_peterka_e_cast:SetEffects()
 end
 
 function modifier_peterka_e_cast:PlayEffects2()
-	local effect_cast = ParticleManager:CreateParticle( "particles/peterka_chargeup.vpcf", PATTACH_POINT_FOLLOW, self:GetParent() )
+	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/5opka/peterka_e_chargeup.vpcf", PATTACH_POINT_FOLLOW, self:GetParent() )
 	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )
 	ParticleManager:SetParticleControlEnt( effect_cast, 1, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true )
 	self:AddParticle( effect_cast, false, false, -1, false, false )
@@ -272,7 +272,7 @@ function modifier_peterka_e_charge:DeclareFunctions()
 end
 
 function modifier_peterka_e_charge:GetModifierModelChange()
-	return "peterka/emelya.vmdl"
+	return "models/peterka/emelya.vmdl"
 end
 
 function modifier_peterka_e_charge:OnOrder(params)
@@ -354,7 +354,7 @@ function modifier_peterka_e_charge:OnHorizontalMotionInterrupted()
 end
 
 function modifier_peterka_e_charge:GetEffectName()
-	return "particles/peterka_charge.vpcf"
+	return "particles/heroes/5opka/peterka_e_charge.vpcf"
 end
 
 function modifier_peterka_e_charge:GetEffectAttachType()

@@ -11,20 +11,20 @@
 			"item"		"item_ward_observer"
 			"item"		"item_boots"
 			"item"		"item_magic_wand"
-			"item"		"item_chapman_green"
+			"item"		"item_overvodka_bottle"
 		}
 		
 		"#DOTA_Item_Build_Early_Game"
 		{
-			"item"		"item_boots_of_bearing"
+			"item"		"item_balbe"
 			"item"		"item_bablokrad"
 			"item"		"item_hqd"
 			"item"		"item_crumbl_cookie"
-			"item"		"item_chapman_green"
 		}
 		"#DOTA_Item_Build_Core_Items"
 		{
 			"item"		"item_aghanims_shard"
+			"item"		"item_aura_boots"
 			"item"		"item_bloodthorn"
 			"item"		"item_minion_generator"
 			"item"		"item_scepter"

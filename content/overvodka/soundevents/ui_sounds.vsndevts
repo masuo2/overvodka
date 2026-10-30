@@ -241,6 +241,45 @@
         event_type = "2.0"
     }
 
+    UUI_SOUNDS.Koch = {
+        type = "dota_src1_3d"
+        vsnd_files =
+        [
+            "sounds/chat_wheel/koch.vsnd"
+        ]
+        volume = "5.0"
+        pitch = "1.00000"
+        soundlevel = "100.0"
+        distance_max = "2500.0"
+        event_type = "2.0"
+    }
+
+    UUI_SOUNDS.ADaNu = {
+        type = "dota_src1_3d"
+        vsnd_files =
+        [
+            "sounds/chat_wheel/a_da_nu.vsnd"
+        ]
+        volume = "3.0"
+        pitch = "1.00000"
+        soundlevel = "100.0"
+        distance_max = "2500.0"
+        event_type = "2.0"
+    }
+
+    UUI_SOUNDS.Golda = {
+        type = "dota_src1_3d"
+        vsnd_files =
+        [
+            "sounds/chat_wheel/golda.vsnd"
+        ]
+        volume = "5.0"
+        pitch = "1.00000"
+        soundlevel = "100.0"
+        distance_max = "2500.0"
+        event_type = "2.0"
+    }
+
     UUI_SOUNDS.Casino = {
         type = "dota_src1_3d"
         vsnd_files =

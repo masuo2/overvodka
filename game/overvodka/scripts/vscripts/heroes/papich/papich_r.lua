@@ -66,10 +66,6 @@ local function ConfigurePapichCloneAbilities(clone, ability)
 end
 
 function papich_r:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/papich_r_spawn.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/papich_r_end.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/papich_r_appear.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/fof.vsndevts", context )
     PrecacheResource( "particle", "particles/econ/items/vengeful/vengeful_arcana/vengeful_arcana_nether_swap_v3_explosion.vpcf", context )
     PrecacheResource( "particle", "particles/econ/items/pudge/hungry_clown/hungry_clown_rot_dark.vpcf", context)
 end
@@ -193,7 +189,7 @@ function modifier_papich_r:GetAttackSound()
 end
 
 function modifier_papich_r:GetModifierModelChange()
-    return "arthas/papich_maniac.vmdl"
+    return "models/arthas/papich_maniac.vmdl"
 end
 
 function modifier_papich_r:GetModifierModelScale()

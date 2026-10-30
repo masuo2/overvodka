@@ -3,12 +3,10 @@ LinkLuaModifier( "modifier_zolo_zver", "heroes/zolo/zolo_zver", LUA_MODIFIER_MOT
 LinkLuaModifier( "modifier_zolo_disarm", "heroes/zolo/zolo_zver", LUA_MODIFIER_MOTION_NONE )
 
 function zolo_zver:Precache(context)
-	PrecacheResource("particle", "particles/huskar_inner_fire_new.vpcf", context)
-	PrecacheResource("particle", "particles/mars_shield_bash_crit_new.vpcf", context)
-	PrecacheResource("particle", "particles/primal_beast_2022_prestige_onslaught_chargeup_new.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/zolo/zolo_zver_cast.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/zolo/zolo_zver_impact.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/zolo/zolo_zver_precast.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_invoker/invoker_deafening_blast_disarm_debuff.vpcf", context)
-	PrecacheResource("soundfile", "soundevents/zolo_zver.vsndevts", context)
-	PrecacheResource("soundfile", "soundevents/zolo_zver_start.vsndevts", context)
 end
 
 function zolo_zver:OnAbilityPhaseStart()
@@ -89,7 +87,7 @@ function zolo_zver:OnSpellStart()
 end
 
 function zolo_zver:PlayEffects1( direction )
-	local particle_cast = "particles/huskar_inner_fire_new.vpcf"
+	local particle_cast = "particles/heroes/zolo/zolo_zver_cast.vpcf"
 	local sound_cast = "zolo_zver"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, self:GetCaster() )
 	ParticleManager:SetParticleControl( effect_cast, 0, self:GetCaster():GetOrigin() )
@@ -99,7 +97,7 @@ function zolo_zver:PlayEffects1( direction )
 end
 
 function zolo_zver:PlayEffects2( target, origin, direction )
-	local particle_cast = "particles/mars_shield_bash_crit_new.vpcf"
+	local particle_cast = "particles/heroes/zolo/zolo_zver_impact.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, target )
 	ParticleManager:SetParticleControl( effect_cast, 0, target:GetOrigin() )
 	ParticleManager:SetParticleControl( effect_cast, 1, target:GetOrigin() )
@@ -108,7 +106,7 @@ function zolo_zver:PlayEffects2( target, origin, direction )
 end
 
 function zolo_zver:PlayEffects3()
-	self.effect_cast = ParticleManager:CreateParticle( "particles/primal_beast_2022_prestige_onslaught_chargeup_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+	self.effect_cast = ParticleManager:CreateParticle( "particles/heroes/zolo/zolo_zver_precast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
 	EmitSoundOn( "zolo_zver_start", self:GetCaster() )
 end
 

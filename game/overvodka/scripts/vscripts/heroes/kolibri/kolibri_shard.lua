@@ -44,7 +44,6 @@ end
 kolibri_d = class({})
 
 function kolibri_d:Precache(ctx)
-	PrecacheResource("soundfile", "soundevents/kolibri_sounds.vsndevts", ctx)
 	PrecacheResource("particle", "particles/econ/events/fall_2021/force_staff_fall_2021.vpcf", ctx)
 	PrecacheResource("particle", "particles/shemelis_slash.vpcf", ctx)
 end
@@ -56,7 +55,6 @@ end
 kolibri_f = class({})
 
 function kolibri_f:Precache(ctx)
-	PrecacheResource("soundfile", "soundevents/kolibri_sounds.vsndevts", ctx)
 	PrecacheResource("particle", "particles/econ/events/fall_2021/force_staff_fall_2021.vpcf", ctx)
 	PrecacheResource("particle", "particles/shemelis_slash.vpcf", ctx)
 end

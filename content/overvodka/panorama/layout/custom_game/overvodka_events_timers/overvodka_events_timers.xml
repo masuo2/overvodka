@@ -31,5 +31,9 @@
                 </Panel>
             </Panel>
         </Panel>
+
+        <Panel id="OvervodkaEventHintArrow" class="OvervodkaEventHintArrow" hittest="false">
+            <Panel class="OvervodkaEventHintArrowImage" hittest="false" />
+        </Panel>
     </Panel>
 </root>

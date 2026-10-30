@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_stint_innate", "heroes/stint/stint_innate.lua", LUA_MO
 
 stint_innate = class({})
 
+
+
 function stint_innate:GetIntrinsicModifierName()
     return "modifier_stint_innate"
 end

@@ -3,12 +3,7 @@ LinkLuaModifier("modifier_mellstroy_casino_sounds_cd", "heroes/mellstroy/casino"
 
 mellstroy_casino = class({})
 
-function mellstroy_casino:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/nomoney.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/jackpot.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/lose.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/normalwin.vsndevts", context )
-end
+
 
 function mellstroy_casino:GetAbilityTextureName()
     if self:GetCaster():HasMellstroyArcanaSkin() then
@@ -48,9 +43,7 @@ function mellstroy_casino:OnSpellStart()
         for i = 0, abilities_count - 1 do
             local ability = caster:GetAbilityByIndex(i)
             if ability and ability ~= self and ability:GetCooldownTimeRemaining() > 0 then
-                local new_cooldown = ability:GetCooldownTimeRemaining() * 0.5
-                ability:EndCooldown()
-                ability:StartCooldown(new_cooldown)
+                Cooldowns:SetRemaining(ability, ability:GetCooldownTimeRemaining() * 0.5)
             end
         end
     else

@@ -3,13 +3,6 @@ LinkLuaModifier( "modifier_sans_r", "heroes/sans/sans_r", LUA_MODIFIER_MOTION_NO
 k = 0
 
 function sans_r:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/sans_r_1.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/sans_r_2.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/sans_r_3.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/sans_arcana.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/sans_r_start_1.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/sans_r_start_2.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/sans_r_start_3.vsndevts", context )
     PrecacheResource( "particle", "particles/sans_r.vpcf", context)
     PrecacheResource( "particle", "particles/sans_r_arcana.vpcf", context )
 end

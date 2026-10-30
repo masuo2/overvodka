@@ -90,8 +90,8 @@ end
 
 modifier_item_pick_me_windwalk = class({})
 
-function modifier_item_pick_me_windwalk:IsHidden() return true end
-function modifier_item_pick_me_windwalk:IsPurgable() return true end
+function modifier_item_pick_me_windwalk:IsHidden() return false end
+function modifier_item_pick_me_windwalk:IsPurgable() return false end
 
 function modifier_item_pick_me_windwalk:OnCreated()
     self.parent = self:GetParent()

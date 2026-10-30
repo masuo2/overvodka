@@ -3,6 +3,22 @@ LinkLuaModifier( "modifier_sahur_e_jump", "heroes/sahur/sahur_e", LUA_MODIFIER_M
 
 sahur_e = class({})
 
+function sahur_e:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_earthshaker.vsndevts", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_earthshaker/earthshaker_fissure.vpcf", context)
+	PrecacheResource("particle", "particles/rubick_fissure.vpcf", context)
+	PrecacheResource("particle", "particles/econ/items/earthshaker/deep_magma/deep_magma_default/deep_magma_default_fissure.vpcf", context)
+end
+
+
+
+function sahur_e:Spawn()
+	CustomIndicator:RegisterLinear(self, { geometry = function(ability, origin, direction, position)
+		local start = origin + direction * (ability:GetCaster():GetHullRadius() + 8.25 + 24)
+		return start, start + direction * ability:GetCastRange(position, ability:GetCaster()), ability:GetSpecialValueFor("fissure_radius")
+	end })
+end
+
 function sahur_e:OnAbilityPhaseStart()
 	EmitSoundOn("sahur_e_start", self:GetCaster())
 	return true
@@ -106,7 +122,7 @@ function sahur_e:PlayEffects( start_pos, end_pos, duration )
 	local particle_cast = "particles/econ/items/earthshaker/deep_magma/deep_magma_default/deep_magma_default_fissure.vpcf"
 	local sound_cast = "sahur_e"
 	local caster = self:GetCaster()
-	local effect_cast = assert(loadfile("rubick_spell_steal_lua/rubick_spell_steal_lua_arcana"))(self, particle_cast, PATTACH_WORLDORIGIN, caster )
+	local effect_cast = ParticleManager:CreateParticle(particle_cast, PATTACH_WORLDORIGIN, caster)
 	ParticleManager:SetParticleControl( effect_cast, 0, start_pos )
 	ParticleManager:SetParticleControl( effect_cast, 1, end_pos )
 	ParticleManager:SetParticleControl( effect_cast, 2, Vector( duration, 0, 0 ) )

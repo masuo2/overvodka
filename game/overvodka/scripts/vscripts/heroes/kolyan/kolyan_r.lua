@@ -3,11 +3,10 @@ LinkLuaModifier("modifier_kolyan_r_trigger", "heroes/kolyan/kolyan_r", LUA_MODIF
 kolyan_r = class({})
 
 function kolyan_r:Precache(context)
-    PrecacheResource("soundfile", "soundevents/kolyan_r.vsndevts", context)
     PrecacheUnitByNameSync("npc_kolyan_guard", context)
     PrecacheResource("particle", "particles/units/heroes/hero_winter_wyvern/wyvern_spawn.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/sniper/sniper_charlie/sniper_base_attack_charlie.vpcf", context)
-    PrecacheResource("particle", "particles/kolyan_r_death.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/kolyan/kolyan_r_summon_end.vpcf", context)
 end
 
 function kolyan_r:OnAbilityPhaseInterrupted()
@@ -205,7 +204,7 @@ end
 function modifier_kolyan_r_trigger:OnDestroy()
     if not IsServer() then return end
     self:StartIntervalThink(-1)
-    local effect_cast = ParticleManager:CreateParticle("particles/kolyan_r_death.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/kolyan/kolyan_r_summon_end.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(effect_cast, 3, self:GetParent():GetAbsOrigin())

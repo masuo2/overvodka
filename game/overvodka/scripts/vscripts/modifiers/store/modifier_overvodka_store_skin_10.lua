@@ -23,5 +23,5 @@ function modifier_overvodka_store_skin_10:DeclareFunctions()
 end
 
 function modifier_overvodka_store_skin_10:GetModifierModelChange()
-	return "sasavot/sasavot_arcana/sasavotarcana.vmdl"
+	return "models/sasavot/sasavot_arcana/sasavotarcana.vmdl"
 end

@@ -48,7 +48,7 @@ function modifier_arsen_konchai:GetModifierMoveSpeedBonus_Percentage()
 end
 
 function modifier_arsen_konchai:GetEffectName()
-	return "particles/bristleback_viscous_nasal_goo_debuff_new.vpcf"
+	return "particles/heroes/arsen/arsen_konchai_debuff.vpcf"
 end
 
 function modifier_arsen_konchai:GetEffectAttachType()

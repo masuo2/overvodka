@@ -4,8 +4,7 @@ LinkLuaModifier( "modifier_ebanko_e_smoke_buff", "heroes/ebanko/ebanko_e", LUA_M
 ebanko_e = class({})
 
 function ebanko_e:Precache(context)
-    PrecacheResource("particle", "particles/riki_smokebomb_ebanko.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/kakao.vsndevts", context )
+    PrecacheResource("particle", "particles/heroes/ebanko/ebanko_e_smoke.vpcf", context)
 end
 
 function ebanko_e:GetCooldown(level)
@@ -42,7 +41,7 @@ function modifier_ebanko_e_smoke:IsAura() return true end
 function modifier_ebanko_e_smoke:OnCreated()
     if not IsServer() then return end
     self.radius = self:GetAbility():GetSpecialValueFor("radius")
-    local particle = ParticleManager:CreateParticle("particles/riki_smokebomb_ebanko.vpcf", PATTACH_WORLDORIGIN, self:GetParent())
+    local particle = ParticleManager:CreateParticle("particles/heroes/ebanko/ebanko_e_smoke.vpcf", PATTACH_WORLDORIGIN, self:GetParent())
     ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(particle, 1, Vector(self.radius, self.radius, self.radius))  
     self:AddParticle(particle, false, false, -1, false, false)  

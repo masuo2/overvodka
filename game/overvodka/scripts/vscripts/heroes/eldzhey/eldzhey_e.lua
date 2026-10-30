@@ -4,7 +4,6 @@ LinkLuaModifier("modifier_eldzhey_e_root", "heroes/eldzhey/eldzhey_e", LUA_MODIF
 eldzhey_e = class({})
 
 function eldzhey_e:Precache(context)
-    PrecacheResource("soundfile", "soundevents/parit.vsndevts", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_windrunner/windrunner_windrun.vpcf", context)
 	PrecacheResource("particle", "particles/compendium_2024_teleport_endcap_smoke_new.vpcf", context)
 	PrecacheResource("particle", "particles/econ/items/treant_protector/treant_ti10_immortal_head/treant_ti10_immortal_overgrowth_root_beam.vpcf", context)
@@ -14,8 +13,10 @@ function eldzhey_e:OnSpellStart()
 	if not IsServer() then return end
 	local caster = self:GetCaster()
 	EmitSoundOn("parit", caster)
-	local cooldown = caster:FindAbilityByName("eldzhey_w"):GetCooldownTimeRemaining()
-	caster:FindAbilityByName("eldzhey_w"):StartCooldown(cooldown + self:GetSpecialValueFor("heal_bonus_cooldown"))
+	local heal = caster:FindAbilityByName("eldzhey_w")
+	if IsValid(heal) then
+		Cooldowns:SetRemaining(heal, heal:GetCooldownTimeRemaining() + self:GetSpecialValueFor("heal_bonus_cooldown"))
+	end
 	caster:AddNewModifier(caster, self, "modifier_eldzhey_e", {duration = self:GetSpecialValueFor("duration")})
 end
 

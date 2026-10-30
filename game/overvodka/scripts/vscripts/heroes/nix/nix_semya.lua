@@ -17,9 +17,8 @@ function nix_semya:GetCastRange(location, target)
 end
 
 function nix_semya:Precache(context)
-	PrecacheResource("particle", "particles/nix_w.vpcf", context)
-	PrecacheResource("particle", "particles/pravin_nix_w.vpcf", context)
-	PrecacheResource("soundfile", "soundevents/semya.vsndevts", context)
+	PrecacheResource("particle", "particles/heroes/nix/nix_semya_tether.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/nix/forms/pravin/nix_semya_tether.vpcf", context)
 end
 
 function nix_semya:OnSpellStart()
@@ -38,10 +37,10 @@ function modifier_nix_semya_debuff:IsPurgable() return false end
 function modifier_nix_semya_debuff:GetCurrentParticleName()
     local caster = self:GetCaster()
     if caster and not caster:IsNull() and caster:HasModifier("modifier_nix_swap_pravin") then
-        return "particles/pravin_nix_w.vpcf"
+        return "particles/heroes/nix/forms/pravin/nix_semya_tether.vpcf"
     end
 
-    return "particles/nix_w.vpcf"
+    return "particles/heroes/nix/nix_semya_tether.vpcf"
 end
 
 function modifier_nix_semya_debuff:RefreshParticle()
@@ -137,6 +136,7 @@ function modifier_nix_semya_debuff:OnIntervalThink()
         return
     end
 
+    AddFOWViewer(self:GetCaster():GetTeamNumber(), self:GetParent():GetAbsOrigin(), 150, 0.15, false)
     local game_time = GameRules:GetGameTime()
     while game_time >= (self.next_logic_time or 0) do
         self:ApplySemyaTick()

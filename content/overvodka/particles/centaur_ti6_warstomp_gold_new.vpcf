@@ -43,7 +43,7 @@
 			m_ChildRef = resource:"particles/centaur_ti6_warstomp_gold_ring_new.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/centaur_ti6_warstomp_gold_ring_glow_new.vpcf"
+			m_ChildRef = resource:"particles/common/impacts/gold_stomp_ring_glow.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/centaur_ti6_warstomp_gold_shockwave_new.vpcf"

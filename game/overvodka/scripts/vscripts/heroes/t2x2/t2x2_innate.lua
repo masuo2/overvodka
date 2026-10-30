@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_t2x2_innate", "heroes/t2x2/t2x2_innate", LUA_MODIFIER_
 
 t2x2_innate = class({})
 
+
+
 function t2x2_innate:GetIntrinsicModifierName()
     return "modifier_t2x2_innate"
 end

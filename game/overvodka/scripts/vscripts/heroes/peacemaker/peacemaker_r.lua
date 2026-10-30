@@ -31,9 +31,8 @@ peacemaker_r = class({})
 function peacemaker_r:Precache(ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_lion/lion_spell_voodoo.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/huskar/huskar_2021_immortal/huskar_2021_immortal_burning_spear_debuff_gold.vpcf", ctx)
-    PrecacheResource("particle", "particles/peacemaker_r.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/peacemaker/peacemaker_r_cast.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_shredder/shredder_whirling_death_spin.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/peacemaker_sounds.vsndevts", ctx)
 end
 
 function peacemaker_r:GetCooldown( level )
@@ -70,7 +69,7 @@ function peacemaker_r:OnSpellStart()
 
     caster:AddNewModifier(caster, self, "modifier_peacemaker_r_caster", {duration = duration})
 
-    local p = ParticleManager:CreateParticle("particles/peacemaker_r.vpcf", PATTACH_WORLDORIGIN, nil)
+    local p = ParticleManager:CreateParticle("particles/heroes/peacemaker/peacemaker_r_cast.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(p, 0, caster:GetAbsOrigin())
     ParticleManager:SetParticleControl(p, 1, Vector(radius, radius, radius))
     ParticleManager:ReleaseParticleIndex(p)

@@ -1,9 +1,13 @@
 peacemaker_q = class({})
 
+function peacemaker_q:Spawn()
+    CustomIndicator:RegisterLinear(self, { range = "distance", radius = "width_initial", end_radius = "width_end", target = true })
+end
+
 function peacemaker_q:Precache(ctx)
-    PrecacheResource( "particle", "particles/peacemaker_q.vpcf", ctx )
+    PrecacheResource( "particle", "particles/heroes/peacemaker/peacemaker_q_projectile.vpcf", ctx )
 	PrecacheResource( "particle", "particles/units/heroes/hero_brewmaster/brewmaster_windwalk.vpcf", ctx )
-	PrecacheResource( "soundfile", "soundevents/peacemaker_sounds.vsndevts", ctx )
+	PrecacheResource("soundfile", "soundevents/heroes/peacemaker_sounds.vsndevts", ctx)
 end
 
 function peacemaker_q:GetAbilityDamageType()
@@ -37,7 +41,10 @@ function peacemaker_q:OnSpellStart()
 		point = target:GetAbsOrigin()
 	end
 
-	local direction = point-caster:GetAbsOrigin()
+	local direction = point - caster:GetAbsOrigin()
+	if point == caster:GetAbsOrigin() then
+		direction = caster:GetForwardVector()
+	end
 	direction.z = 0
 	local projectile_direction = direction:Normalized()
 
@@ -55,7 +62,7 @@ function peacemaker_q:OnSpellStart()
 	    iUnitTargetFlags = DOTA_UNIT_TARGET_FLAG_NONE,
 	    iUnitTargetType = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
 	    
-	    EffectName = "particles/peacemaker_q.vpcf",
+	    EffectName = "particles/heroes/peacemaker/peacemaker_q_projectile.vpcf",
 	    fDistance = distance,
 	    fStartRadius = self:GetSpecialValueFor( "width_initial" ),
 	    fEndRadius = self:GetSpecialValueFor( "width_end" ),

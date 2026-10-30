@@ -4,6 +4,14 @@ LinkLuaModifier("modifier_silvername_r_facet_2_aura",           "heroes/silverna
 
 silvername_r_facet_2 = class({})
 
+function silvername_r_facet_2:Precache(context)
+    PrecacheResource("particle", "particles/units/heroes/hero_lycan/lycan_shapeshift_buff.vpcf", context)
+    PrecacheResource("particle", "particles/units/heroes/hero_lycan/lycan_shapeshift_revert.vpcf", context)
+    PrecacheResource("particle", "particles/units/heroes/hero_lycan/lycan_shapeshift_cast.vpcf", context)
+end
+
+
+
 function silvername_r_facet_2:OnSpellStart()
     if not IsServer() then return end
 

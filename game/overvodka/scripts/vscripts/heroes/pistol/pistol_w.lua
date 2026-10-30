@@ -21,15 +21,14 @@ end
 
 function pistol_w:Precache( ctx )
     PrecacheResource( "particle", "particles/units/heroes/hero_legion_commander/legion_commander_courage_hit.vpcf", ctx )
-	PrecacheResource( "soundfile", "soundevents/pistol_sounds.vsndevts", ctx )
     PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_marci.vsndevts", ctx )
     PrecacheResource( "particle", "particles/units/heroes/hero_marci/marci_unleash_cast.vpcf", ctx )
 	PrecacheResource( "particle", "particles/units/heroes/hero_marci/marci_unleash_buff.vpcf", ctx )
 	PrecacheResource( "particle", "particles/units/heroes/hero_largo/largo_croak_genius_buff.vpcf", ctx )
 	PrecacheResource( "particle", "particles/units/heroes/hero_largo/largo_amphibian_rhapsody_fightsong_buff.vpcf", ctx )
-	PrecacheResource( "particle", "particles/marci_unleash_stack_golovach.vpcf", ctx )
+	PrecacheResource( "particle", "particles/common/counters/unleash_stack.vpcf", ctx )
 	PrecacheResource( "particle", "particles/units/heroes/hero_marci/marci_unleash_attack.vpcf", ctx )
-	PrecacheResource( "particle", "particles/pistol_w_pulse.vpcf", ctx )
+	PrecacheResource( "particle", "particles/heroes/pistol/pistol_w_pulse.vpcf", ctx )
 	PrecacheResource( "particle", "particles/units/heroes/hero_marci/marci_unleash_pulse_debuff.vpcf", ctx )
 end
 
@@ -334,7 +333,7 @@ function modifier_pistol_w_active_fury:PlayEffects1()
 end
 
 function modifier_pistol_w_active_fury:PlayEffects2( caster, counter )
-	local effect_cast = ParticleManager:CreateParticle( "particles/marci_unleash_stack_golovach.vpcf", PATTACH_OVERHEAD_FOLLOW, caster )
+	local effect_cast = ParticleManager:CreateParticle( "particles/common/counters/unleash_stack.vpcf", PATTACH_OVERHEAD_FOLLOW, caster )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( 0, counter, 0 ) )
 	self:AddParticle( effect_cast, false, false, 1, false, true )
 	self.effect_cast = effect_cast
@@ -351,7 +350,7 @@ function modifier_pistol_w_active_fury:PlayEffects3( caster, target )
 end
 
 function modifier_pistol_w_active_fury:PlayEffects4( target, radius )
-	local effect_cast = ParticleManager:CreateParticle( "particles/pistol_w_pulse.vpcf", PATTACH_ABSORIGIN_FOLLOW, target )
+	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/pistol/pistol_w_pulse.vpcf", PATTACH_ABSORIGIN_FOLLOW, target )
 	ParticleManager:SetParticleControl( effect_cast, 0, target:GetAbsOrigin() )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector(radius,radius,radius) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )

@@ -2,9 +2,63 @@
 
 var minimap_container = null;
 var OVERVODKA_TIMERS_ROOT = null;
+var OVERVODKA_HINT_ARROW = null;
 
 var GOLDEN_RAIN_DURATION = 20.0;
 var HAMSTER_DURATION     = 30.0;
+var EVENT_HINT_ARROW_SIZE = 112.0;
+
+function DockEventHintArrow() {
+    if (!OVERVODKA_TIMERS_ROOT || !OVERVODKA_HINT_ARROW) return;
+
+    var contextPanel = $.GetContextPanel();
+    if (!contextPanel.GetPositionWithinWindow) return;
+
+    var timerIds = ["OvervodkaGoldenRainTimer", "OvervodkaHamsterTimer"];
+    var targetX = 0.0;
+    var targetY = 0.0;
+    var targetCount = 0;
+
+    for (var i = 0; i < timerIds.length; i++) {
+        var timerPanel = OVERVODKA_TIMERS_ROOT.FindChildTraverse(timerIds[i]);
+        if (!timerPanel || !timerPanel.visible || timerPanel.GetChildCount() <= 0) continue;
+
+        var circle = timerPanel.GetChild(0);
+        if (!circle || !circle.GetPositionWithinWindow) continue;
+
+        var circlePosition = circle.GetPositionWithinWindow();
+        var circleWidth = Number(circle.actuallayoutwidth || 36.0);
+        var circleHeight = Number(circle.actuallayoutheight || 36.0);
+        var circleX = Number(circlePosition.x);
+        var circleY = Number(circlePosition.y);
+        if (!Number.isFinite(circleX) || !Number.isFinite(circleY)) continue;
+
+        targetX += circleX + circleWidth * 0.5;
+        targetY += circleY + circleHeight * 0.5;
+        targetCount++;
+    }
+
+    if (targetCount <= 0) return;
+
+    targetX /= targetCount;
+    targetY /= targetCount;
+
+    var contextPosition = contextPanel.GetPositionWithinWindow();
+    var contextX = Number(contextPosition.x || 0.0);
+    var contextY = Number(contextPosition.y || 0.0);
+    var contextWidth = Number(contextPanel.actuallayoutwidth || 1920.0);
+    var pointsRight = targetX > contextX + contextWidth * 0.5;
+    var arrowX = pointsRight
+        ? targetX - contextX - EVENT_HINT_ARROW_SIZE - 28.0
+        : targetX - contextX + 28.0;
+    var arrowY = targetY - contextY - EVENT_HINT_ARROW_SIZE * 0.5;
+    var movement = Math.sin(Game.GetGameTime() * 8.0) * 6.5;
+    var movementX = pointsRight ? movement : -movement;
+
+    OVERVODKA_HINT_ARROW.SetHasClass("PointsRight", pointsRight);
+    OVERVODKA_HINT_ARROW.style.position = Math.round(arrowX) + "px " + Math.round(arrowY) + "px 0px";
+    OVERVODKA_HINT_ARROW.style.transform = "translateX(" + movementX.toFixed(1) + "px)";
+}
 
 function FormatTime(sec) {
     if (sec < 0) sec = 0;
@@ -110,6 +164,20 @@ function UpdateEventTimer(eventKey, panelId, labelId, duration) {
 }
 
 function OvervodkaTimersThink() {
+    var hintHighlighted = GameUI.CustomUIConfig().death_hint_event_timers_highlighted === true;
+
+    if (OVERVODKA_TIMERS_ROOT) {
+        OVERVODKA_TIMERS_ROOT.SetHasClass("DeathHintHighlighted", hintHighlighted);
+    }
+
+    if (OVERVODKA_HINT_ARROW) {
+        OVERVODKA_HINT_ARROW.SetHasClass("Visible", hintHighlighted);
+        OVERVODKA_HINT_ARROW.visible = hintHighlighted;
+        if (hintHighlighted) {
+            DockEventHintArrow();
+        }
+    }
+
     UpdateEventTimer("golden_rain", "OvervodkaGoldenRainTimer", "GoldenRainLabel", GOLDEN_RAIN_DURATION);
     UpdateEventTimer("hamster",     "OvervodkaHamsterTimer",     "HamsterLabel",     HAMSTER_DURATION);
 
@@ -152,6 +220,11 @@ function AttachEventTooltip(panelId, eventKey, duration, baseLocKey) {
 
 (function() {
     minimap_container = FindDotaHudElement("minimap_container");
+    OVERVODKA_HINT_ARROW = $("#OvervodkaEventHintArrow");
+    if (OVERVODKA_HINT_ARROW) {
+        OVERVODKA_HINT_ARROW.visible = false;
+    }
+
     if (minimap_container) {
         OVERVODKA_TIMERS_ROOT = $("#OvervodkaEventsTimers");
         OVERVODKA_TIMERS_ROOT.SetParent(minimap_container);

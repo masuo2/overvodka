@@ -4,9 +4,8 @@ LinkLuaModifier("modifier_kolibri_e_evasion", "heroes/kolibri/kolibri_e", LUA_MO
 kolibri_e = class({})
 
 function kolibri_e:Precache(ctx)
-    PrecacheResource("soundfile", "soundevents/kolibri_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_weaver/weaver_timelapse.vpcf", ctx)
-    PrecacheResource("particle", "particles/kolibri_e.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/kolibri/kolibri_e_impact.vpcf", ctx)
 end
 
 function kolibri_e:GetBehavior()
@@ -50,7 +49,7 @@ function kolibri_e:OnSpellStart()
         ParticleManager:SetParticleControl(time_lapse_particle, 2, intrinsic.instances_position[1] + Vector(0,0,200))
         ParticleManager:ReleaseParticleIndex(time_lapse_particle)
 
-        local per = ParticleManager:CreateParticle("particles/kolibri_e.vpcf", PATTACH_WORLDORIGIN, caster)
+        local per = ParticleManager:CreateParticle("particles/heroes/kolibri/kolibri_e_impact.vpcf", PATTACH_WORLDORIGIN, caster)
         ParticleManager:SetParticleControl(per, 3, caster:GetAbsOrigin() + Vector(0,0,200))
         ParticleManager:ReleaseParticleIndex(per)
 

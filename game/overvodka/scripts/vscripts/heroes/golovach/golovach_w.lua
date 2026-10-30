@@ -1,7 +1,6 @@
 golovach_w = class({})
 
 function golovach_w:Precache( context )
-	PrecacheResource( "soundfile", "soundevents/golovach_w.vsndevts", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_night_stalker/nightstalker_ulti.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/queen_of_pain/qop_2022_immortal/queen_2022_scream_of_pain_owner_blue.vpcf", context )
 end

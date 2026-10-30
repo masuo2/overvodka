@@ -1,4 +1,13 @@
 chillguy_e = class({})
+
+function chillguy_e:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_doombringer.vsndevts", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_doom_bringer/doom_bringer_doom.vpcf", context)
+	PrecacheResource("particle", "particles/creatures/aghanim/aghanim_blink_arrival_flash.vpcf", context)
+	PrecacheResource("particle", "particles/econ/items/crystal_maiden/crystal_maiden_maiden_of_icewrack/maiden_freezing_field_explosion_white_arcana1.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_chillguy_e", "heroes/chillguy/chillguy_e", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_chillguy_blind", "heroes/chillguy/chillguy_e", LUA_MODIFIER_MOTION_NONE )
 

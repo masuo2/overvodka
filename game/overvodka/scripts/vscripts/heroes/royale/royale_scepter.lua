@@ -5,7 +5,6 @@ LinkLuaModifier("modifier_inferno_tower_beam", "heroes/royale/royale_scepter", L
 royale_scepter = class({})
 
 function royale_scepter:Precache(context)
-    PrecacheResource("soundfile", "soundevents/royale_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/royale_die.vpcf", context)
     PrecacheResource("particle", "particles/underlord_firestorm_pre_d_gold.vpcf", context)
     PrecacheUnitByNameSync("npc_inferno", context)

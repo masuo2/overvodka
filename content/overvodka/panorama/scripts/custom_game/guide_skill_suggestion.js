@@ -16,11 +16,14 @@ const GuideSkillSuggestionState = {
     heroScriptName: "",
     requestedHero: "",
     guide: null,
+    selectionRevision: 0,
     updateScheduled: false,
     hoveredTooltipType: "",
     hoveredTooltipKey: "",
     tooltipSyncToken: 0,
     pendingTooltipKey: "",
+    tooltipEvent: null,
+    refreshingTooltip: false,
 };
 
 function SetGuideAbilityTooltipDebug(payload) {
@@ -105,11 +108,6 @@ function GetGuideSuggestionHeroEntity() {
     const localPlayer = Players.GetLocalPlayer();
     const localHero = Players.GetPlayerHeroEntityIndex(localPlayer);
     if (!localHero || localHero === -1 || !Entities.IsValidEntity(localHero)) {
-        return -1;
-    }
-
-    const portraitUnit = Players.GetLocalPlayerPortraitUnit();
-    if (portraitUnit && portraitUnit !== -1 && portraitUnit !== localHero) {
         return -1;
     }
 
@@ -205,8 +203,9 @@ function NormalizeGuideTooltipNote(note) {
 }
 
 function GetGuideAbilityTooltipRoot() {
-    const panel = FindGuideSuggestionHudElement("AbilityDetails");
-    return IsGuideSuggestionPanelValid(panel) ? panel : null;
+    return ["AbilityDetailsV2", "AbilityDetails"].map(FindGuideSuggestionHudElement).find((panel) =>
+        IsGuideSuggestionPanelValid(panel) && panel.visible !== false && panel.actuallayoutwidth > 0 && panel.actuallayoutheight > 0
+    ) || null;
 }
 
 function EnsureGuideAbilityTooltipNotePanels() {
@@ -216,7 +215,7 @@ function EnsureGuideAbilityTooltipNotePanels() {
         return null;
     }
 
-    const coreDetails = tooltipRoot.FindChildTraverse("AbilityCoreDetails");
+    const coreDetails = tooltipRoot.FindChildTraverse("AbilityCoreDetails") || tooltipRoot.FindChildTraverse("SimpleDescriptionContainer");
     if (!coreDetails) {
         SetGuideAbilityTooltipDebug({ reason: "tooltip_core_missing" });
         return null;
@@ -234,6 +233,8 @@ function EnsureGuideAbilityTooltipNotePanels() {
         container.style.paddingRight = "0px";
         container.style.borderTop = "1px solid #3b3f47";
         container.style.visibility = "collapse";
+        container.hittest = false;
+        container.hittestchildren = false;
 
         const header = $.CreatePanel("Label", container, "GuideAbilityNoteHeader");
         header.style.fontSize = "14px";
@@ -263,8 +264,7 @@ function EnsureGuideAbilityTooltipNotePanels() {
     return { container, header, note };
 }
 
-function GetExistingGuideAbilityTooltipNotePanels() {
-    const tooltipRoot = GetGuideAbilityTooltipRoot();
+function GetExistingGuideAbilityTooltipNotePanels(tooltipRoot = GetGuideAbilityTooltipRoot()) {
     if (!tooltipRoot) {
         return null;
     }
@@ -322,19 +322,18 @@ function SetGuideAbilityTooltipNoteVisible(visible, note) {
 }
 
 function HideGuideAbilityTooltipNote() {
-    const panels = GetExistingGuideAbilityTooltipNotePanels();
-    if (!panels) {
-        return false;
+    for (const id of ["AbilityDetails", "AbilityDetailsV2"]) {
+        const panels = GetExistingGuideAbilityTooltipNotePanels(FindGuideSuggestionHudElement(id));
+        if (!panels) continue;
+        panels.container.visible = false;
+        panels.container.style.visibility = "collapse";
+        panels.note.text = "";
     }
-
-    panels.container.visible = false;
-    panels.container.style.visibility = "collapse";
-    panels.note.text = "";
     return true;
 }
 
 function GetGuideAbilityTooltipNote(guide, abilityName) {
-    if (!guide || !abilityName) {
+    if (!guide || !abilityName || !IsGuideFacetCompatible(guide)) {
         return "";
     }
 
@@ -408,15 +407,15 @@ function GetGuideItemTooltipNote(guide, itemName) {
 
 function SyncGuideTooltipNote(token, tooltipType, tooltipKey) {
     if (token !== GuideSkillSuggestionState.tooltipSyncToken) {
-        return;
+        return true;
     }
 
     if (!tooltipType || !tooltipKey) {
-        return;
+        return true;
     }
 
     if (GuideSkillSuggestionState.hoveredTooltipType !== tooltipType || GuideSkillSuggestionState.hoveredTooltipKey !== tooltipKey) {
-        return;
+        return true;
     }
 
     const note = tooltipType === "item"
@@ -429,10 +428,10 @@ function SyncGuideTooltipNote(token, tooltipType, tooltipKey) {
             tooltip_key: tooltipKey,
         });
         HideGuideAbilityTooltipNote();
-        return;
+        return true;
     }
 
-    SetGuideAbilityTooltipNoteVisible(true, note);
+    return SetGuideAbilityTooltipNoteVisible(true, note);
 }
 
 function ScheduleGuideTooltipNoteSync(tooltipType, tooltipKey) {
@@ -443,10 +442,15 @@ function ScheduleGuideTooltipNoteSync(tooltipType, tooltipKey) {
 
     GuideSkillSuggestionState.pendingTooltipKey = pendingKey;
     const token = ++GuideSkillSuggestionState.tooltipSyncToken;
-    $.Schedule(GUIDE_SKILL_TOOLTIP_SYNC_DELAY, () => {
-        GuideSkillSuggestionState.pendingTooltipKey = "";
+    const apply = (retriesLeft) => {
+        if (token !== GuideSkillSuggestionState.tooltipSyncToken) return;
         try {
-            SyncGuideTooltipNote(token, tooltipType, tooltipKey);
+            const applied = SyncGuideTooltipNote(token, tooltipType, tooltipKey);
+            if (!applied && retriesLeft > 0) {
+                $.Schedule(GUIDE_SKILL_TOOLTIP_SYNC_DELAY, () => apply(retriesLeft - 1));
+                return;
+            }
+            if (applied) RefreshGuideTooltipLayout(token);
         } catch (e) {
             SetGuideAbilityTooltipDebug({
                 reason: "tooltip_sync_failed",
@@ -455,10 +459,35 @@ function ScheduleGuideTooltipNoteSync(tooltipType, tooltipKey) {
                 tooltip_key: tooltipKey,
             });
         }
+        GuideSkillSuggestionState.pendingTooltipKey = "";
+    };
+    apply(3);
+}
+
+function RefreshGuideTooltipLayout(token) {
+    const event = GuideSkillSuggestionState.tooltipEvent;
+    if (!event) return;
+    // Let the injected text complete layout, then let Dota place the whole tooltip again.
+    $.Schedule(0.0, () => {
+        if (token !== GuideSkillSuggestionState.tooltipSyncToken ||
+            !IsGuideSuggestionPanelValid(event.args[0])) return;
+        const root = GetGuideAbilityTooltipRoot();
+        const panels = GetExistingGuideAbilityTooltipNotePanels(root);
+        if (!panels?.container.visible) return;
+        GuideSkillSuggestionState.refreshingTooltip = true;
+        try {
+            root.ApplyStyles(true);
+            $.DispatchEvent(event.name, ...event.args);
+        } finally {
+            GuideSkillSuggestionState.refreshingTooltip = false;
+        }
     });
 }
 
-function OnGuideAbilityTooltipShown(_panel, abilityName) {
+function OnGuideAbilityTooltipShown(...args) {
+    if (GuideSkillSuggestionState.refreshingTooltip) return;
+    OnGuideAbilityTooltipHidden();
+    const abilityName = args[1];
     const normalizedAbilityName = NormalizeGuideSuggestionAbilityName(abilityName);
     if (!normalizedAbilityName) {
         return;
@@ -466,6 +495,7 @@ function OnGuideAbilityTooltipShown(_panel, abilityName) {
 
     GuideSkillSuggestionState.hoveredTooltipType = "ability";
     GuideSkillSuggestionState.hoveredTooltipKey = normalizedAbilityName;
+    GuideSkillSuggestionState.tooltipEvent = {name: "DOTAShowAbilityTooltipForEntityIndex", args};
     SetGuideAbilityTooltipDebug({
         reason: "tooltip_event_show",
         ability_name: normalizedAbilityName,
@@ -489,6 +519,8 @@ function ExtractGuideTooltipItemName(args) {
 }
 
 function OnGuideItemTooltipShown(...args) {
+    if (GuideSkillSuggestionState.refreshingTooltip) return;
+    OnGuideAbilityTooltipHidden();
     const itemName = ExtractGuideTooltipItemName(args);
     if (!itemName) {
         return;
@@ -497,6 +529,7 @@ function OnGuideItemTooltipShown(...args) {
     if (IsGuideTooltipNoteExcludedItem(itemName)) {
         GuideSkillSuggestionState.hoveredTooltipType = "";
         GuideSkillSuggestionState.hoveredTooltipKey = "";
+        GuideSkillSuggestionState.tooltipEvent = null;
         GuideSkillSuggestionState.tooltipSyncToken++;
         GuideSkillSuggestionState.pendingTooltipKey = "";
         HideGuideAbilityTooltipNote();
@@ -509,6 +542,7 @@ function OnGuideItemTooltipShown(...args) {
 
     GuideSkillSuggestionState.hoveredTooltipType = "item";
     GuideSkillSuggestionState.hoveredTooltipKey = itemName;
+    GuideSkillSuggestionState.tooltipEvent = {name: "DOTAShowAbilityShopItemTooltip", args};
     SetGuideAbilityTooltipDebug({
         reason: "item_tooltip_event_show",
         item_name: itemName,
@@ -517,10 +551,13 @@ function OnGuideItemTooltipShown(...args) {
 }
 
 function OnGuideAbilityTooltipHidden() {
+    if (GuideSkillSuggestionState.refreshingTooltip) return;
+    HideGuideAbilityTooltipNote();
     GuideSkillSuggestionState.hoveredTooltipType = "";
     GuideSkillSuggestionState.hoveredTooltipKey = "";
     GuideSkillSuggestionState.tooltipSyncToken++;
     GuideSkillSuggestionState.pendingTooltipKey = "";
+    GuideSkillSuggestionState.tooltipEvent = null;
     SetGuideAbilityTooltipDebug({
         reason: "tooltip_event_hide",
     });
@@ -696,7 +733,8 @@ function GetOrderedGuideSkillEntries(guide) {
 }
 
 function FindCatchUpGuideAbilityName(guide, heroEntity, panelDataList) {
-    const orderedEntries = GetOrderedGuideSkillEntries(guide);
+    const present = new Set(panelDataList.map((panel) => NormalizeGuideSuggestionAbilityName(panel.abilityName)));
+    const orderedEntries = GetOrderedGuideSkillEntries(guide).filter((entry) => present.has(entry.ability_script_name));
     if (!orderedEntries.length) {
         return "";
     }
@@ -708,7 +746,7 @@ function FindCatchUpGuideAbilityName(guide, heroEntity, panelDataList) {
 
     const actualLevels = {};
     for (const panelData of panelDataList) {
-        actualLevels[panelData.abilityName] = Math.max(0, Number(panelData.level) || 0);
+        actualLevels[NormalizeGuideSuggestionAbilityName(panelData.abilityName)] = Math.max(0, Number(panelData.level) || 0);
     }
 
     const expectedLevels = {};
@@ -717,7 +755,8 @@ function FindCatchUpGuideAbilityName(guide, heroEntity, panelDataList) {
         const abilityName = orderedEntries[i].ability_script_name;
         expectedLevels[abilityName] = (expectedLevels[abilityName] || 0) + 1;
 
-        if ((actualLevels[abilityName] || 0) < expectedLevels[abilityName]) {
+        const panel = panelDataList.find((entry) => NormalizeGuideSuggestionAbilityName(entry.abilityName) === abilityName);
+        if ((actualLevels[abilityName] || 0) < expectedLevels[abilityName] && CanGuideAbilityPanelBeHighlighted(panel, heroEntity)) {
             return abilityName;
         }
     }
@@ -795,7 +834,7 @@ function CanGuideAbilityPanelBeHighlighted(panelData, heroEntity) {
 
     if (typeof Abilities.CanAbilityBeUpgraded === "function") {
         try {
-            const result = Abilities.CanAbilityBeUpgraded(abilityEntity);
+            const result = Abilities.CanAbilityBeUpgraded(abilityEntity, false);
             if (result === true || result === 0) {
                 return true;
             }
@@ -803,7 +842,7 @@ function CanGuideAbilityPanelBeHighlighted(panelData, heroEntity) {
         }
     }
 
-    return true;
+    return false;
 }
 
 function UpdateGuideSkillSuggestion() {
@@ -815,6 +854,7 @@ function UpdateGuideSkillSuggestion() {
         GuideSkillSuggestionState.heroScriptName = "";
         GuideSkillSuggestionState.requestedHero = "";
         GuideSkillSuggestionState.guide = null;
+        GuideSkillSuggestionState.tooltipEvent = null;
         GuideSkillSuggestionState.hoveredTooltipType = "";
         GuideSkillSuggestionState.hoveredTooltipKey = "";
         GuideSkillSuggestionState.tooltipSyncToken++;
@@ -825,15 +865,28 @@ function UpdateGuideSkillSuggestion() {
         return;
     }
 
+    const facetTalentSync = typeof SyncOvervodkaFacetTalentDescriptions === "function"
+        ? SyncOvervodkaFacetTalentDescriptions
+        : GameUI.CustomUIConfig().SyncOvervodkaFacetTalentDescriptions;
+    if (typeof facetTalentSync === "function") {
+        facetTalentSync(GetGuideTalentRoot(), heroEntity, Players.GetLocalPlayer());
+    }
+
     if (GuideSkillSuggestionState.heroScriptName !== heroScriptName) {
         GuideSkillSuggestionState.heroScriptName = heroScriptName;
         GuideSkillSuggestionState.requestedHero = "";
         GuideSkillSuggestionState.guide = null;
         RequestGuideSkillSuggestion(heroScriptName);
     }
+    const portraitUnit = Players.GetLocalPlayerPortraitUnit();
+    if (portraitUnit > 0 && portraitUnit !== heroEntity) {
+        HideAllGuideSkillSuggestionEffects();
+        HideAllGuideTalentSuggestionOverlays();
+        return;
+    }
 
     const guide = GuideSkillSuggestionState.guide;
-    if (!guide || (guide.hero_script_name || "") !== heroScriptName) {
+    if (!guide || (guide.hero_script_name || "") !== heroScriptName || !IsGuideFacetCompatible(guide)) {
         HideAllGuideSkillSuggestionEffects();
         HideAllGuideTalentSuggestionOverlays();
         return;
@@ -871,7 +924,7 @@ function UpdateGuideSkillSuggestion() {
     let highlighted = false;
     for (const panelData of panels) {
         const shouldHighlight = !highlighted &&
-            panelData.abilityName === targetAbilityName &&
+            NormalizeGuideSuggestionAbilityName(panelData.abilityName) === targetAbilityName &&
             CanGuideAbilityPanelBeHighlighted(panelData, heroEntity);
 
         SetGuideSkillSuggestionPanelVisible(panelData, shouldHighlight);
@@ -898,6 +951,7 @@ function OnGuideSkillSuggestionResponse(event) {
     if (GuideSkillSuggestionState.heroScriptName && heroScriptName !== GuideSkillSuggestionState.heroScriptName) {
         return;
     }
+    if (!AcceptGuideSelectionRevision(GuideSkillSuggestionState, event)) return;
 
     GuideSkillSuggestionState.requestedHero = heroScriptName;
     GuideSkillSuggestionState.guide = guide;
@@ -918,6 +972,7 @@ function OnGuideSkillSuggestionResponse(event) {
 }
 
 function GuideSkillSuggestionThink() {
+    if (!$.GetContextPanel().IsValid() || Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_POST_GAME)) return;
     const heroEntity = GetGuideSuggestionHeroEntity();
     const heroScriptName = GetGuideSuggestionHeroScriptName(heroEntity);
 

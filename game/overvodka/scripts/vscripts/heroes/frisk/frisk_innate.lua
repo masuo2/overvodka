@@ -3,6 +3,8 @@ LinkLuaModifier("modifier_frisk_innate_buff", "heroes/frisk/frisk_innate", LUA_M
 
 frisk_innate = class({})
 
+
+
 function frisk_innate:GetIntrinsicModifierName()
     return "modifier_frisk_innate"
 end

@@ -1,10 +1,25 @@
 peterka_r = class({})
+
+function peterka_r:Precache(context)
+	PrecacheResource("particle", "particles/heroes/5opka/peterka_r_projectile.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/5opka/peterka_r_cast.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_peterka_r_thinker", "heroes/5opka/peterka_r", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier("modifier_peterka_r_scepter", "heroes/5opka/peterka_r", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_peterka_r_scepter_wave", "heroes/5opka/peterka_r", LUA_MODIFIER_MOTION_NONE)
 
 function peterka_r:GetIntrinsicModifierName()
 	return "modifier_peterka_r_scepter"
+end
+
+function peterka_r:Spawn()
+	CustomIndicator:RegisterLinear(self, { geometry = function(ability, origin, direction, position)
+		local radius = ability:GetSpecialValueFor("radius")
+		local start = position - direction * radius
+		return start, start + direction * ability:GetSpecialValueFor("distance"), radius + ability:GetSpecialValueFor("collision_radius")
+	end })
 end
 
 function peterka_r:OnSpellStart()
@@ -42,7 +57,7 @@ function peterka_r:OnProjectileHit_ExtraData( target, location, extraData )
 end
 
 function peterka_r:PlayEffects()
-	local particle_cast = "particles/peterka_r_cast.vpcf"
+	local particle_cast = "particles/heroes/5opka/peterka_r_cast.vpcf"
 	local sound_cast = "5opka_r_"..RandomInt(1,2)
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
 	ParticleManager:SetParticleControlEnt(
@@ -76,7 +91,7 @@ function modifier_peterka_r_thinker:OnCreated( kv )
 		local collision_radius = self:GetAbility():GetSpecialValueFor( "collision_radius" )
 		local splash_radius = self:GetAbility():GetSpecialValueFor( "splash_radius" )
 		local splash_damage = self:GetAbility():GetSpecialValueFor( "damage" )
-		local projectile_name = "particles/peterka_r.vpcf"
+		local projectile_name = "particles/heroes/5opka/peterka_r_projectile.vpcf"
 		local interval = 1/machines_per_sec
 		local center = self:GetParent():GetOrigin()
 		local direction = (center-self:GetCaster():GetOrigin())
@@ -189,7 +204,7 @@ function modifier_peterka_r_scepter_wave:OnCreated(kv)
     
     self.proj = {
         Ability           = ability,
-        EffectName        = "particles/peterka_r.vpcf",
+        EffectName        = "particles/heroes/5opka/peterka_r_projectile.vpcf",
         iUnitTargetTeam   = DOTA_UNIT_TARGET_TEAM_ENEMY,
         iUnitTargetType   = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
         iUnitTargetFlags  = 0,

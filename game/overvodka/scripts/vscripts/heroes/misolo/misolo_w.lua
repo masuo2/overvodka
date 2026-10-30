@@ -7,6 +7,8 @@ LinkLuaModifier("modifier_misolo_web_spider", "heroes/misolo/misolo_w", LUA_MODI
 misolo_w = class({})
 misolo_web_destroy = class({})
 
+
+
 modifier_misolo_w_handler = class({})
 modifier_misolo_w_web = class({})
 modifier_misolo_w_buff = class({})

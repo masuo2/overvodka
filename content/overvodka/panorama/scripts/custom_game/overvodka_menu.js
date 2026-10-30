@@ -11,20 +11,25 @@ var Menu = {};
     const ModelPreview4 = $("#ModelPreview4");
     const TipPreview = $("#TipPreview");
     const DoubleRatingPreview = $("#DoubleRatingPreview");
+    const MenuOpenDailyBadge = $("#MenuOpenDailyBadge");
+    const MenuStoreDailyBadge = $("#MenuStoreDailyBadge");
+    const StoreCasesDailyBadge = $("#StoreCasesDailyBadge");
+    const localSteamID = GetSteamID32(Players.GetLocalPlayer()).toString();
+    let dailyBadgeRefreshToken = 0;
     
     const contentPanels = {
         Leaderboard: $("#Content_Leaderboard"),
         ChatWheel: $("#Content_ChatWheel"),
         Store: $("#Content_Store"),
         Prime: $("#Content_Prime"),
-        Vote: $("#Content_Vote")
+        Donate: $("#Content_Donate")
     };
     const tabButtons = {
         Leaderboard: $("#TabButton_Leaderboard"),
         ChatWheel: $("#TabButton_ChatWheel"),
         Store: $("#TabButton_Store"),
         Prime: $("#TabButton_Prime"),
-        Vote: $("#TabButton_Vote")
+        Donate: $("#TabButton_Donate")
     };
 
     function EnsurePrimePreviewScene(parentPanel, panelId, desiredUnit, style) {
@@ -100,6 +105,66 @@ var Menu = {};
         DoubleRatingPreview
     ];
 
+    function SetDailyRouletteBadgeVisible(isVisible) {
+        const visible = !!isVisible;
+        const badges = [
+            MenuOpenDailyBadge,
+            MenuStoreDailyBadge,
+            StoreCasesDailyBadge
+        ];
+
+        for (let i = 0; i < badges.length; i++) {
+            if (badges[i]) {
+                badges[i].SetHasClass("Visible", visible);
+            }
+        }
+    }
+
+    function ScheduleDailyRouletteBadge(remainingSeconds) {
+        dailyBadgeRefreshToken++;
+        const token = dailyBadgeRefreshToken;
+        let remaining = Math.max(0, Number(remainingSeconds || 0));
+
+        function tick() {
+            if (token !== dailyBadgeRefreshToken) return;
+            if (remaining <= 0) {
+                SetDailyRouletteBadgeVisible(true);
+                return;
+            }
+
+            const delay = Math.min(remaining, 3600);
+            remaining -= delay;
+            $.Schedule(delay, tick);
+        }
+
+        tick();
+    }
+
+    function UpdateDailyRouletteBadge(status) {
+        dailyBadgeRefreshToken++;
+        if (status && status.available) {
+            SetDailyRouletteBadgeVisible(true);
+            return;
+        }
+
+        SetDailyRouletteBadgeVisible(false);
+        if (status && Number(status.remaining_seconds || 0) > 0) {
+            ScheduleDailyRouletteBadge(status.remaining_seconds);
+        }
+    }
+
+    CustomNetTables.SubscribeNetTableListener("daily_roulette", function (tableName, key, data) {
+        if (key === localSteamID) {
+            UpdateDailyRouletteBadge(data);
+        }
+    });
+
+    const initialDailyRouletteStatus = CustomNetTables.GetTableValue("daily_roulette", localSteamID);
+    if (initialDailyRouletteStatus) {
+        UpdateDailyRouletteBadge(initialDailyRouletteStatus);
+    }
+    GameEvents.SendCustomGameEventToServer("daily_roulette_request_status", {});
+
     function SetPrimePreviewVisible(isVisible) {
         for (let i = 0; i < primePreviewPanels.length; i++) {
             if (primePreviewPanels[i]) {
@@ -165,8 +230,22 @@ var Menu = {};
             Store.Initialize();
         } else if (tabName === 'Prime' && Prime && Prime.Initialize) {
             Prime.Initialize();
-        } else if (tabName === 'Vote' && Vote && Vote.Initialize) {
-            Vote.Initialize();
+        } else if (tabName === 'Donate' && Donate && Donate.Initialize) {
+            Donate.Initialize();
         }
     };
+
+    Menu.OpenDailyRoulette = function() {
+        if (!isMenuOpen) {
+            Menu.Toggle();
+        }
+        Menu.SwitchTab('Store');
+        if (Store && Store.SwitchCategory) {
+            Store.SwitchCategory('cases');
+        }
+    };
+
+    GameEvents.Subscribe("update_preview_open_daily_roulette", function() {
+        Menu.OpenDailyRoulette();
+    });
 })();

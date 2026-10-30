@@ -4,7 +4,7 @@ LinkLuaModifier( "modifier_sahur_q", "heroes/sahur/sahur_q", LUA_MODIFIER_MOTION
 LinkLuaModifier("modifier_sahur_facet_bonus", "heroes/sahur/sahur_q", LUA_MODIFIER_MOTION_NONE)
 
 function sahur_q:Precache( context )
-	PrecacheResource( "soundfile", "soundevents/prov.vsndevts", context )
+	PrecacheResource("soundfile", "soundevents/heroes/sahur_sounds.vsndevts", context)
 end
 
 function sahur_q:GetIntrinsicModifierName()

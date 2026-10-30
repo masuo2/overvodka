@@ -12,8 +12,11 @@ function arsen_tg:GetAOERadius()
 end
 
 function arsen_tg:Precache( context )
-	PrecacheResource( "particle", "particles/arsen_tg.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/tgk.vsndevts", context )
+	PrecacheResource( "particle", "particles/heroes/arsen/arsen_tg_arena.vpcf", context )
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_mars.vsndevts", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_mars/mars_arena_of_blood.vpcf", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_mars/mars_arena_of_blood_spear.vpcf", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_mars/mars_arena_of_blood_impact.vpcf", context)
 end
 
 function arsen_tg:OnSpellStart()

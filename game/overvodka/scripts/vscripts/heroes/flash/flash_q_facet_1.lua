@@ -10,8 +10,8 @@ end
 function flash_q_facet_1:Precache(context)
     PrecacheResource("particle", "particles/econ/items/zeus/lightning_weapon_fx/zuus_lightning_bolt_immortal_lightning.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/sven/sven_warcry_ti5/sven_warcry_cast_arc_lightning.vpcf", context)
-    PrecacheResource("particle", "particles/zuus_lightning_bolt_immortal_lightning_blackflash.vpcf", context)
-    PrecacheResource("particle", "particles/sven_warcry_cast_arc_lightning_blackflash.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/flash/skins/blackflash/flash_q_facet_1_lightning.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/flash/skins/blackflash/flash_q_facet_1_impact_arcs.vpcf", context)
 end
 
 function flash_q_facet_1:OnSpellStart()
@@ -23,7 +23,7 @@ function flash_q_facet_1:OnSpellStart()
     ApplyDamage({victim = target, attacker = caster, damage = damage, damage_type = self:GetAbilityDamageType()})
     local name = "particles/econ/items/zeus/lightning_weapon_fx/zuus_lightning_bolt_immortal_lightning.vpcf"
     if caster:HasModifier("modifier_overvodka_store_skin_6") then
-        name = "particles/zuus_lightning_bolt_immortal_lightning_blackflash.vpcf"
+        name = "particles/heroes/flash/skins/blackflash/flash_q_facet_1_lightning.vpcf"
     end
     local particle = ParticleManager:CreateParticle(name, PATTACH_ABSORIGIN_FOLLOW, target)
     ParticleManager:SetParticleControl(particle, 0, target:GetAbsOrigin())
@@ -31,7 +31,7 @@ function flash_q_facet_1:OnSpellStart()
     ParticleManager:ReleaseParticleIndex(particle)
     local name2 = "particles/econ/items/sven/sven_warcry_ti5/sven_warcry_cast_arc_lightning.vpcf"
     if caster:HasModifier("modifier_overvodka_store_skin_6") then
-        name2 = "particles/sven_warcry_cast_arc_lightning_blackflash.vpcf"
+        name2 = "particles/heroes/flash/skins/blackflash/flash_q_facet_1_impact_arcs.vpcf"
     end
     local particle2 = ParticleManager:CreateParticle(name2, PATTACH_ABSORIGIN_FOLLOW, target)
     ParticleManager:SetParticleControl(particle2, 0, target:GetAbsOrigin())

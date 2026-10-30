@@ -18,7 +18,7 @@
 			"item"		"item_balbe"
 			"item"		"item_bablokrad"
 			"item"		"item_hqd"
-			"item"		"item_chapman_green"
+			"item"		"item_overvodka_bottle"
 
 		}
 		"#DOTA_Item_Build_Mid_Items"

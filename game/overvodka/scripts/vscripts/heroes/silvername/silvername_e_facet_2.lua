@@ -6,6 +6,8 @@ LinkLuaModifier("modifier_silvername_e_facet_2_slow",   "heroes/silvername/silve
 
 silvername_e_facet_2 = class({})
 
+
+
 function silvername_e_facet_2:OnSpellStart()
     if not IsServer() then return end
 

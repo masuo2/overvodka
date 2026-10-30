@@ -4,7 +4,7 @@ LinkLuaModifier("modifier_kolibri_q_movement_damage", "heroes/kolibri/kolibri_q"
 kolibri_q = class({})
 
 function kolibri_q:Precache(ctx)
-    PrecacheResource("soundfile", "soundevents/kolibri_sounds.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/kolibri_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/econ/events/fall_2021/force_staff_fall_2021.vpcf", ctx)
 end
 

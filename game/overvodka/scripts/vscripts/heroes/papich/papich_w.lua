@@ -12,9 +12,8 @@ end
 
 function papich_w:Precache(ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_arc_warden/arc_warden_magnetic_cast.vpcf", ctx)
-    PrecacheResource("particle", "particles/papich_w.vpcf", ctx)
-    PrecacheResource("particle", "particles/papich_w_pull.vpcf", ctx)
-    PrecacheResource("soundfile","soundevents/papich_w.vsndevts", ctx)
+    PrecacheResource("particle", "particles/heroes/papich/papich_w_zone.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/papich/papich_w_pull.vpcf", ctx)
 end
 
 function papich_w:GetBehavior()
@@ -113,12 +112,12 @@ function modifier_papich_w_thinker:OnCreated(kv)
         end
     end
 
-    local fx = ParticleManager:CreateParticle("particles/papich_w.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local fx = ParticleManager:CreateParticle("particles/heroes/papich/papich_w_zone.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(fx, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(fx, 1, Vector(self.radius, 1, 1))
     self:AddParticle(fx, false, false, -1, false, false)
     if self:GetCaster():HasScepter() then
-        local pull = ParticleManager:CreateParticle("particles/papich_w_pull.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+        local pull = ParticleManager:CreateParticle("particles/heroes/papich/papich_w_pull.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
         ParticleManager:SetParticleControl(fx, 0, self:GetParent():GetAbsOrigin())
         self:AddParticle(fx, false, false, -1, false, false)
     end

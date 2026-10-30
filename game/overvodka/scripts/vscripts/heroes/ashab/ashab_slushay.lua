@@ -1,4 +1,10 @@
 ashab_slushay = class({})
+
+function ashab_slushay:Precache(context)
+	PrecacheResource("particle", "particles/heroes/ashab/ashab_slushay_cast.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_ashab_slushay_buff", "heroes/ashab/ashab_slushay", LUA_MODIFIER_MOTION_NONE )
 
 function ashab_slushay:OnAbilityUpgrade( hAbility )
@@ -46,7 +52,7 @@ function ashab_slushay:OnSpellStart()
 end
 
 function ashab_slushay:PlayEffects()
-	local particle_cast = "particles/base_statue_destruction_gold_lvl2_new.vpcf"
+	local particle_cast = "particles/heroes/ashab/ashab_slushay_cast.vpcf"
 	local sound_cast = "slushay"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, nil )
 	ParticleManager:SetParticleControl( effect_cast, 0, self:GetCaster():GetAbsOrigin() )

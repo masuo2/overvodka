@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_dave_scepter", "heroes/dave/dave_scepter", LUA_MODIFIE
 
 dave_scepter = class({})
 
+
+
 function dave_scepter:Spawn()
     if not IsServer() then return end
     if self:IsTrained() then return end
@@ -90,7 +92,7 @@ function modifier_dave_scepter:OnTakeDamage(params)
         Target = attacker,
         Source = parent,
         Ability = ability,
-        EffectName = "particles/dave_missile.vpcf",
+        EffectName = "particles/heroes/dave/dave_scepter_projectile.vpcf",
         iMoveSpeed = 600,
         vSourceLoc = parent:GetAbsOrigin(),
         bDodgeable = true,

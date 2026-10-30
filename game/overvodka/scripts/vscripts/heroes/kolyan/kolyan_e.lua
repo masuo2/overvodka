@@ -11,8 +11,7 @@ end
 
 function kolyan_e:Precache(context)
 	PrecacheResource("particle", "particles/econ/items/slark/slark_ti6_blade/slark_ti6_blade_essence_shift_gold.vpcf", context)
-	PrecacheResource("particle", "particles/kolyan_root.vpcf", context)
-	PrecacheResource("soundfile", "soundevents/kolyan_e.vsndevts", context)
+	PrecacheResource("particle", "particles/heroes/kolyan/kolyan_e_root_debuff.vpcf", context)
 end
 
 modifier_kolyan_e = class({})
@@ -231,7 +230,7 @@ function modifier_kolyan_e_root:CheckState()
 end
 
 function modifier_kolyan_e_root:GetEffectName()
-	return "particles/kolyan_root.vpcf"
+	return "particles/heroes/kolyan/kolyan_e_root_debuff.vpcf"
 end
 
 function modifier_kolyan_e_root:GetEffectAttachType()

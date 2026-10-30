@@ -3,6 +3,8 @@ LinkLuaModifier("modifier_silvername_w_facet_1_boost", "heroes/silvername/silver
 
 silvername_w_facet_1 = class({})
 
+
+
 function silvername_w_facet_1:IsStealable() return false end
 
 function silvername_w_facet_1:GetIntrinsicModifierName()

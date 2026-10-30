@@ -2,6 +2,12 @@ LinkLuaModifier("modifier_kachok_big_tasty_transformation", "heroes/kachok/modif
 
 kachok_big_tasty = class({})
 
+function kachok_big_tasty:Precache(context)
+    PrecacheResource("particle", "particles/units/heroes/hero_lycan/lycan_shapeshift_buff.vpcf", context)
+    PrecacheResource("particle", "particles/units/heroes/hero_lycan/lycan_shapeshift_revert.vpcf", context)
+    PrecacheResource("particle", "particles/units/heroes/hero_lycan/lycan_shapeshift_cast.vpcf", context)
+end
+
 function kachok_big_tasty:OnSpellStart()
     local caster = self:GetCaster()
     local particle = ParticleManager:CreateParticle("particles/units/heroes/hero_lycan/lycan_shapeshift_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)

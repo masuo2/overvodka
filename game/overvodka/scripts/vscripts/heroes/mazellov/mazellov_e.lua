@@ -1,6 +1,6 @@
-LinkLuaModifier("modifier_mazellov_e_channel", "heroes/mazellov/mazellov_e.lua", LUA_MODIFIER_MOTION_NONE)
-LinkLuaModifier("modifier_mazellov_e_slow", "heroes/mazellov/mazellov_e.lua", LUA_MODIFIER_MOTION_NONE)
-LinkLuaModifier("modifier_mazellov_e_pull", "heroes/mazellov/mazellov_e.lua", LUA_MODIFIER_MOTION_HORIZONTAL)
+LinkLuaModifier("modifier_mazellov_e_channel", "heroes/mazellov/mazellov_e", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_mazellov_e_slow", "heroes/mazellov/mazellov_e", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_mazellov_e_pull", "heroes/mazellov/mazellov_e", LUA_MODIFIER_MOTION_HORIZONTAL)
 
 mazellov_e = class({})
 
@@ -12,7 +12,14 @@ function mazellov_e:GetChannelTime()
     return self:GetSpecialValueFor("AbilityChannelTime")
 end
 
+function mazellov_e:GetCastRange(vLocation, hTarget)
+	if IsClient() then
+		return self:GetSpecialValueFor("wave_radius")
+	end
+end
+
 function mazellov_e:OnSpellStart()
+    if not IsServer() then return end
     local caster = self:GetCaster()
     ProjectileManager:ProjectileDodge(caster)
     caster:AddNewModifier(caster, self, "modifier_mazellov_e_channel", { duration = self:GetChannelTime() })

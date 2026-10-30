@@ -238,7 +238,7 @@ function modifier_golovach_r_fury:PlayEffects1()
 end
 
 function modifier_golovach_r_fury:PlayEffects2( caster, counter )
-	local particle_cast = "particles/marci_unleash_stack_golovach.vpcf"
+	local particle_cast = "particles/common/counters/unleash_stack.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_OVERHEAD_FOLLOW, caster )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( 0, counter, 0 ) )
 	self:AddParticle(

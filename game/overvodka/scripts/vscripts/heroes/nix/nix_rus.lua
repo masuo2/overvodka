@@ -3,11 +3,10 @@ LinkLuaModifier( "modifier_nix_rus", "heroes/nix/nix_rus", LUA_MODIFIER_MOTION_N
 LinkLuaModifier( "modifier_nix_rus_debuff", "heroes/nix/nix_rus", LUA_MODIFIER_MOTION_NONE )
 
 function nix_rus:Precache(context)
-	PrecacheResource("particle", "particles/nix_r.vpcf", context)
-	PrecacheResource("particle", "particles/pravin_nix_r.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/nix/nix_rus_aura.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/nix/forms/pravin/nix_rus_aura.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_dragon_knight/dragon_knight_transform_green.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_dragon_knight/dragon_knight_transform_red.vpcf", context)
-	PrecacheResource("soundfile", "soundevents/nix_rus.vsndevts", context )
 	PrecacheResource("particle", "particles/units/heroes/hero_oracle/oracle_fatesedict_disarm_ovrhead.vpcf", context)
 end
 
@@ -26,10 +25,10 @@ function modifier_nix_rus:IsPurgable() return false end
 function modifier_nix_rus:GetCurrentParticleName()
 	local caster = self:GetCaster()
 	if caster and not caster:IsNull() and caster:HasModifier("modifier_nix_swap_pravin") then
-		return "particles/pravin_nix_r.vpcf"
+		return "particles/heroes/nix/forms/pravin/nix_rus_aura.vpcf"
 	end
 
-	return "particles/nix_r.vpcf"
+	return "particles/heroes/nix/nix_rus_aura.vpcf"
 end
 
 function modifier_nix_rus:RefreshParticle()

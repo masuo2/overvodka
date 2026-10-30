@@ -12,7 +12,6 @@ local ALT_PAIRS = {
 
 function frisk_w:Precache(context)
     PrecacheResource("particle", "particles/econ/items/lanaya/ta_ti9_immortal_shoulders/ta_ti9_refraction_form.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/frisk_sounds.vsndevts", context)
 end
 
 function frisk_w:GetAbilityTextureName()

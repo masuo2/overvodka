@@ -2,6 +2,16 @@ LinkLuaModifier("modifier_speed_penalty", "heroes/speed/speed_penalty", LUA_MODI
 
 speed_penalty = class({})
 
+function speed_penalty:Spawn()
+    CustomIndicator:RegisterLinear(self, { range = "projectile_distance", radius = "width_initial", end_radius = "width_end",
+        angles = function(ability) return ability:GetProjectileAngles() end })
+end
+
+function speed_penalty:GetProjectileAngles()
+    if self:GetCaster():HasTalent("special_bonus_unique_speed_7") then return { 0, 30, -30 } end
+    return { 0 }
+end
+
 tartar = {}
 
 local function RotateVector2D(vec, degrees)
@@ -31,8 +41,8 @@ function speed_penalty:GetManaCost(level)
 end
 
 function speed_penalty:Precache( context )
-    PrecacheResource("particle", "particles/invoker_chaos_meteor_new.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/penal.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/speed/speed_penalty_projectile.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/speed_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/units/heroes/hero_invoker/invoker_chaos_meteor_burn_debuff.vpcf", context)
 end
 
@@ -51,11 +61,11 @@ function speed_penalty:OnSpellStart()
     tartar = {}
     local baseInfo = {
         Ability             = self,
-        EffectName          = "particles/invoker_chaos_meteor_new.vpcf",
+        EffectName          = "particles/heroes/speed/speed_penalty_projectile.vpcf",
         vSpawnOrigin        = caster:GetAbsOrigin(),
-        fDistance           = 1050,
-        fStartRadius        = 115,
-        fEndRadius          = 120,
+        fDistance           = self:GetSpecialValueFor("projectile_distance"),
+        fStartRadius        = self:GetSpecialValueFor("width_initial"),
+        fEndRadius          = self:GetSpecialValueFor("width_end"),
         Source              = caster,
         bHasFrontalCone     = false,
         bReplaceExisting    = false,
@@ -66,14 +76,8 @@ function speed_penalty:OnSpellStart()
         iVisionRadius       = 200,
         iVisionTeamNumber   = caster:GetTeamNumber(),
     }
-    local angles = { 0 }
     EmitSoundOn("penal", caster)
-    local talent = caster:FindAbilityByName("special_bonus_unique_speed_7")
-    if talent and talent:GetLevel() > 0 then
-        table.insert(angles,  30)
-        table.insert(angles, -30)
-    end
-    for _, ang in ipairs(angles) do
+    for _, ang in ipairs(self:GetProjectileAngles()) do
         local dir = RotateVector2D(direction, ang)
         local info = shallowcopy(baseInfo)
         info.vVelocity = dir * speed

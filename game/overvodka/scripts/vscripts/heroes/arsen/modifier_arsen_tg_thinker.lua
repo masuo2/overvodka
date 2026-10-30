@@ -147,7 +147,7 @@ function modifier_arsen_tg_thinker:SummonBlockers()
 end
 
 function modifier_arsen_tg_thinker:PlayEffects()
-	local particle_cast = "particles/arsen_tg.vpcf"
+	local particle_cast = "particles/heroes/arsen/arsen_tg_arena.vpcf"
 	local sound_cast = "tgk"
 	local radius = self.radius + 50
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, self:GetParent() )

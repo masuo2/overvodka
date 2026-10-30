@@ -2,6 +2,7 @@ dvoreckov_q = class({})
 LinkLuaModifier( "modifier_dvoreckov_q", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
 
 function dvoreckov_q:Precache( context )
+    PrecacheResource("soundfile", "soundevents/heroes/dvoreckov_sounds.vsndevts", context)
 	PrecacheResource( "particle", "particles/econ/items/invoker/invoker_ti6/invoker_ti6_wex_orb.vpcf", context )
 end
 
@@ -258,11 +259,14 @@ LinkLuaModifier( "modifier_dvoreckov_r", "heroes/dvoreckov/dvoreckov_abilities",
 
 dvoreckov_r = class({})
 dvoreckov_empty_1 = class({})
+
+
 dvoreckov_empty_2 = class({})
+
+
 
 function dvoreckov_r:Precache( context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_invoker/invoker_invoke.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/kipil.vsndevts", context )
 end
 
 function dvoreckov_r:IsStealable()
@@ -757,7 +761,6 @@ LinkLuaModifier( "modifier_dvoreckov_qqq_manaempty_marker", "heroes/dvoreckov/dv
 
 
 function dvoreckov_qqq:Precache(context)
-	PrecacheResource("soundfile", "soundevents/hehe.vsndevts", context )
 	PrecacheResource("particle", "particles/units/heroes/hero_lion/lion_spell_mana_drain.vpcf", context)
 end
 
@@ -983,7 +986,6 @@ dvoreckov_qqw = class({})
 LinkLuaModifier( "modifier_dvoreckov_qqw", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
 
 function dvoreckov_qqw:Precache(context)
-	PrecacheResource("soundfile", "soundevents/sasi.vsndevts", context )
 	PrecacheResource("particle", "particles/units/heroes/hero_invoker/invoker_ghost_walk.vpcf", context)
 end
 
@@ -1050,15 +1052,173 @@ dvoreckov_qqe = class({})
 LinkLuaModifier( "modifier_dvoreckov_qqe", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_dvoreckov_qqe_leap", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
 
+local qqeIndicatorSessions = {}
+local qqeIndicatorRegistered = false
+
+local function DestroyQQEAOE(state)
+	if not state then return end
+	for _, key in ipairs({ "particle", "cursorParticle", "targetPatternParticle", "rangeParticle" }) do
+		if state[key] then
+			ParticleManager:DestroyParticle(state[key], true)
+			ParticleManager:ReleaseParticleIndex(state[key])
+			state[key] = nil
+		end
+	end
+end
+
+local function StopQQEIndicator(playerID)
+	local session = qqeIndicatorSessions[playerID]
+	if not session then return end
+	if IsValid(session.player) then
+		CustomGameEventManager:Send_ServerToPlayer(session.player, "dvoreckov_qqe_indicator_targets", { ability = session.index, targets = {} })
+	end
+	qqeIndicatorSessions[playerID] = nil
+end
+
+local function OnQQEIndicatorEvent(_, event)
+	local playerID = event.PlayerID
+	local index = tonumber(event.ability)
+	if type(playerID) ~= "number" or playerID < 0 or playerID >= DOTA_MAX_TEAM_PLAYERS
+		or playerID ~= math.floor(playerID) or not PlayerResource:IsValidPlayer(playerID)
+		or not index or index < 0 or index > 2147483647 or index ~= math.floor(index) then return end
+	local session = qqeIndicatorSessions[playerID]
+	if event.event == 2 then
+		if session and session.index == index then StopQQEIndicator(playerID) end
+		return
+	end
+	if event.event ~= 0 and event.event ~= 1 then return end
+	local ok, ability = pcall(EntIndexToHScript, index)
+	if not ok or not IsValid(ability) or not ability.GetAbilityName
+		or ability:GetAbilityName() ~= "dvoreckov_qqe" then return end
+	local caster = ability:GetCaster()
+	if not IsValid(caster) or caster:GetPlayerOwnerID() ~= playerID or not caster:IsAlive()
+		or ability:IsHidden() or caster:IsChanneling()
+		or GameRules:State_Get() >= DOTA_GAMERULES_STATE_POST_GAME then return end
+	if session and session.ability == ability then
+		session.lastSeen = GameRules:GetGameTime()
+		return
+	end
+	StopQQEIndicator(playerID)
+	local player = PlayerResource:GetPlayer(playerID)
+	if not IsValid(player) then return end
+	session = { ability = ability, index = index, caster = caster, player = player, lastSeen = GameRules:GetGameTime() }
+	qqeIndicatorSessions[playerID] = session
+	Timers:CreateTimer(function()
+		if qqeIndicatorSessions[playerID] ~= session then return end
+		if not IsValid(ability, caster, player) or not caster:IsAlive() or ability:IsHidden()
+			or caster:GetPlayerOwnerID() ~= playerID or caster:IsChanneling()
+			or PlayerResource:GetConnectionState(playerID) ~= DOTA_CONNECTION_STATE_CONNECTED
+			or GameRules:GetGameTime() - session.lastSeen >= 1
+			or GameRules:State_Get() >= DOTA_GAMERULES_STATE_POST_GAME then
+			StopQQEIndicator(playerID)
+			return
+		end
+		ability:UpdateServerIndicator(session)
+		return 0.1
+	end)
+end
+
 function dvoreckov_qqe:Precache( context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_dawnbreaker.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/suda.vsndevts", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_dawnbreaker/dawnbreaker_solar_guardian.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_dawnbreaker/dawnbreaker_solar_guardian_damage.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_dawnbreaker/dawnbreaker_solar_guardian_healing_buff.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_dawnbreaker/dawnbreaker_solar_guardian_airtime_buff.vpcf", context )
-	PrecacheResource( "particle", "particles/dvoreckov_qqe_impact.vpcf", context )
-	PrecacheResource( "particle", "particles/dvoreckov_qqe.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/dvoreckov/dvoreckov_qqe_impact.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/dvoreckov/dvoreckov_qqe_zone.vpcf", context )
+	PrecacheResource( "particle", "particles/ui_mouseactions/range_finder_tp_dest_ring.vpcf", context )
+	PrecacheResource( "particle", "particles/ui_mouseactions/range_finder_aoe.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/dvoreckov/dvoreckov_qqe_target_marker.vpcf", context )
+	PrecacheResource( "particle", "particles/ui_mouseactions/range_finder_tp_dest_pattern.vpcf", context )
+end
+
+function dvoreckov_qqe:Spawn()
+	if not IsServer() then
+		self.qqeIndicatorState = self.qqeIndicatorState or {}
+		local state = self.qqeIndicatorState
+		CustomIndicator:RegisterAbility(self, function() DestroyQQEAOE(state) end)
+		return
+	end
+	if qqeIndicatorRegistered then return end
+	qqeIndicatorRegistered = true
+	CustomGameEventManager:RegisterListener("dvoreckov_qqe_indicator", OnQQEIndicatorEvent)
+	ListenToGameEvent("game_rules_state_change", function()
+		if GameRules:State_Get() < DOTA_GAMERULES_STATE_POST_GAME then return end
+		for playerID in pairs(qqeIndicatorSessions) do StopQQEIndicator(playerID) end
+	end, nil)
+end
+
+function dvoreckov_qqe:CreateCustomIndicator(position, target)
+	self:DestroyCustomIndicator()
+	self.qqeIndicatorState = self.qqeIndicatorState or {}
+	self:UpdateCustomIndicator(position, target)
+end
+
+function dvoreckov_qqe:UpdateCustomIndicator(position, target)
+	local state = self.qqeIndicatorState
+	if not state or not position then return end
+	local targetPosition
+	position, targetPosition = self:GetLandingPoint(position, target)
+	if not targetPosition and self:GetSpecialValueFor("talent") ~= 1 then
+		DestroyQQEAOE(state)
+		return
+	end
+	if not state.particle then
+		state.particle = ParticleManager:CreateParticle("particles/ui_mouseactions/range_finder_aoe.vpcf", PATTACH_WORLDORIGIN, self:GetCaster())
+	end
+	ParticleManager:SetParticleControl(state.particle, 2, position)
+	ParticleManager:SetParticleControl(state.particle, 3, Vector(self:GetSpecialValueFor("radius"), 0, 0))
+	for _, key in ipairs({ "cursorParticle", "targetPatternParticle", "rangeParticle" }) do
+		local point = targetPosition and (key == "cursorParticle" and position or targetPosition)
+		if point then
+			if not state[key] then
+				state[key] = ParticleManager:CreateParticle(
+					key == "rangeParticle" and "particles/ui_mouseactions/range_finder_tp_dest_ring.vpcf"
+						or (key == "targetPatternParticle" and "particles/ui_mouseactions/range_finder_tp_dest_pattern.vpcf"
+							or "particles/heroes/dvoreckov/dvoreckov_qqe_target_marker.vpcf"),
+					PATTACH_WORLDORIGIN, self:GetCaster())
+				if key == "rangeParticle" then
+					ParticleManager:SetParticleControl(state[key], 3, Vector(self:GetSpecialValueFor("max_offset_distance"), 0, 0))
+					ParticleManager:SetParticleControl(state[key], 4, Vector(255, 215, 64))
+				elseif key ~= "targetPatternParticle" then
+					ParticleManager:SetParticleControl(state[key], 6, Vector(1, 0, 0))
+				end
+			end
+			ParticleManager:SetParticleControl(state[key], 0, point)
+			if key == "rangeParticle" then
+				ParticleManager:SetParticleControl(state[key], 2, point)
+			else
+				ParticleManager:SetParticleControl(state[key], 7, point)
+			end
+		elseif state[key] then
+			ParticleManager:DestroyParticle(state[key], true)
+			ParticleManager:ReleaseParticleIndex(state[key])
+			state[key] = nil
+		end
+	end
+end
+
+function dvoreckov_qqe:DestroyCustomIndicator()
+	DestroyQQEAOE(self.qqeIndicatorState)
+end
+
+function dvoreckov_qqe:UpdateServerIndicator(session)
+	local caster = session.caster
+	local radius = self:GetSpecialValueFor("target_search_radius")
+	local targets = {}
+	if self:GetSpecialValueFor("talent") ~= 1 then
+		for _, enemy in pairs(self:FindTargetHeroes(caster:GetAbsOrigin(), FIND_UNITS_EVERYWHERE)) do
+			targets[#targets + 1] = enemy:entindex()
+		end
+	end
+	table.sort(targets)
+	local signature = radius .. ":" .. table.concat(targets, ",")
+	if session.targetSignature ~= signature then
+		session.targetSignature = signature
+		CustomGameEventManager:Send_ServerToPlayer(session.player, "dvoreckov_qqe_indicator_targets", {
+			ability = session.index, targets = targets, radius = radius,
+		})
+	end
 end
 function dvoreckov_qqe:GetCooldown( level )
     local base_cd = self.BaseClass.GetCooldown( self, level )
@@ -1067,60 +1227,53 @@ function dvoreckov_qqe:GetCooldown( level )
     end
     return base_cd
 end
-function dvoreckov_qqe:FindValidPoint( point )
+function dvoreckov_qqe:FindTargetHeroes(point, radius)
 	local caster = self:GetCaster()
-	local offset = self:GetSpecialValueFor( "max_offset_distance" )
-	local allies = FindUnitsInRadius(
+	local searchRadius = radius or self:GetSpecialValueFor("target_search_radius")
+	local units = FindUnitsInRadius(
 		caster:GetTeamNumber(),
-		caster:GetAbsOrigin(),
+		point,
 		nil,
-		FIND_UNITS_EVERYWHERE,
+		searchRadius,
 		DOTA_UNIT_TARGET_TEAM_ENEMY,
 		DOTA_UNIT_TARGET_HERO,
 		DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE,
-		0,
+		FIND_CLOSEST,
 		false
 	)
-
-	local target = caster
-	local distance = (caster:GetAbsOrigin()-point):Length2D()
-	for _,ally in pairs(allies) do
-		local d = (ally:GetAbsOrigin()-point):Length2D()
-		if d<distance then
-			distance = d
-			target = ally
+	local targets = {}
+	for _, enemy in ipairs(units) do
+		if IsValid(enemy) and enemy:IsAlive() and caster:CanEntityBeSeenByMyTeam(enemy)
+			and (searchRadius == FIND_UNITS_EVERYWHERE or (enemy:GetAbsOrigin() - point):Length2D() <= searchRadius) then
+			targets[#targets + 1] = enemy
 		end
 	end
-	local direction = point-target:GetAbsOrigin()
-	direction.z = 0
-	direction = direction:Normalized()
+	return targets
+end
 
-	point = target:GetAbsOrigin() + direction*offset
-	point = GetGroundPosition( point, caster )
-	return target,point
+function dvoreckov_qqe:GetLandingPoint(point, target)
+	if self:GetSpecialValueFor("talent") == 1 or not IsValid(target) then return point end
+	local origin = target:GetAbsOrigin()
+	local direction = point - origin
+	direction.z = 0
+	local distance = direction:Length2D()
+	if distance > self:GetSpecialValueFor("target_search_radius") then return point end
+	local offset = self:GetSpecialValueFor("max_offset_distance")
+	if distance > offset then
+		point = origin + direction:Normalized() * offset
+	end
+	return point, origin
 end
 
 function dvoreckov_qqe:GetAOERadius()
 	return self:GetSpecialValueFor( "radius" )
 end
 function dvoreckov_qqe:CastFilterResultLocation( vLoc )
-	if IsClient() then
-		if self.custom_indicator then
-			self.custom_indicator:Register( vLoc )
-		end
-	end
 	if not IsServer() then return end
 	if self:GetSpecialValueFor("talent") == 1 then
 		return UF_SUCCESS
 	end
-	local caster = self:GetCaster()
-	local allies = FindUnitsInRadius(
-		caster:GetTeamNumber(), vLoc, nil, 300,
-		DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO,
-		DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE, 0, false
-	)
-
-	if #allies<1 then
+	if #self:FindTargetHeroes(vLoc) < 1 then
 		return UF_FAIL_CUSTOM
 	end
 
@@ -1129,17 +1282,10 @@ end
 
 function dvoreckov_qqe:GetCustomCastErrorLocation( vLoc )
 	if not IsServer() then return "" end
-	local caster = self:GetCaster()
 	if self:GetSpecialValueFor("talent") == 1 then
 		return ""
 	end
-	local allies = FindUnitsInRadius(
-		caster:GetTeamNumber(), vLoc, nil, 300,
-		DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO,
-		DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE, 0, false
-	)
-
-	if #allies<1 then
+	if #self:FindTargetHeroes(vLoc) < 1 then
 		return "Ты еблан наведись на героя вражеского блядь"
 	end
 
@@ -1147,11 +1293,21 @@ function dvoreckov_qqe:GetCustomCastErrorLocation( vLoc )
 end
 
 function dvoreckov_qqe:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
 	local point = self:GetCursorPosition()
-	local target = nil
-	if not self:GetSpecialValueFor("talent") == 1 then
-		target,point = self:FindValidPoint( point )
+	for playerID, session in pairs(qqeIndicatorSessions) do
+		if session.ability == self then StopQQEIndicator(playerID) end
+	end
+	if self:GetSpecialValueFor("talent") ~= 1 then
+		local target = self:FindTargetHeroes(point)[1]
+		if not target then
+			caster:InterruptChannel()
+			self:RefundManaCost()
+			self:EndCooldown()
+			return
+		end
+		point = GetGroundPosition(self:GetLandingPoint(point, target), caster)
 	end
 	local radius = self:GetSpecialValueFor( "radius" )
 	local channel = self:GetChannelTime()
@@ -1262,7 +1418,7 @@ end
 
 function modifier_dvoreckov_qqe:PlayEffects2( point, radius )
 	point = GetGroundPosition( point, self.parent )
-	local effect_cast = ParticleManager:CreateParticle( "particles/dvoreckov_qqe.vpcf", PATTACH_WORLDORIGIN, self.parent )
+	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/dvoreckov/dvoreckov_qqe_zone.vpcf", PATTACH_WORLDORIGIN, self.parent )
 	ParticleManager:SetParticleControl( effect_cast, 0, point )
 	ParticleManager:SetParticleControl( effect_cast, 1, point )
 	ParticleManager:SetParticleControl( effect_cast, 2, Vector( radius, radius, radius ) )
@@ -1358,7 +1514,7 @@ end
 
 function modifier_dvoreckov_qqe_leap:PlayEffects2( point, radius )
 	point = GetGroundPosition( point, self.parent )
-	local effect_cast = ParticleManager:CreateParticle( "particles/dvoreckov_qqe_impact.vpcf", PATTACH_WORLDORIGIN, self.parent )
+	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/dvoreckov/dvoreckov_qqe_impact.vpcf", PATTACH_WORLDORIGIN, self.parent )
 	ParticleManager:SetParticleControl( effect_cast, 0, point )
 	ParticleManager:SetParticleControl( effect_cast, 1, point )
 	ParticleManager:SetParticleControl( effect_cast, 2, Vector( radius, radius, radius ) )
@@ -1374,8 +1530,7 @@ LinkLuaModifier("modifier_dvoreckov_www_aura_pull",   "heroes/dvoreckov/dvorecko
 
 function dvoreckov_www:Precache( context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_dark_seer/dark_seer_vacuum.vpcf", context )
-	PrecacheResource( "particle", "particles/dvoreckov_www_pull.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/unitazik.vsndevts", context )
+	PrecacheResource( "particle", "particles/heroes/dvoreckov/dvoreckov_www_pull_zone.vpcf", context )
 end
 
 function dvoreckov_www:GetAOERadius()
@@ -1482,7 +1637,7 @@ function modifier_dvoreckov_www_aura_thinker:OnCreated(kv)
         parent:SetAbsOrigin(self.center)
     end
 
-    local pfx = ParticleManager:CreateParticle("particles/dvoreckov_www_pull.vpcf", PATTACH_WORLDORIGIN, nil)
+    local pfx = ParticleManager:CreateParticle("particles/heroes/dvoreckov/dvoreckov_www_pull_zone.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(pfx, 0, self.center)
     ParticleManager:SetParticleControl(pfx, 2, Vector(self.radius, self.radius-100, self.radius))
     self:AddParticle(pfx, false, false, -1, false, false)
@@ -1667,8 +1822,6 @@ LinkLuaModifier( "modifier_dvoreckov_qww", "heroes/dvoreckov/dvoreckov_abilities
 
 function dvoreckov_qww:Precache( context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_ogre_magi/ogre_magi_ignite.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/drunk.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/razbil.vsndevts", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_ogre_magi/ogre_magi_ignite_debuff.vpcf", context )
 end
 
@@ -1780,7 +1933,6 @@ LinkLuaModifier( "modifier_dvoreckov_wwe", "heroes/dvoreckov/dvoreckov_abilities
 function dvoreckov_wwe:Precache( context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_pudge/pudge_rot_recipient.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/pudge/pudge_immortal_arm/pudge_immortal_arm_rot.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/rotik.vsndevts", context )
 end
 
 function dvoreckov_wwe:ProcsMagicStick() return false end
@@ -1899,7 +2051,6 @@ function dvoreckov_eee:Precache( context )
 	PrecacheResource("particle", "particles/units/heroes/hero_snapfire/hero_snapfire_shells_buff.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_sniper/sniper_headshot_slow.vpcf", context)
 	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_snapfire.vsndevts", context)
-	PrecacheResource( "soundfile", "soundevents/dimon.vsndevts", context )
 end
 
 function dvoreckov_eee:OnSpellStart()
@@ -2142,10 +2293,7 @@ function modifier_dvoreckov_eee_debuff:OnCreated()
 	else
 		self.magic_resist_per_stack = 3
 	end
-	self.movespeed_slow_per_stack = 0
-	if self:GetCaster():HasShard() and self.has_facet then
-		self.movespeed_slow_per_stack = self:GetAbility():GetSpecialValueFor( "movespeed_slow_per_stack" )
-	end
+	self.movespeed_slow_per_stack = self:GetAbility():GetSpecialValueFor( "movespeed_slow_per_stack" )
 	if not IsServer() then return end
 	self:SetStackCount( 1 )
 end
@@ -2180,8 +2328,13 @@ end
 
 dvoreckov_qee = class({})
 
+function dvoreckov_qee:Spawn()
+	CustomIndicator:RegisterLinear(self, { radius = "wave_width", range = function(ability, position)
+		return ability:GetCastRange(position, nil)
+	end })
+end
+
 function dvoreckov_qee:Precache(context)
-	PrecacheResource("soundfile", "soundevents/ebalo.vsndevts", context)
 	PrecacheResource("particle", "particles/econ/items/drow/drow_arcana/drow_arcana_silence_wave.vpcf", context)
 	PrecacheResource("particle", "particles/econ/items/drow/drow_arcana/drow_arcana_silence_impact_dust.vpcf", context)
 end
@@ -2190,7 +2343,7 @@ function dvoreckov_qee:GetBehavior()
     if self:GetCaster():HasTalent("special_bonus_unique_dvoreckov_7") then
         return DOTA_ABILITY_BEHAVIOR_NO_TARGET + DOTA_ABILITY_BEHAVIOR_HIDDEN + DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE
     end
-    return DOTA_ABILITY_BEHAVIOR_POINT + DOTA_ABILITY_BEHAVIOR_HIDDEN + DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE
+    return DOTA_ABILITY_BEHAVIOR_POINT + DOTA_ABILITY_BEHAVIOR_HIDDEN + DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE + DOTA_ABILITY_BEHAVIOR_AOE
 end
 
 function dvoreckov_qee:OnSpellStart()
@@ -2320,7 +2473,6 @@ dvoreckov_wee = dvoreckov_wee or class({})
 LinkLuaModifier( "modifier_dvoreckov_wee", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
 
 function dvoreckov_wee:Precache(context)
-	PrecacheResource("soundfile", "soundevents/pubg.vsndevts", context )
 	PrecacheResource("particle", "particles/units/heroes/hero_undying/undying_fg_aura.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_dragon_knight/dragon_knight_transform_green.vpcf", context)
 end
@@ -2398,7 +2550,6 @@ LinkLuaModifier( "modifier_dvoreckov_qwe_debuff", "heroes/dvoreckov/dvoreckov_ab
 LinkLuaModifier( "modifier_dvoreckov_qwe_nonchanneled", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
 
 function dvoreckov_qwe:Precache(context)
-	PrecacheResource( "soundfile", "soundevents/vpis.vsndevts", context )
 	PrecacheResource( "particle_folder", "particles/booom", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_huskar/huskar_inner_fire.vpcf", context )
 end

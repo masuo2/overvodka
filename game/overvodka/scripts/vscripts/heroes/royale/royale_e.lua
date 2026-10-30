@@ -7,7 +7,6 @@ LinkLuaModifier("modifier_royale_e_rage_aura", "heroes/royale/royale_e", LUA_MOD
 royale_e = class({})
 
 function royale_e:Precache(context)
-    PrecacheResource("soundfile", "soundevents/royale_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/units/heroes/hero_ancient_apparition/ancient_apparition_freeze_stacks.vpcf", context)
     PrecacheResource("particle", "particles/royale_rage.vpcf", context)
     PrecacheResource("particle", "particles/royale_freeze.vpcf", context)

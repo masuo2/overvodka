@@ -1,4 +1,11 @@
 sasavot_q = class({})
+
+function sasavot_q:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/sasavot_sounds.vsndevts", context)
+    PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_sniper.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/sasavot/sasavot_q_projectile.vpcf", context)
+    PrecacheResource("particle", "particles/units/heroes/hero_sniper/sniper_crosshair.vpcf", context)
+end
 LinkLuaModifier( "modifier_sasavot_q", "heroes/sasavot/modifier_sasavot_q", LUA_MODIFIER_MOTION_NONE )
 
 function sasavot_q:GetCastPoint()
@@ -44,7 +51,7 @@ end
 function sasavot_q:OnSpellStart()
 	local caster = self:GetCaster()
 	local target = self:GetCursorTarget()
-	local projectile_name = "particles/clockwerk_2022_cc_rocket_flare_new.vpcf"
+	local projectile_name = "particles/heroes/sasavot/sasavot_q_projectile.vpcf"
 	local projectile_speed = self:GetSpecialValueFor("projectile_speed")
 
 	local info = {

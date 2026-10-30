@@ -1,8 +1,6 @@
 energosik = class({})
 
-function energosik:Precache(context)
-    PrecacheResource("soundfile", "soundevents/redbull.vsndevts", context)
-end
+
 
 function energosik:OnSpellStart()
     if not IsServer() then return end

@@ -154,7 +154,7 @@ function modifier_c4_bomb:ExplodeBomb()
             ApplyDamage(damage_table)
         end
     end
-    local particle_cast = "particles/c4_explosion.vpcf"
+    local particle_cast = "particles/heroes/cheater/c4_bomb_explosion.vpcf"
     local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, bomb)
     bomb:ForceKill(false)
 end

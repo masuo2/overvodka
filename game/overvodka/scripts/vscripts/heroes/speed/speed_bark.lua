@@ -3,9 +3,7 @@ LinkLuaModifier( "modifier_speed_bark_effect", "heroes/speed/speed_bark", LUA_MO
 speed_bark = class({})
 
 function speed_bark:Precache( context )
-    PrecacheResource( "soundfile", "soundevents/speed_bark.vsndevts", context)
-    PrecacheResource( "soundfile", "soundevents/blue.vsndevts", context)
-    PrecacheResource( "particle", "particles/speed_bark_cast.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/speed/speed_bark_cast.vpcf", context )
     PrecacheResource( "particle", "particles/units/heroes/hero_lycan/lycan_summon_wolves_spawn.vpcf", context )
     PrecacheResource( "particle", "particles/units/heroes/hero_dragon_knight/dragon_knight_transform_blue.vpcf", context )
 end
@@ -38,7 +36,7 @@ function speed_bark:OnSpellStart()
         unit:AddNewModifier(caster, self, "modifier_speed_bark_effect", { duration = duration })
     end
     local p = ParticleManager:CreateParticle(
-        "particles/speed_bark_cast.vpcf",
+        "particles/heroes/speed/speed_bark_cast.vpcf",
         PATTACH_ABSORIGIN_FOLLOW,
         caster
     )

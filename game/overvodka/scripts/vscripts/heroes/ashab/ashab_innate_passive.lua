@@ -2,6 +2,15 @@ LinkLuaModifier("modifier_ashab_innate_handler", "heroes/ashab/ashab_innate_pass
 LinkLuaModifier("modifier_ashab_innate", "heroes/ashab/ashab_innate_passive", LUA_MODIFIER_MOTION_NONE)
 
 ashab_innate						= class({})
+
+function ashab_innate:Precache(context)
+	PrecacheResource("particle", "particles/heroes/ashab/ashab_innate_impact.vpcf", context)
+	PrecacheResource("particle", "particles/status_fx/status_effect_stickynapalm.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/ashab/ashab_innate_debuff.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/ashab/ashab_innate_stacks.vpcf", context)
+end
+
+
 modifier_ashab_innate_handler		= class({})
 modifier_ashab_innate				= class({})
 
@@ -21,7 +30,7 @@ function ashab_innate:OnSpellStart()
     local duration = self:GetSpecialValueFor("duration")
 	caster:EmitSound("Hero_Batrider.StickyNapalm.Cast")
 	
-	self.napalm_impact_particle = ParticleManager:CreateParticle("particles/batrider_stickynapalm_impact_new.vpcf", PATTACH_WORLDORIGIN, caster)
+	self.napalm_impact_particle = ParticleManager:CreateParticle("particles/heroes/ashab/ashab_innate_impact.vpcf", PATTACH_WORLDORIGIN, caster)
 	ParticleManager:SetParticleControl(self.napalm_impact_particle, 0, cursor_position)
 	ParticleManager:SetParticleControl(self.napalm_impact_particle, 1, Vector(radius, 0, 0))
 	ParticleManager:SetParticleControl(self.napalm_impact_particle, 2, caster:GetAbsOrigin())
@@ -138,7 +147,7 @@ function modifier_ashab_innate:OnCreated()
 	
 	self:SetStackCount(1)
 	
-	self.stack_particle = ParticleManager:CreateParticleForTeam("particles/batrider_stickynapalm_stack_new.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent(), self:GetCaster():GetTeamNumber())
+	self.stack_particle = ParticleManager:CreateParticleForTeam("particles/heroes/ashab/ashab_innate_stacks.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent(), self:GetCaster():GetTeamNumber())
 	ParticleManager:SetParticleControl(self.stack_particle, 1, Vector(math.floor(self:GetStackCount() / 10), self:GetStackCount() % 10, 0))
 	self:AddParticle(self.stack_particle, false, false, -1, false, false)
 end
@@ -174,7 +183,7 @@ end
 
 function modifier_ashab_innate:OnTakeDamage(keys)
 	if keys.attacker == self:GetCaster() and keys.unit == self:GetParent() and (not keys.inflictor or not self.non_trigger_inflictors[keys.inflictor:GetName()]) and bit.band(keys.damage_flags, DOTA_DAMAGE_FLAG_REFLECTION) ~= DOTA_DAMAGE_FLAG_REFLECTION then
-		self.damage_debuff_particle = ParticleManager:CreateParticle("particles/batrider_napalm_damage_debuff_new.vpcf", PATTACH_ABSORIGIN, self:GetParent())
+		self.damage_debuff_particle = ParticleManager:CreateParticle("particles/heroes/ashab/ashab_innate_debuff.vpcf", PATTACH_ABSORIGIN, self:GetParent())
 		ParticleManager:ReleaseParticleIndex(self.damage_debuff_particle)
 		self.damage_debuff_particle = nil
 		

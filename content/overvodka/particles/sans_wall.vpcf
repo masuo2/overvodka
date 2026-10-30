@@ -429,7 +429,7 @@
 			m_ModelList = 
 			[
 				{
-					m_model = resource:"sans/bones.vmdl"
+					m_model = resource:"models/sans/bones.vmdl"
 				},
 			]
 			m_bForceLoopingAnimation = true

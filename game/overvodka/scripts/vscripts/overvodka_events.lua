@@ -67,7 +67,6 @@ end
 function OvervodkaEvents:Init()
     if not IsServer() then return end
     if self.initialized then return end
-    if IsInToolsMode() then return end
     if not overvodka_events then return end
 
     local state = GameRules:State_Get()
@@ -103,7 +102,7 @@ function OvervodkaEvents:Init()
 
     self:ScheduleGoldenRainEvents()
     self:ScheduleHamsterEvents()
-    self:ScheduleBombardiroEvents()
+    -- self:ScheduleBombardiroEvents()
 end
 
 

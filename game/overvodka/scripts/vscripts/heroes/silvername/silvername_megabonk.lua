@@ -3,6 +3,8 @@ LinkLuaModifier( "modifier_silvername_megabonk_use", "heroes/silvername/silverna
 
 silvername_megabonk = class({})
 
+
+
 function silvername_megabonk:GetIntrinsicModifierName()
 	return "modifier_silvername_megabonk"
 end
@@ -35,12 +37,12 @@ function modifier_silvername_megabonk:OnCreated()
 end
 
 function modifier_silvername_megabonk:OnAbilityFullyCast( params )
-    if not IsServer() then return end
+	if not IsServer() then return end
+	if not self:GetCaster():HasScepter() then return end
 	if params.unit~=self:GetCaster() then return end
 	if params.ability==self:GetAbility() then return end
 	if self:GetCaster():PassivesDisabled() then return end
-    if not self:GetCaster():HasAbility(params.ability:GetAbilityName()) then return end
-
+	if not params.ability:IsItem() and not self:GetCaster():HasAbility(params.ability:GetAbilityName()) then return end
 	if not params.target then return end
 	if bit.band( params.ability:GetBehaviorInt(), DOTA_ABILITY_BEHAVIOR_POINT ) ~= 0 then return end
 	if bit.band( params.ability:GetBehaviorInt(), DOTA_ABILITY_BEHAVIOR_OPTIONAL_UNIT_TARGET ) ~= 0 then return end

@@ -101,7 +101,7 @@ function _ScoreboardUpdater_UpdatePlayerPanel( scoreboardConfig, playersContaine
 		}
 		else
 		{
-			_ScoreboardUpdater_SetTextSafe( playerPanel, "HeroName", $.Localize( "#"+playerInfo.player_selected_hero ) )
+			_ScoreboardUpdater_SetTextSafe( playerPanel, "HeroName", GetHeroSkinDisplayName(playerInfo.player_selected_hero, playerId) )
 		}
 		
 		var heroNameAndDescription = playerPanel.FindChildInLayoutFile( "HeroNameAndDescription" );
@@ -113,7 +113,7 @@ function _ScoreboardUpdater_UpdatePlayerPanel( scoreboardConfig, playersContaine
 			}
 			else
 			{
-				heroNameAndDescription.SetDialogVariable( "hero_name", $.Localize( "#"+playerInfo.player_selected_hero ) );
+				heroNameAndDescription.SetDialogVariable( "hero_name", GetHeroSkinDisplayName(playerInfo.player_selected_hero, playerId) );
 			}
 			heroNameAndDescription.SetDialogVariableInt( "hero_level",  playerInfo.player_level );
 		}		

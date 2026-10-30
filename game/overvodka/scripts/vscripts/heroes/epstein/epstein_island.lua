@@ -7,6 +7,8 @@ LinkLuaModifier("modifier_epstein_island_enemy_aura_thinker", "heroes/epstein/ep
 LinkLuaModifier("modifier_epstein_island_enemy_tethered", "heroes/epstein/epstein_island", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_epstein_island_zone_thinker", "heroes/epstein/epstein_island", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_epstein_island_on_island",    "heroes/epstein/epstein_island", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pantera_island_collapse",    "heroes/epstein/epstein_island", LUA_MODIFIER_MOTION_HORIZONTAL)
+LinkLuaModifier("modifier_pantera_island_caster_buff", "heroes/epstein/epstein_island", LUA_MODIFIER_MOTION_NONE)
 
 local epstein_forbidden_units = {
     ["npc_dota_c4_bomb"] = true,
@@ -21,37 +23,55 @@ local epstein_forbidden_units = {
 }
 
 epstein_island = class({})
+epstein_island_pantera = class(epstein_island)
+
+
+
+local function IslandModifier(ability, suffix)
+    local prefix = ability and ability:GetAbilityName() == "epstein_island_pantera" and "modifier_pantera_island_" or "modifier_epstein_island_"
+    return prefix .. suffix
+end
 
 function epstein_island:Precache(ctx)
-    PrecacheResource("particle", "particles/epstein_island_pull.vpcf", ctx)
-    PrecacheResource("particle", "particles/epstein_island_screen_effect.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/epstein_sounds.vsndevts", ctx)
-    PrecacheResource("particle", "particles/epstein_innate.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/epstein/epstein_island_pull.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/epstein/epstein_island_screen_overlay.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/epstein/epstein_innate_marker.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_void_spirit/dissimilate/void_spirit_dissimilate_exit.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/events/ti7/blink_dagger_end_ti7_lvl2.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/events/ti7/blink_dagger_start_ti7_lvl2.vpcf", ctx)
-    PrecacheResource("particle", "particles/epstein_island_smoke.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/epstein/epstein_island_teleport_smoke.vpcf", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_void_spirit.vsndevts", ctx)
 end
 
 function epstein_island:OnAbilityPhaseStart()
     if not IsServer() then return end
-    EmitSoundOn("epstein_island_cast", self:GetCaster())
+    self._use_pantera_sound = self:GetAbilityName() == "epstein_island_pantera"
+    self._phase_sound_name = self._use_pantera_sound and "pantera_r_cast" or "epstein_island_cast"
+    EmitSoundOn(self._phase_sound_name, self:GetCaster())
     return true
 end
 
 function epstein_island:OnAbilityPhaseInterrupted()
     if not IsServer() then return end
-    StopSoundOn("epstein_island_cast", self:GetCaster())
+    StopSoundOn(self._phase_sound_name or "epstein_island_cast", self:GetCaster())
+    self._phase_sound_name = nil
+    self._use_pantera_sound = nil
 end
 
 function epstein_island:OnSpellStart()
     if not IsServer() then return end
 
     local caster = self:GetCaster()
-    EmitSoundOn("epstein_island_music", caster)
+    local usePanteraSound = self._use_pantera_sound
+    if usePanteraSound == nil then
+        usePanteraSound = self:GetAbilityName() == "epstein_island_pantera"
+    end
+    self._phase_sound_name = nil
+    self._use_pantera_sound = nil
+    EmitSoundOn(usePanteraSound and "pantera_r" or "epstein_island_music", caster)
     local origin = caster:GetAbsOrigin()
     caster:StopSound("epstein_dance")
+    caster:StopSound("pantera_dance")
     StopGlobalSound( "5opka_r" )
     StopGlobalSound( "stray_scepter" )
     StopGlobalSound( "evelone_r_ambient" )
@@ -81,7 +101,7 @@ function epstein_island:OnSpellStart()
         caster._epstein_island_ctrl_entindex = thinker:entindex()
     end
 
-    local effect_cast = ParticleManager:CreateParticle( "particles/epstein_island_pull.vpcf", PATTACH_WORLDORIGIN, nil )
+    local effect_cast = ParticleManager:CreateParticle( "particles/heroes/epstein/epstein_island_pull.vpcf", PATTACH_WORLDORIGIN, nil )
 	ParticleManager:SetParticleControl( effect_cast, 0, origin )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( 700, 700, 700 ) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
@@ -310,7 +330,7 @@ function modifier_epstein_island_controller:ApplyCollapseToSet(entindex_set, cen
     for entindex, _ in pairs(entindex_set) do
         local u = EntIndexToHScript(entindex)
         if _IsValidAliveUnit(u) then
-            u:AddNewModifier(self.caster, self.ability, "modifier_epstein_island_collapse", {
+            u:AddNewModifier(self.caster, self.ability, IslandModifier(self.ability, "collapse"), {
                 duration = duration, center_x = center.x, center_y = center.y, center_z = center.z,
             })
         end
@@ -340,7 +360,7 @@ function modifier_epstein_island_controller:TeleportAndScatterSet(entindex_set, 
     ParticleManager:SetParticleControl(p, 0, target_center)
     ParticleManager:ReleaseParticleIndex(p)
 
-    local p2 = ParticleManager:CreateParticle("particles/epstein_island_smoke.vpcf", PATTACH_WORLDORIGIN, nil)
+    local p2 = ParticleManager:CreateParticle("particles/heroes/epstein/epstein_island_teleport_smoke.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(p2, 0, target_center)
     ParticleManager:ReleaseParticleIndex(p2)
     
@@ -510,7 +530,7 @@ function modifier_epstein_island_aura_thinker:OnCreated(kv)
 end
 
 function modifier_epstein_island_aura_thinker:IsAura() return true end
-function modifier_epstein_island_aura_thinker:GetModifierAura() return "modifier_epstein_island_caster_buff" end
+function modifier_epstein_island_aura_thinker:GetModifierAura() return IslandModifier(self:GetAbility(), "caster_buff") end
 function modifier_epstein_island_aura_thinker:GetAuraRadius() return self.radius or 0 end
 function modifier_epstein_island_aura_thinker:GetAuraDuration() return 0.3 end
 function modifier_epstein_island_aura_thinker:GetAuraSearchTeam() return DOTA_UNIT_TARGET_TEAM_FRIENDLY end
@@ -539,11 +559,11 @@ function modifier_epstein_island_caster_buff:IsPurgable() return false end
 function modifier_epstein_island_caster_buff:OnCreated()
     self.ability = self:GetAbility()
     if not self.ability then return end
-    self.talent = self:GetCaster():HasTalent("special_bonus_unique_epstein_8")
+    self.talent = self:GetCaster():HasTalent("special_bonus_unique_epstein_8") or self:GetCaster():HasTalent("special_bonus_unique_epstein_8_pantera")
     self.damage_reduction_pct = self.ability:GetSpecialValueFor("caster_damage_reduction_pct")
     self.status_resist = self.ability:GetSpecialValueFor("caster_status_resistance")
     if not IsServer() then return end
-    local effect_cast = ParticleManager:CreateParticleForPlayer( "particles/epstein_island_screen_effect.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent(), self:GetParent():GetPlayerOwner() )
+    local effect_cast = ParticleManager:CreateParticleForPlayer( "particles/heroes/epstein/epstein_island_screen_overlay.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent(), self:GetParent():GetPlayerOwner() )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector(1,0,0) )
 	self:AddParticle(effect_cast, false, false, -1, false, false)
     if not self.talent then return end
@@ -609,7 +629,7 @@ function modifier_epstein_island_enemy_tethered:OnCreated()
     self.enemy_as = self:GetAbility():GetSpecialValueFor("enemy_as")
     if not IsServer() then return end
     if not self:GetParent():IsRealHero() or self:GetParent():IsIllusion() then return end
-    local effect_cast = ParticleManager:CreateParticleForPlayer("particles/epstein_island_screen_effect.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent(), self:GetParent():GetPlayerOwner())
+    local effect_cast = ParticleManager:CreateParticleForPlayer("particles/heroes/epstein/epstein_island_screen_overlay.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent(), self:GetParent():GetPlayerOwner())
     ParticleManager:SetParticleControl(effect_cast, 1, Vector(1,0,0))
     self:AddParticle(effect_cast, false, false, -1, false, false)
 end
@@ -664,3 +684,6 @@ function modifier_epstein_island_on_island:IsPurgable() return false end
 function modifier_epstein_island_on_island:GetAttributes()
     return MODIFIER_ATTRIBUTE_IGNORE_INVULNERABLE
 end
+
+modifier_pantera_island_collapse = modifier_epstein_island_collapse
+modifier_pantera_island_caster_buff = modifier_epstein_island_caster_buff

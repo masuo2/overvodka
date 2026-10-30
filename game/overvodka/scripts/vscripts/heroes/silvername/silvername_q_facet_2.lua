@@ -5,6 +5,10 @@ LinkLuaModifier("modifier_silvername_q_facet_2_buff",    "heroes/silvername/silv
 
 silvername_q_facet_2 = class({})
 
+function silvername_q_facet_2:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/silvername_sounds.vsndevts", context)
+end
+
 function silvername_q_facet_2:OnAbilityPhaseStart()
     EmitSoundOn("silvername_q_facet_2", self:GetCaster())
     return true

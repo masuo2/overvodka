@@ -4,6 +4,8 @@ LinkLuaModifier("modifier_leon_w_facet",        "heroes/leon/leon_w", LUA_MODIFI
 
 leon_w = class({})
 
+
+
 function leon_w:GetIntrinsicModifierName()
     return "modifier_leon_w_facet"
 end

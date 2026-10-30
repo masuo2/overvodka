@@ -7,8 +7,7 @@ LinkLuaModifier("modifier_seregga_r_reveal", "heroes/seregga/seregga_r", LUA_MOD
 seregga_r = class({})
 
 function seregga_r:Precache(ctx)
-    PrecacheResource("particle", "particles/seregga_r.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/seregga_sounds.vsndevts", ctx)
+    PrecacheResource("particle", "particles/heroes/seregga/seregga_r_zone.vpcf", ctx)
 end
 
 function seregga_r:GetAOERadius()
@@ -69,7 +68,7 @@ function modifier_seregga_r_field:OnCreated()
 
     self.origin = self.parent:GetAbsOrigin()
 
-    self.pfx = ParticleManager:CreateParticle("particles/seregga_r.vpcf", PATTACH_WORLDORIGIN, nil)
+    self.pfx = ParticleManager:CreateParticle("particles/heroes/seregga/seregga_r_zone.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(self.pfx, 0, self.origin)
     ParticleManager:SetParticleControl(self.pfx, 1, Vector(self.radius, 0, 0))
     if not global_sounds_muted then

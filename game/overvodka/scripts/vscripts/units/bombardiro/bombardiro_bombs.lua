@@ -90,9 +90,7 @@ function modifier_bombardiro_bombs:OnIntervalThink()
         if caster and not caster:IsNull() and not enemy:IsDebuffImmune() then
             enemy:AddNewModifier(caster, self.ability, "modifier_generic_stunned_lua", { duration = self.stun_duration })
         end
-        if ChaosOrb and ChaosOrb.IsEffectActive and ChaosOrb:IsEffectActive("bombardiro_execute") and IsRealHero(enemy) and not enemy:IsInvulnerable() and not enemy:IsOutOfGame() and not enemy:IsDebuffImmune() then
-            enemy:Kill(self.ability, caster)
-        elseif not enemy:IsDebuffImmune() then
+        if not enemy:IsDebuffImmune() then
             ApplyDamage( damageTable )
         end
     end

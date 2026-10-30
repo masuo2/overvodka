@@ -114,13 +114,13 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/phantom_assassin_stifling_dagger_explosion_points_arcana_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/dagger/dagger_impact_points.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/phantom_assassin_stifling_dagger_explosion_points_b_arcana_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/dagger/dagger_impact_points_b.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/phantom_assassin_stifling_dagger_explosion_flash_arcana_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/dagger/dagger_impact_flash.vpcf"
 		},
 	]
 }

@@ -1,4 +1,6 @@
 peacemaker_shard = class({})
+
+
 LinkLuaModifier( "modifier_peacemaker_shard", "heroes/peacemaker/peacemaker_shard", LUA_MODIFIER_MOTION_NONE )
 
 function peacemaker_shard:GetIntrinsicModifierName()

@@ -4,7 +4,7 @@ LinkLuaModifier( "modifier_mellstroy_shavel_debuff", "heroes/mellstroy/mellstroy
 
 function mellstroy_shavel:Precache( context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_primal_beast/primal_beast_pulverize_hit.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/shavel.vsndevts", context )
+	PrecacheResource("soundfile", "soundevents/heroes/mellstroy_sounds.vsndevts", context)
 end
 
 function mellstroy_shavel:GetAbilityTextureName()

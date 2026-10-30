@@ -14,11 +14,11 @@ function flash_w:GetCastRange(vLocation, hTarget)
 end
 
 function flash_w:Precache(context)
-	PrecacheResource("soundfile", "soundevents/flash_sounds.vsndevts", context)
+	PrecacheResource("soundfile", "soundevents/heroes/flash_sounds.vsndevts", context)
 	PrecacheResource("particle", "particles/econ/items/storm_spirit/strom_spirit_ti8/gold_storm_spirit_ti8_overload_active_h.vpcf", context)
 	PrecacheResource("particle", "particles/econ/events/ti7/maelstorm_ti7.vpcf", context)
-	PrecacheResource("particle", "particles/maelstorm_ti7_immortal.vpcf", context)
-	PrecacheResource("particle", "particles/gold_storm_spirit_ti8_overload_active_h_immortal.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/flash/skins/blackflash/flash_w_lightning.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/flash/skins/blackflash/flash_w_overload_impact.vpcf", context)
 end
 
 function flash_w:GetIntrinsicModifierName()
@@ -31,7 +31,7 @@ function flash_w:OnOrbImpact( params )
 	EmitSoundOn("flash_w_"..RandomInt(1,2), params.target)
 	local name = "particles/econ/events/ti7/maelstorm_ti7.vpcf"
 	if self:GetCaster():HasModifier("modifier_overvodka_store_skin_6") then
-		name = "particles/maelstorm_ti7_immortal.vpcf"
+		name = "particles/heroes/flash/skins/blackflash/flash_w_lightning.vpcf"
 	end
 	local p = ParticleManager:CreateParticle(name, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
 	ParticleManager:SetParticleControlEnt( p, 0, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_attack1", Vector(0,0,0), true )
@@ -39,7 +39,7 @@ function flash_w:OnOrbImpact( params )
 	ParticleManager:ReleaseParticleIndex(p)
 	local name2 = "particles/econ/items/storm_spirit/strom_spirit_ti8/gold_storm_spirit_ti8_overload_active_h.vpcf"
 	if self:GetCaster():HasModifier("modifier_overvodka_store_skin_6") then
-		name2 = "particles/gold_storm_spirit_ti8_overload_active_h_immortal.vpcf"
+		name2 = "particles/heroes/flash/skins/blackflash/flash_w_overload_impact.vpcf"
 	end
 	local p = ParticleManager:CreateParticle(name2, PATTACH_ABSORIGIN_FOLLOW, params.target)
 	ParticleManager:ReleaseParticleIndex(p)

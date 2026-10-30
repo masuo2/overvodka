@@ -4,11 +4,10 @@ LinkLuaModifier( "modifier_t2x2_w_debuff", "heroes/t2x2/t2x2_w", LUA_MODIFIER_MO
 t2x2_w = class({})
 
 function t2x2_w:Precache( context )
-    PrecacheResource( "soundfile", "soundevents/t2x2_sounds.vsndevts", context)
     PrecacheResource( "particle", "particles/units/heroes/hero_huskar/huskar_aoe_heal.vpcf", context )
     PrecacheResource( "particle", "particles/units/heroes/hero_mars/mars_arena_of_blood_heal.vpcf", context )
     PrecacheResource( "particle", "particles/econ/items/wraith_king/wraith_king_arcana/wk_arc_slow_debuff.vpcf", context )
-    PrecacheResource( "particle", "particles/t2x2_w_bad.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/t2x2/t2x2_w_enemy_cast.vpcf", context )
 end
 
 function t2x2_w:OnSpellStart()
@@ -23,7 +22,7 @@ function t2x2_w:OnSpellStart()
         team = DOTA_UNIT_TARGET_TEAM_ENEMY
         effect = "modifier_t2x2_w_debuff"
         sound = "t2x2_w_debuff"
-        particle = "particles/t2x2_w_bad.vpcf"
+        particle = "particles/heroes/t2x2/t2x2_w_enemy_cast.vpcf"
     end
     local radius = self:GetSpecialValueFor("radius")
     local duration = self:GetSpecialValueFor("duration")

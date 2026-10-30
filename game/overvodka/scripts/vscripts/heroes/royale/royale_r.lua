@@ -5,7 +5,6 @@ LinkLuaModifier("modifier_overvodka_creep", "modifiers/modifier_overvodka_creep"
 royale_r = class({})
 
 function royale_r:Precache(context)
-    PrecacheResource("soundfile", "soundevents/royale_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/megaknight_attack.vpcf", context)
     PrecacheResource("particle", "particles/royale_die.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_sandking/sandking_epicenter.vpcf", context)
@@ -228,10 +227,7 @@ function modifier_royale_megaknight:OnDeath(params)
     if attacker == self:GetParent() and victim:IsRealHero() and attacker:GetTeamNumber() ~= victim:GetTeamNumber() then
         local ability = self:GetCaster():FindAbilityByName("royale_r")
         if ability then
-            local cd = ability:GetCooldownTimeRemaining()
-            local new_cd = math.max(cd - cdr, 0)
-            ability:EndCooldown()
-            if new_cd > 0 then ability:StartCooldown(new_cd) end
+            Cooldowns:ReduceRemaining(ability, cdr)
         end
     end
 end

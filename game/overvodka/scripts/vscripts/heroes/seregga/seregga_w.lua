@@ -3,9 +3,8 @@ LinkLuaModifier("modifier_seregga_w_debuff", "heroes/seregga/seregga_w", LUA_MOD
 seregga_w = class({})
 
 function seregga_w:Precache(ctx)
-    PrecacheResource("particle", "particles/seregga_w_proj_2.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/seregga/seregga_w_projectile_2.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/dark_willow/dark_willow_ti8_immortal_head/dw_crimson_ti8_immortal_cursed_crownenergy.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/seregga_sounds.vsndevts", ctx)
 end
 
 function seregga_w:_BeginCastChain()
@@ -53,7 +52,7 @@ function seregga_w:OnSpellStart()
         Target = target,
         Source = caster,
         Ability = self,
-        EffectName = "particles/seregga_w_proj_2.vpcf",
+        EffectName = "particles/heroes/seregga/seregga_w_projectile_2.vpcf",
         iMoveSpeed = 800,
         bDodgeable = true,
         bProvidesVision = true,
@@ -169,7 +168,7 @@ function seregga_w:_FireBounce(from_unit, to_unit, cast_id, new_dur)
         Target = to_unit,
         Source = from_unit,
         Ability = self,
-        EffectName = "particles/seregga_w_proj_2.vpcf",
+        EffectName = "particles/heroes/seregga/seregga_w_projectile_2.vpcf",
         iMoveSpeed = 800,
         bDodgeable = true,
         bProvidesVision = true,

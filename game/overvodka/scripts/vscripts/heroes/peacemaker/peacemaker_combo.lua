@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_peacemaker_combo", "heroes/peacemaker/peacemaker_combo
 
 peacemaker_combo = class({})
 
+
+
 function peacemaker_combo:GetIntrinsicModifierName()
     return "modifier_peacemaker_combo"
 end

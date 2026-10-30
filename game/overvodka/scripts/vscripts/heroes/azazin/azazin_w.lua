@@ -6,11 +6,11 @@ azazin_w = class({})
 
 function azazin_w:Precache(context)
     PrecacheResource("particle", "particles/econ/items/earthshaker/earthshaker_arcana/earthshaker_arcana_spawn.vpcf", context)
-    PrecacheResource("particle", "particles/azazin_w_radius.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/azazin/azazin_w_pulse.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/earthshaker/earthshaker_arcana/earthshaker_arcana_death.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/hoodwink/hoodwink_2022_taunt/hoodwink_2022_taunt_blossom_music_notes.vpcf", context)
-    PrecacheResource("particle", "particles/azazin_w_root.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/azazin_w.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/azazin/azazin_w_root_debuff.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/azazin_sounds.vsndevts", context)
 end
 
 function azazin_w:GetAOERadius()
@@ -101,7 +101,7 @@ function modifier_azazin_w:OnIntervalThink()
     local parent = self:GetParent()
     local ability = self:GetAbility()
     local radius = ability:GetSpecialValueFor("radius")
-    local caster_particle = ParticleManager:CreateParticle( "particles/azazin_w_radius.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    local caster_particle = ParticleManager:CreateParticle( "particles/heroes/azazin/azazin_w_pulse.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     ParticleManager:ReleaseParticleIndex(caster_particle)
     local targets = FindUnitsInRadius(parent:GetTeamNumber(), parent:GetAbsOrigin(), nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO, 0, FIND_ANY_ORDER, false)
     local damage_table = {
@@ -208,7 +208,7 @@ function modifier_azazin_w_root:CheckState()
 end
 
 function modifier_azazin_w_root:GetEffectName()
-    return "particles/azazin_w_root.vpcf"
+    return "particles/heroes/azazin/azazin_w_root_debuff.vpcf"
 end
 
 function modifier_azazin_w_root:GetEffectAttachType()

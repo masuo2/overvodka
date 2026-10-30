@@ -8,7 +8,6 @@ function peacemaker_scepter:Precache(ctx)
     PrecacheResource("particle", "particles/econ/items/void_spirit/void_spirit_immortal_2021/void_spirit_immortal_2021_astral_step_impact.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/spectre/spectre_arcana/spectre_arcana_loadout_spawn_v2.vpcf", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_void_spirit.vsndevts", ctx)
-    PrecacheResource("soundfile", "soundevents/peacemaker_sounds.vsndevts", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_juggernaut.vsndevts", ctx)
     PrecacheUnitByNameSync("npc_peacemaker_vigilante", ctx)
 end

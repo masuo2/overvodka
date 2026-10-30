@@ -3,18 +3,7 @@ require('server/debug_panel')
 require('util/custom_indicator')
 
 if IsServer() then
-    ListenToGameEvent("player_chat", function(keys)
-        local pid = keys.playerid
-        if pid == nil then return end
-
-        local hero = PlayerResource:GetSelectedHeroName(pid) or ""
-        CustomGameEventManager:Send_ServerToAllClients("overvodka_player_chat", {
-            playerid = pid,
-            hero = hero,
-            text = keys.text or "",
-            teamonly = keys.teamonly or 0,
-        })
-    end, nil)
+    SendToServerConsole("dota_wearables_clientside false")
     ListenToGameEvent("game_rules_state_change", function()
         local state = GameRules:State_Get()
         if state == 10 then
@@ -35,7 +24,7 @@ if IsClient() then
     require( 'util/functions_client' )
     SendToConsole("voice_vox 0")
     Convars:SetInt("voice_vox", 0)
-    Convars:SetBool("dota_clientside_wearables", false)
+    SendToConsole("dota_clientside_wearables false")
     
     ListenToGameEvent("game_rules_state_change", function()
         local state = GameRules:State_Get()

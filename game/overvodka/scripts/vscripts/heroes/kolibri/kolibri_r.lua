@@ -3,18 +3,17 @@ LinkLuaModifier("modifier_kolibri_r_orbit", "heroes/kolibri/kolibri_r", LUA_MODI
 kolibri_r = class({})
 
 function kolibri_r:Precache(ctx)
-	PrecacheResource( "particle", "particles/kolibri_r_attack.vpcf", ctx )
-    PrecacheResource( "particle", "particles/kolibri_r.vpcf", ctx)
-    PrecacheResource( "soundfile", "soundevents/kolibri_sounds.vsndevts", ctx )
-    PrecacheResource( "particle", "particles/kolibri_r_buff.vpcf", ctx )
-    PrecacheResource( "particle", "particles/kolibri_r_cast.vpcf", ctx )
+	PrecacheResource( "particle", "particles/heroes/kolibri/kolibri_r_attack.vpcf", ctx )
+    PrecacheResource( "particle", "particles/heroes/kolibri/kolibri_r_cast.vpcf", ctx)
+    PrecacheResource( "particle", "particles/heroes/kolibri/kolibri_r_buff.vpcf", ctx )
+    PrecacheResource( "particle", "particles/heroes/kolibri/kolibri_r_precast.vpcf", ctx )
     PrecacheResource( "particle", "particles/econ/items/jakiro/jakiro_ti10_immortal/jakiro_ti10_macropyre_projectile_flame_child_blue.vpcf", ctx )
 end
 
 function kolibri_r:OnAbilityPhaseStart()
     if not IsServer() then return true end
     EmitSoundOn( "kolibri_r", self:GetCaster() )
-    self.precast_particle = ParticleManager:CreateParticle( "particles/kolibri_r_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+    self.precast_particle = ParticleManager:CreateParticle( "particles/heroes/kolibri/kolibri_r_precast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
     ParticleManager:SetParticleControlEnt(self.precast_particle, 0, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
     ParticleManager:SetParticleControl(self.precast_particle, 1, self:GetCaster():GetAbsOrigin()+self:GetCaster():GetForwardVector()*100+Vector(0,0,150))
     ParticleManager:SetParticleControl(self.precast_particle, 3, self:GetCaster():GetAbsOrigin()+self:GetCaster():GetForwardVector()*100+Vector(0,0,150))
@@ -43,7 +42,7 @@ function kolibri_r:OnSpellStart()
     local duration = self:GetSpecialValueFor("duration")
     caster:AddNewModifier(caster, self, "modifier_kolibri_r", { duration = duration })
     caster:AddNewModifier(caster, self, "modifier_generic_lifesteal_lua", { duration = duration })
-    local p = ParticleManager:CreateParticle("particles/kolibri_r.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
+    local p = ParticleManager:CreateParticle("particles/heroes/kolibri/kolibri_r_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     ParticleManager:SetParticleControlEnt(p, 0, caster, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
     ParticleManager:SetParticleControlEnt(p, 3, caster, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
     ParticleManager:ReleaseParticleIndex(p)
@@ -56,7 +55,7 @@ modifier_kolibri_r = class({})
 
 function modifier_kolibri_r:IsHidden()   return false end
 function modifier_kolibri_r:IsPurgable() return false end
-function modifier_kolibri_r:GetEffectName() return "particles/kolibri_r_buff.vpcf" end
+function modifier_kolibri_r:GetEffectName() return "particles/heroes/kolibri/kolibri_r_buff.vpcf" end
 
 function modifier_kolibri_r:OnCreated()
     self.parent  = self:GetParent()
@@ -469,7 +468,7 @@ function modifier_kolibri_r_orbit:OnIntervalThink()
 end
 
 function modifier_kolibri_r:PlayEffects( caster, target )
-	local particle_cast = "particles/kolibri_r_attack.vpcf"
+	local particle_cast = "particles/heroes/kolibri/kolibri_r_attack.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, caster )
 	ParticleManager:SetParticleControlEnt(effect_cast, 1, target, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
 	ParticleManager:ReleaseParticleIndex( effect_cast )

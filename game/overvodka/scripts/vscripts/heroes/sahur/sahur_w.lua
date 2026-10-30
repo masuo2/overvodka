@@ -11,12 +11,11 @@ end
 
 function sahur_w:Precache(context)
     PrecacheResource("particle", "particles/units/heroes/hero_phantom_assassin/phantom_assassin_crit_impact.vpcf", context)
-    PrecacheResource("particle", "particles/kirill_stun.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/sahur/sahur_w_impact.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/drow/drow_arcana/drow_arcana_silenced_v2.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_disarm_ti6_debuff.vpcf", context)
     PrecacheResource("particle", "particles/items4_fx/nullifier_mute.vpcf", context)
     PrecacheResource("particle", "particles/generic_gameplay/generic_bashed.vpcf", context)
-	PrecacheResource("soundfile", "soundevents/chto.vsndevts", context )
 end
 
 modifier_sahur_w = class({})
@@ -105,7 +104,7 @@ function modifier_sahur_w:OnAttackLanded(params)
         local actual_duration = chosen.duration * (1 - target:GetStatusResistance())
         target:AddNewModifier(parent, ability, chosen.modifier, { duration = actual_duration })
         EmitSoundOn("chto", parent)
-        local particle = ParticleManager:CreateParticle("particles/kirill_stun.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
+        local particle = ParticleManager:CreateParticle("particles/heroes/sahur/sahur_w_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
         ParticleManager:SetParticleControl(particle, 0, target:GetAbsOrigin())
         ParticleManager:SetParticleControl(particle, 1, Vector(50, 0, 0))
         ParticleManager:SetParticleControl(particle, 3, target:GetAbsOrigin())

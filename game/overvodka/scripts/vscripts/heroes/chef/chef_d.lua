@@ -5,13 +5,11 @@ LinkLuaModifier("modifier_chef_d_buff_facet", "heroes/chef/chef_d", LUA_MODIFIER
 chef_d = class({})
 
 function chef_d:Precache(context)
-    PrecacheResource("particle", "particles/chef_d_proj.vpcf", context)
-    PrecacheResource("particle", "particles/chef_d_aoe.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/chef/chef_d_projectile.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/chef/chef_d_impact.vpcf", context)
     PrecacheResource("particle", "particles/items3_fx/fish_bones_active.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/bristleback/ti7_head_nasal_goo/bristleback_ti7_crimson_nasal_goo_debuff.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_omniknight/omniknight_heavenly_grace_buff.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/chef_d_hit.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/chef_d.vsndevts", context)
 end
 
 function chef_d:GetAOERadius()
@@ -34,7 +32,7 @@ function chef_d:OnSpellStart()
 
     EmitSoundOn("chef_d", caster)
 
-    local flamebreak_particle = ParticleManager:CreateParticle("particles/chef_d_proj.vpcf", PATTACH_WORLDORIGIN, caster)
+    local flamebreak_particle = ParticleManager:CreateParticle("particles/heroes/chef/chef_d_projectile.vpcf", PATTACH_WORLDORIGIN, caster)
 	ParticleManager:SetParticleControl(flamebreak_particle, 0, attack_position)
 	ParticleManager:SetParticleControl(flamebreak_particle, 1, Vector(projectile_speed, projectile_speed, projectile_speed))
 	ParticleManager:SetParticleControl(flamebreak_particle, 5, point)
@@ -78,7 +76,7 @@ function chef_d:OnProjectileHit_ExtraData(htarget, vLocation, table)
     local caster_team = caster:GetTeamNumber()
     local burn_duration = self:GetSpecialValueFor("burn_dur")
     EmitSoundOnLocationWithCaster(vLocation, "chef_d_hit", caster)
-    local explosion_fx = ParticleManager:CreateParticle("particles/chef_d_aoe.vpcf", PATTACH_WORLDORIGIN, nil)
+    local explosion_fx = ParticleManager:CreateParticle("particles/heroes/chef/chef_d_impact.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(explosion_fx, 0, vLocation)
     ParticleManager:SetParticleControl(explosion_fx, 1, Vector(radius, 0, 1))
 

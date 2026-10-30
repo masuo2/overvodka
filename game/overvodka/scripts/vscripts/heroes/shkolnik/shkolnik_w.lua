@@ -3,8 +3,7 @@ LinkLuaModifier( "modifier_shkolnik_armor", "heroes/shkolnik/shkolnik_w", LUA_MO
 
 function shkolnik_w:Precache(context)
 	PrecacheResource( "particle", "particles/units/heroes/hero_ogre_magi/ogre_magi_fireblast.vpcf", context )
-	PrecacheResource( "particle", "particles/marci_unleash_stack_number_new.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/dvoika.vsndevts", context )
+	PrecacheResource( "particle", "particles/heroes/shkolnik/shkolnik_w_counter.vpcf", context )
 end
 
 function shkolnik_w:OnSpellStart()
@@ -56,7 +55,7 @@ function shkolnik_w:PlayEffects( target )
 end
 
 function shkolnik_w:PlayEffects1( target )
-	local particle_cast = "particles/marci_unleash_stack_number_new.vpcf"
+	local particle_cast = "particles/heroes/shkolnik/shkolnik_w_counter.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_OVERHEAD_FOLLOW, target )
 end
 

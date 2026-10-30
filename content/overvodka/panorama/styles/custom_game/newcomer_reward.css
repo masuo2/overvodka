@@ -1,0 +1,327 @@
+#NewcomerRewardOverlay {
+    width: 100%;
+    height: 100%;
+    visibility: collapse;
+    opacity: 0;
+    z-index: 50;
+    transition-property: opacity;
+    transition-duration: 0.18s;
+}
+
+#NewcomerRewardOverlay.Visible {
+    visibility: visible;
+    opacity: 1;
+}
+
+#NewcomerRewardBackdrop {
+    width: 100%;
+    height: 100%;
+    background-color: #00000099;
+}
+
+#NewcomerRewardPanel {
+    width: 650px;
+    height: fit-children;
+    horizontal-align: left;
+    vertical-align: center;
+    position: 10px 0px 0px;
+    flow-children: down;
+    padding: 0px 34px 10px 34px;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#302819), color-stop(0.18, #211d16), to(#11100e));
+    border: 3px solid #a4864f;
+    border-brush: gradient(linear, 0% 0%, 100% 100%, from(#6f5429), color-stop(0.48, #e2c276), to(#6f5429));
+    border-radius: 12px;
+    box-shadow: 0px 0px 30px #000000, 0px 0px 20px #c49b4544;
+    overflow: clip;
+    opacity: 0;
+    pre-transform-scale2d: 0.768;
+    transition-property: opacity, pre-transform-scale2d;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-in-out;
+}
+
+#NewcomerRewardOverlay.Visible #NewcomerRewardPanel {
+    opacity: 1;
+    pre-transform-scale2d: 0.8;
+}
+
+.AspectRatio4x3 #NewcomerRewardPanel {
+    position: 40px 0px 0px;
+}
+
+#NewcomerRewardHeader {
+    width: 100%;
+    height: 94px;
+}
+
+#NewcomerRewardTitle {
+    width: 520px;
+    horizontal-align: center;
+    vertical-align: center;
+    text-align: center;
+    color: #f5e3b3;
+    font-size: 31px;
+    font-weight: bold;
+    text-shadow: 0px 2px 5px #000000, 0px 0px 8px #c9973a33;
+    text-overflow: shrink;
+}
+
+#NewcomerRewardClose {
+    width: 32px;
+    height: 32px;
+    horizontal-align: right;
+    vertical-align: top;
+    margin-top: 12px;
+    margin-right: -20px;
+    background-image: url("s2r://panorama/images/control_icons/close_png.vtex");
+    background-size: contain;
+    background-repeat: no-repeat;
+    wash-color: #c9aa67;
+    transition-property: brightness, transform;
+    transition-duration: 0.12s;
+}
+
+#NewcomerRewardClose:hover {
+    brightness: 2;
+    transform: scaleX(1.06) scaleY(1.06);
+}
+
+#NewcomerRewardStoreCard {
+    width: 340px;
+    height: 370px;
+    horizontal-align: center;
+    flow-children: down;
+    background-color: #25221b;
+    border: 2px solid #5a482b;
+    border-radius: 11px;
+    box-shadow: 0px 7px 24px #000000cc;
+    overflow: clip;
+}
+
+#NewcomerRewardCardVisual {
+    width: 100%;
+    height: 278px;
+    background-color: #111111;
+    border-bottom: 1px solid #5a482b;
+    overflow: clip;
+}
+
+#NewcomerRewardItemImage {
+    width: 100%;
+    height: 270px;
+    horizontal-align: center;
+    vertical-align: top;
+}
+
+#NewcomerRewardRarityStrip {
+    width: 100%;
+    height: 8px;
+    vertical-align: bottom;
+    overflow: clip;
+    z-index: 8;
+}
+
+#NewcomerRewardRarityShine {
+    width: 32%;
+    height: 100%;
+    opacity: 0;
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#ffffff00), color-stop(0.5, #ffffffff), to(#ffffff00));
+    transform: translateX(-110px);
+}
+
+#NewcomerRewardCardFooter {
+    width: 100%;
+    height: fill-parent-flow(1.0);
+    flow-children: down;
+    padding: 10px 14px 8px 14px;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#2a261d), to(#191713));
+}
+
+#NewcomerRewardItemName {
+    width: 100%;
+    height: 35px;
+    horizontal-align: center;
+    text-align: center;
+    color: #f0e0b4;
+    font-size: 22px;
+    font-weight: bold;
+    text-shadow: 0px 2px 6px #000000;
+    text-overflow: shrink;
+}
+
+#NewcomerRewardRarityName {
+    width: 100%;
+    height: 25px;
+    horizontal-align: center;
+    text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-shadow: 0px 1px 4px #000000;
+    text-overflow: shrink;
+}
+
+.SkinRarityCommon #NewcomerRewardRarityStrip {
+    height: 6px;
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#667985), color-stop(0.5, #a9bbc4), to(#667985));
+    box-shadow: 0px 0px 3px #b8cad477;
+}
+
+.SkinRarityCommon #NewcomerRewardRarityName {
+    color: #b8cad4;
+}
+
+.SkinRarityRare #NewcomerRewardRarityStrip {
+    height: 7px;
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#1555bf), color-stop(0.5, #53b8ff), to(#1555bf));
+    box-shadow: 0px 0px 7px #3a9dff99;
+}
+
+.SkinRarityRare #NewcomerRewardRarityName {
+    color: #53b8ff;
+}
+
+.SkinRarityEpic #NewcomerRewardRarityStrip {
+    height: 7px;
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#6b24c9), color-stop(0.5, #e05cff), to(#7a2be2));
+    box-shadow: 0px 0px 9px #c842ffbb;
+}
+
+.SkinRarityEpic #NewcomerRewardRarityName {
+    color: #e05cff;
+}
+
+.SkinRarityLegendary #NewcomerRewardRarityStrip {
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#16b8e8), color-stop(0.33, #8d4fff), color-stop(0.66, #ff5ea8), to(#ffd86a));
+    box-shadow: 0px 0px 11px #ab6bffdd;
+    animation-name: newcomer_rarity_legendary_pulse;
+    animation-duration: 2.4s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.SkinRarityLegendary #NewcomerRewardRarityName {
+    color: #d18bff;
+}
+
+.SkinRarityChampion {
+    border: 2px solid #ffd86a;
+    border-brush: gradient(linear, 0% 0%, 100% 100%, from(#8e2718), color-stop(0.25, #ff9d24), color-stop(0.5, #fff0a3), color-stop(0.75, #ffb438), to(#9d4714));
+    animation-name: newcomer_champion_card_pulse;
+    animation-duration: 2.1s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.SkinRarityChampion #NewcomerRewardRarityStrip {
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#9d4714), color-stop(0.25, #ff9d24), color-stop(0.5, #fff0a3), color-stop(0.75, #ff6a2a), to(#8e2718));
+    box-shadow: 0px 0px 13px #ffb438ee;
+    animation-name: newcomer_rarity_champion_pulse;
+    animation-duration: 1.8s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.SkinRarityChampion #NewcomerRewardRarityName {
+    color: #ffc55f;
+}
+
+.SkinRarityPrime #NewcomerRewardRarityStrip {
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#37d9ff), color-stop(0.2, #6d5cff), color-stop(0.4, #e34dff), color-stop(0.6, #ff5b73), color-stop(0.8, #ffd45c), to(#58f5b1));
+    box-shadow: 0px 0px 13px #bd70ffff;
+}
+
+.SkinRarityPrime #NewcomerRewardRarityName {
+    color: #d98cff;
+}
+
+.SkinRarityLegendary #NewcomerRewardRarityShine,
+.SkinRarityChampion #NewcomerRewardRarityShine,
+.SkinRarityPrime #NewcomerRewardRarityShine {
+    opacity: 0.72;
+    animation-name: newcomer_rarity_shine;
+    animation-duration: 1.6s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+#NewcomerRewardText {
+    width: 100%;
+    height: 0px;
+    margin-top: 0px;
+    horizontal-align: center;
+    text-align: center;
+    color: #eeeeee;
+    font-size: 18px;
+    text-shadow: 0px 1px 3px #000000;
+    text-overflow: shrink;
+    visibility: collapse;
+}
+
+#NewcomerRewardOverlay.HasDescription #NewcomerRewardText {
+    height: 40px;
+    margin-top: 7px;
+    visibility: visible;
+}
+
+#NewcomerRewardOk {
+    width: 230px;
+    height: 48px;
+    horizontal-align: center;
+    margin-top: 20px;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#a98336), to(#6f5123));
+    border: 2px solid #d0b16b;
+    border-radius: 6px;
+    box-shadow: 0px 2px 9px #000000bb, 0px 0px 7px #c9973a33;
+    transition-property: brightness, transform;
+    transition-duration: 0.12s;
+}
+
+#NewcomerRewardOverlay.HasDescription #NewcomerRewardOk {
+    margin-top: 7px;
+}
+
+#NewcomerRewardOk:hover {
+    brightness: 1.35;
+    transform: scaleX(1.03) scaleY(1.03);
+}
+
+#NewcomerRewardOk:active {
+    brightness: 1.1;
+    transform: scaleX(0.97) scaleY(0.97);
+}
+
+#NewcomerRewardOk Label {
+    horizontal-align: center;
+    vertical-align: center;
+    text-align: center;
+    color: #fff1c7;
+    font-size: 20px;
+    font-weight: bold;
+    text-shadow: 0px 1px 3px #000000;
+}
+
+@keyframes 'newcomer_rarity_legendary_pulse' {
+    0% { brightness: 0.9; box-shadow: 0px 0px 7px #8059ccaa; }
+    50% { brightness: 1.35; box-shadow: 0px 0px 14px #df8affff; }
+    100% { brightness: 0.9; box-shadow: 0px 0px 7px #8059ccaa; }
+}
+
+@keyframes 'newcomer_rarity_champion_pulse' {
+    0% { brightness: 1; box-shadow: 0px 0px 9px #ff7d24cc; }
+    50% { brightness: 1.45; box-shadow: 0px 0px 17px #ffe45fff; }
+    100% { brightness: 1; box-shadow: 0px 0px 9px #ff7d24cc; }
+}
+
+@keyframes 'newcomer_champion_card_pulse' {
+    0% { brightness: 1; box-shadow: inset 0px 0px 8px #ff8f2477, 0px 7px 20px #000000cc, 0px 0px 9px #ff9d24aa; }
+    50% { brightness: 1.12; box-shadow: inset 0px 0px 13px #fff0a399, 0px 7px 24px #000000cc, 0px 0px 18px #ffd86aee; }
+    100% { brightness: 1; box-shadow: inset 0px 0px 8px #ff8f2477, 0px 7px 20px #000000cc, 0px 0px 9px #ff9d24aa; }
+}
+
+@keyframes 'newcomer_rarity_shine' {
+    0% { transform: translateX(-110px); opacity: 0; }
+    25% { opacity: 0.8; }
+    70% { opacity: 0.55; }
+    100% { transform: translateX(340px); opacity: 0; }
+}

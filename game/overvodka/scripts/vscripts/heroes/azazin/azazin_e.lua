@@ -6,16 +6,12 @@ LinkLuaModifier("modifier_azazin_e_debuff", "heroes/azazin/azazin_e", LUA_MODIFI
 azazin_e = class({})
 k = 0
 function azazin_e:Precache(context)
-    PrecacheResource("particle", "particles/azazin_e_stack.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/azazin/azazin_e_stack_counter.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_monkey_king/monkey_king_quad_tap_start.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_monkey_king/monkey_king_quad_tap_overhead.vpcf", context)
     PrecacheResource("particle", "particles/generic_gameplay/generic_lifesteal.vpcf", context)
-    PrecacheResource("particle", "particles/azazin_e_debuff.vpcf", context)
-    PrecacheResource("particle", "particles/azazin_e_exp.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/azazin_e_1.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/azazin_e_2.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/azazin_e_3.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/azazin_e_4.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/azazin/azazin_e_debuff.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/azazin/azazin_e_impact.vpcf", context)
 end
 
 function azazin_e:GetIntrinsicModifierName() 
@@ -89,7 +85,7 @@ function modifier_azazin_e:OnAttackLanded(params)
                 EmitSoundOn("azazin_e_4", target)
                 k = 0
             end
-            local effect_cast = ParticleManager:CreateParticle("particles/azazin_e_exp.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
+            local effect_cast = ParticleManager:CreateParticle("particles/heroes/azazin/azazin_e_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
             ParticleManager:SetParticleControlEnt(
                 effect_cast,
                 3,
@@ -131,7 +127,7 @@ end
 function modifier_azazin_e_enemy:OnCreated(kv)
     if not IsServer() then return end
     self:SetStackCount(1)
-    self.particle = ParticleManager:CreateParticle("particles/azazin_e_stack.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
+    self.particle = ParticleManager:CreateParticle("particles/heroes/azazin/azazin_e_stack_counter.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(self.particle, 1, Vector(0, self:GetStackCount(), 0))
     self:AddParticle(self.particle, false, false, -1, false, false)
 end
@@ -231,7 +227,7 @@ function modifier_azazin_e_debuff:GetModifierMagicalResistanceBonus()
     return self:GetAbility():GetSpecialValueFor("magic_reduction")
 end
 function modifier_azazin_e_debuff:GetEffectName()
-    return "particles/azazin_e_debuff.vpcf"
+    return "particles/heroes/azazin/azazin_e_debuff.vpcf"
 end
 function modifier_azazin_e_debuff:GetEffectAttachType()
     return PATTACH_ABSORIGIN_FOLLOW

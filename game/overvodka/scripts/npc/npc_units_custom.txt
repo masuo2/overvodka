@@ -280,6 +280,124 @@
 		"MinimapDisableTint"		"1"
 	}
 
+	"npc_overvodka_rune_marker_amplify_damage"
+	{
+		"BaseClass"					"npc_dota_base_additive"
+		"Model"						"models/development/invisiblebox.vmdl"
+		"AttackCapabilities"		"DOTA_UNIT_CAP_NO_ATTACK"
+		"MovementCapabilities"		"DOTA_UNIT_CAP_MOVE_NONE"
+		"StatusHealth"				"1"
+		"BountyXP"					"0"
+		"VisionDaytimeRange"		"0"
+		"VisionNighttimeRange"		"0"
+		"TeamName"					"DOTA_TEAM_NEUTRALS"
+		"MinimapIcon"				"minimap_rune_dd"
+		"MinimapIconSize"			"400"
+		"MinimapDisableTint"		"1"
+	}
+	"npc_overvodka_rune_marker_haste"
+	{
+		"BaseClass"					"npc_dota_base_additive"
+		"Model"						"models/development/invisiblebox.vmdl"
+		"AttackCapabilities"		"DOTA_UNIT_CAP_NO_ATTACK"
+		"MovementCapabilities"		"DOTA_UNIT_CAP_MOVE_NONE"
+		"StatusHealth"				"1"
+		"BountyXP"					"0"
+		"BountyGoldMin"				"0"
+		"BountyGoldMax"				"0"
+		"VisionDaytimeRange"		"0"
+		"VisionNighttimeRange"		"0"
+		"TeamName"					"DOTA_TEAM_NEUTRALS"
+		"MinimapIcon"				"minimap_rune_haste"
+		"MinimapIconSize"			"400"
+		"MinimapDisableTint"		"1"
+	}
+	"npc_overvodka_rune_marker_regen"
+	{
+		"BaseClass"					"npc_dota_base_additive"
+		"Model"						"models/development/invisiblebox.vmdl"
+		"AttackCapabilities"		"DOTA_UNIT_CAP_NO_ATTACK"
+		"MovementCapabilities"		"DOTA_UNIT_CAP_MOVE_NONE"
+		"StatusHealth"				"1"
+		"BountyXP"					"0"
+		"BountyGoldMin"				"0"
+		"BountyGoldMax"				"0"
+		"VisionDaytimeRange"		"0"
+		"VisionNighttimeRange"		"0"
+		"TeamName"					"DOTA_TEAM_NEUTRALS"
+		"MinimapIcon"				"minimap_rune_regen"
+		"MinimapIconSize"			"400"
+		"MinimapDisableTint"		"1"
+	}
+	"npc_overvodka_rune_marker_illusion"
+	{
+		"BaseClass"					"npc_dota_base_additive"
+		"Model"						"models/development/invisiblebox.vmdl"
+		"AttackCapabilities"		"DOTA_UNIT_CAP_NO_ATTACK"
+		"MovementCapabilities"		"DOTA_UNIT_CAP_MOVE_NONE"
+		"StatusHealth"				"1"
+		"BountyXP"					"0"
+		"BountyGoldMin"				"0"
+		"BountyGoldMax"				"0"
+		"VisionDaytimeRange"		"0"
+		"VisionNighttimeRange"		"0"
+		"TeamName"					"DOTA_TEAM_NEUTRALS"
+		"MinimapIcon"				"minimap_rune_illusion"
+		"MinimapIconSize"			"400"
+		"MinimapDisableTint"		"1"
+	}
+	"npc_overvodka_rune_marker_shield"
+	{
+		"BaseClass"					"npc_dota_base_additive"
+		"Model"						"models/development/invisiblebox.vmdl"
+		"AttackCapabilities"		"DOTA_UNIT_CAP_NO_ATTACK"
+		"MovementCapabilities"		"DOTA_UNIT_CAP_MOVE_NONE"
+		"StatusHealth"				"1"
+		"BountyXP"					"0"
+		"BountyGoldMin"				"0"
+		"BountyGoldMax"				"0"
+		"VisionDaytimeRange"		"0"
+		"VisionNighttimeRange"		"0"
+		"TeamName"					"DOTA_TEAM_NEUTRALS"
+		"MinimapIcon"				"minimap_rune_shield"
+		"MinimapIconSize"			"400"
+		"MinimapDisableTint"		"1"
+	}
+	"npc_overvodka_rune_marker_invis"
+	{
+		"BaseClass"					"npc_dota_base_additive"
+		"Model"						"models/development/invisiblebox.vmdl"
+		"AttackCapabilities"		"DOTA_UNIT_CAP_NO_ATTACK"
+		"MovementCapabilities"		"DOTA_UNIT_CAP_MOVE_NONE"
+		"StatusHealth"				"1"
+		"BountyXP"					"0"
+		"BountyGoldMin"				"0"
+		"BountyGoldMax"				"0"
+		"VisionDaytimeRange"		"0"
+		"VisionNighttimeRange"		"0"
+		"TeamName"					"DOTA_TEAM_NEUTRALS"
+		"MinimapIcon"				"minimap_rune_invis"
+		"MinimapIconSize"			"400"
+		"MinimapDisableTint"		"1"
+	}
+	"npc_overvodka_rune_marker_arcane"
+	{
+		"BaseClass"					"npc_dota_base_additive"
+		"Model"						"models/development/invisiblebox.vmdl"
+		"AttackCapabilities"		"DOTA_UNIT_CAP_NO_ATTACK"
+		"MovementCapabilities"		"DOTA_UNIT_CAP_MOVE_NONE"
+		"StatusHealth"				"1"
+		"BountyXP"					"0"
+		"BountyGoldMin"				"0"
+		"BountyGoldMax"				"0"
+		"VisionDaytimeRange"		"0"
+		"VisionNighttimeRange"		"0"
+		"TeamName"					"DOTA_TEAM_NEUTRALS"
+		"MinimapIcon"				"minimap_rune_arcane"
+		"MinimapIconSize"			"400"
+		"MinimapDisableTint"		"1"
+	}
+
 	"npc_dota_xp_global"
 	{
 		"BaseClass"					"npc_dota_creature"
@@ -999,7 +1117,7 @@
 	"npc_sunflower"
 	{
         "BaseClass"             "npc_dota_creature"
-        "Model"                 "pvz/sunflower_defaultflower_mesh.vmdl"
+        "Model"                 "models/pvz/sunflower_defaultflower_mesh.vmdl"
         "ModelScale"            "1.5"
         "Level"                 "1"
         "HealthBarOffset"       "0"
@@ -1028,7 +1146,7 @@
     "npc_peashooter_1"
 	{
         "BaseClass"             "npc_dota_creature"
-        "Model"                 "pvz/peashooter.vmdl"
+        "Model"                 "models/pvz/peashooter.vmdl"
         "ModelScale"            "0.8"
         "Level"                 "1"
         "HealthBarOffset"       "0"
@@ -1068,7 +1186,7 @@
     "npc_peashooter_freeze"
 	{
         "BaseClass"             "npc_dota_creature"
-        "Model"                 "pvz/peashooter_freeze.vmdl"
+        "Model"                 "models/pvz/peashooter_freeze.vmdl"
         "ModelScale"            "0.8"
         "Level"                 "1"
         "HealthBarOffset"       "0"
@@ -1225,7 +1343,7 @@
 	}
 	"npc_dota_dark_willow_creature"
 	{
-		"Model"						"bmw/models/heroes/bm/tofab.vmdl"
+		"Model"						"models/bmw/tofab.vmdl"
 		"BaseClass"					"npc_dota_dark_willow_creature"
 		"SoundSet"					"0"
 		"Level"						"1"
@@ -1475,7 +1593,7 @@
 	"npc_ashab_car"
 	{
         "BaseClass"				"npc_dota_base_additive"
-        "Model"                 "tamaev/car/tamaev_car.vmdl"
+        "Model"                 "models/tamaev/car/tamaev_car.vmdl"
         "ModelScale"            "0.75"
         "Level"                 "0"
         "HasInventory"          "0"
@@ -1572,7 +1690,7 @@
 	"npc_batya"
 	{
 		"BaseClass"             "npc_dota_creature"
-		"Model"						"zolo/models/heroes/zol/old_man_to_sk.vmdl"
+		"Model"						"models/zolo/old_man_to_sk.vmdl"
 		"Level"						"1"
 		"ModelScale" 				"0.35"
 		"IsAncient"					"1"
@@ -1610,7 +1728,7 @@
 	"npc_dota_c4_bomb"
     {
         "BaseClass"               "npc_dota_creature"
-        "Model"                   "cheater/models/heroes/cheat/c4_1.vmdl"  // Replace with your desired model
+        "Model"                   "models/cheater/c4_1.vmdl"  // Replace with your desired model
         "SoundSet"                "Hero_Techies"
         "Level"                   "1"
         "IsSummoned"              "1"
@@ -1645,7 +1763,7 @@
     "npc_gaster_blaster" 
     {
     	"BaseClass"             "npc_dota_base_additive"
-    	"Model"                 "sans/blaster.vmdl"
+    	"Model"                 "models/sans/blaster.vmdl"
     	"SoundSet"              "Hero_Tinker"
     	"UnitRelationshipClass" "DOTA_NPC_UNIT_RELATIONSHIP_TYPE_DEFAULT"
     	"AttackCapabilities"    "DOTA_UNIT_CAP_NO_ATTACK"
@@ -1662,7 +1780,7 @@
 	"npc_gaster_blaster_arcana" 
     {
     	"BaseClass"             "npc_dota_base_additive"
-    	"Model"                 "sans/underfell_blaster.vmdl"
+    	"Model"                 "models/sans/underfell_blaster.vmdl"
 		"ModelScale"            "4.0"
     	"SoundSet"              "Hero_Tinker"
     	"UnitRelationshipClass" "DOTA_NPC_UNIT_RELATIONSHIP_TYPE_DEFAULT"
@@ -1680,7 +1798,7 @@
 	"npc_telka"
 	{
         "BaseClass"             "npc_dota_creature"
-        "Model"                 "peterka/girlv2.vmdl"
+        "Model"                 "models/peterka/girlv2.vmdl"
         "ModelScale"            "2.0"
 		"SoundSet"				"Hero_Marci"
         "Level"                 "50"
@@ -1793,6 +1911,34 @@
 		"CombatClassAttack"			"DOTA_COMBAT_CLASS_ATTACK_PIERCE"
 		"CombatClassDefend"			"DOTA_COMBAT_CLASS_DEFEND_SOFT"
 		"UnitRelationshipClass"		"DOTA_NPC_UNIT_RELATIONSHIP_TYPE_DEFAULT"
+	}
+	"npc_overvodka_car"
+	{
+		"BaseClass"					"npc_dota_creature"
+		"Model"						"models/tck/tck_car.vmdl"
+		"ModelScale"				"1.0"
+		"Level"						"1"
+		"Ability1"					"overvodka_car_hook"
+		"AttackCapabilities"		"DOTA_UNIT_CAP_NO_ATTACK"
+		"AutoAttacksByDefault"		"0"
+		"RingRadius"				"90"
+		"HealthBarOffset"			"180"
+		"BoundsHullName"			"DOTA_HULL_SIZE_REGULAR"
+		"MovementCapabilities"		"DOTA_UNIT_CAP_MOVE_GROUND"
+		"MovementSpeed"				"650"
+		"MovementTurnRate"			"1"
+		"StatusHealth"				"1000"
+		"StatusHealthRegen"			"0"
+		"StatusMana"				"0"
+		"StatusManaRegen"			"0"
+		"VisionDaytimeRange"		"600"
+		"VisionNighttimeRange"		"600"
+		"BountyXP"					"0"
+		"BountyGoldMin"				"0"
+		"BountyGoldMax"				"0"
+		"TeamName"					"DOTA_TEAM_NEUTRALS"
+		"CombatClassAttack"			"DOTA_COMBAT_CLASS_ATTACK_HERO"
+		"CombatClassDefend"			"DOTA_COMBAT_CLASS_DEFEND_HERO"
 	}
 	"npc_kolyan_guard"
 	{
@@ -4164,7 +4310,7 @@
 	"sans_arcana_loadout"
     {
         "BaseClass" "npc_dota_base_additive"
-        "Model" "sans/underfell_sans.vmdl"
+        "Model" "models/sans/underfell_sans.vmdl"
         "AttackCapabilities" "DOTA_UNIT_CAP_NO_ATTACK"
         "BoundsHullName" "DOTA_HULL_SIZE_SMALL"
         "MovementCapabilities" "DOTA_UNIT_CAP_MOVE_GROUND"
@@ -4184,7 +4330,7 @@
 	"sans_arcana_loadout_picks"
 	{
         "BaseClass" "npc_dota_base_additive"
-        "Model" "sans/underfell_sans.vmdl"
+        "Model" "models/sans/underfell_sans.vmdl"
         "AttackCapabilities" "DOTA_UNIT_CAP_NO_ATTACK"
         "BoundsHullName" "DOTA_HULL_SIZE_SMALL"
         "MovementCapabilities" "DOTA_UNIT_CAP_MOVE_GROUND"
@@ -4284,7 +4430,7 @@
 	"macan_arcana_loadout"
     {
         "BaseClass" "npc_dota_base_additive"
-        "Model" "macan/macan_arcana/macanarcana.vmdl"
+        "Model" "models/macan/macan_arcana/macanarcana.vmdl"
         "AttackCapabilities" "DOTA_UNIT_CAP_NO_ATTACK"
         "BoundsHullName" "DOTA_HULL_SIZE_SMALL"
         "MovementCapabilities" "DOTA_UNIT_CAP_MOVE_GROUND"
@@ -4304,7 +4450,7 @@
 	"macan_arcana_loadout_picks"
     {
         "BaseClass" "npc_dota_base_additive"
-        "Model" "macan/macan_arcana/macanarcana.vmdl"
+        "Model" "models/macan/macan_arcana/macanarcana.vmdl"
         "AttackCapabilities" "DOTA_UNIT_CAP_NO_ATTACK"
         "BoundsHullName" "DOTA_HULL_SIZE_SMALL"
         "MovementCapabilities" "DOTA_UNIT_CAP_MOVE_GROUND"
@@ -4313,6 +4459,26 @@
         "FollowRange" "250"
         "StatusHealth" "1"
 		"ModelScale"	"1.2"
+        "TeamName" "DOTA_TEAM_GOODGUYS"
+        "CombatClassAttack" "DOTA_COMBAT_CLASS_ATTACK_PIERCE"
+        "CombatClassDefend" "DOTA_COMBAT_CLASS_DEFEND_BASIC"
+        "UnitRelationshipClass" "DOTA_NPC_UNIT_RELATIONSHIP_TYPE_WARD"
+        "VisionDaytimeRange" "0"
+        "VisionNighttimeRange" "0"
+        "AttackDesire" "1.2"
+    }
+	"macan_arcana_preview"
+    {
+        "BaseClass" "npc_dota_base_additive"
+        "Model" "models/macan/macan_arcana/macanarcana.vmdl"
+        "AttackCapabilities" "DOTA_UNIT_CAP_NO_ATTACK"
+        "BoundsHullName" "DOTA_HULL_SIZE_SMALL"
+        "MovementCapabilities" "DOTA_UNIT_CAP_MOVE_GROUND"
+        "MovementSpeed" "450"
+        "MovementTurnRate" "10"
+        "FollowRange" "250"
+        "StatusHealth" "1"
+		"ModelScale"	"1.5"
         "TeamName" "DOTA_TEAM_GOODGUYS"
         "CombatClassAttack" "DOTA_COMBAT_CLASS_ATTACK_PIERCE"
         "CombatClassDefend" "DOTA_COMBAT_CLASS_DEFEND_BASIC"
@@ -4424,7 +4590,7 @@
 	"sasavot_firefighter_loadout_picks"
     {
         "BaseClass" "npc_dota_base_additive"
-        "Model" "sasavot/sasavot_arcana/sasavotarcana.vmdl"
+        "Model" "models/sasavot/sasavot_arcana/sasavotarcana.vmdl"
         "AttackCapabilities" "DOTA_UNIT_CAP_NO_ATTACK"
         "BoundsHullName" "DOTA_HULL_SIZE_SMALL"
         "MovementCapabilities" "DOTA_UNIT_CAP_MOVE_GROUND"
@@ -4441,11 +4607,31 @@
         "VisionNighttimeRange" "0"
         "AttackDesire" "1.2"
     }
+	"hamster_coin_preview"
+    {
+        "BaseClass" "npc_dota_base_additive"
+        "Model" "models/coin.vmdl"
+        "AttackCapabilities" "DOTA_UNIT_CAP_NO_ATTACK"
+        "BoundsHullName" "DOTA_HULL_SIZE_SMALL"
+        "MovementCapabilities" "DOTA_UNIT_CAP_MOVE_GROUND"
+        "MovementSpeed" "450"
+        "MovementTurnRate" "10"
+        "FollowRange" "250"
+        "StatusHealth" "1"
+		"ModelScale"	"1.5"
+        "TeamName" "DOTA_TEAM_GOODGUYS"
+        "CombatClassAttack" "DOTA_COMBAT_CLASS_ATTACK_PIERCE"
+        "CombatClassDefend" "DOTA_COMBAT_CLASS_DEFEND_BASIC"
+        "UnitRelationshipClass" "DOTA_NPC_UNIT_RELATIONSHIP_TYPE_WARD"
+        "VisionDaytimeRange" "0"
+        "VisionNighttimeRange" "0"
+        "AttackDesire" "1.2"
+    }
 	"npc_evil_monke"
 	{										
 		// General
 		//----------------------------------------------------------------
-		"Model"						"evil_monke/models/evil_monke_tpose.vmdl"	// Model.
+		"Model"						"models/evil_monke/evil_monke_tpose.vmdl"	// Model.
 		"BaseClass"					"npc_dota_creature"
 		"SoundSet"					"Hero_PrimalBeast"
 		"Level"						"1"
@@ -4506,6 +4692,26 @@
 		//----------------------------------------------------------------
 		"TeamName"					"DOTA_TEAM_NEUTRALS"							// Team name.
 		"UnitRelationshipClass"		"DOTA_NPC_UNIT_RELATIONSHIP_TYPE_DEFAULT"
+	}
+	"pantera_arcana_loadout_picks"
+	{
+		"BaseClass" "npc_dota_base_additive"
+		"Model" "models/pantera/pantera.vmdl"
+		"AttackCapabilities" "DOTA_UNIT_CAP_NO_ATTACK"
+		"BoundsHullName" "DOTA_HULL_SIZE_SMALL"
+		"MovementCapabilities" "DOTA_UNIT_CAP_MOVE_GROUND"
+		"MovementSpeed" "450"
+		"MovementTurnRate" "10"
+		"FollowRange" "250"
+		"StatusHealth" "1"
+		"ModelScale" "1.1"
+		"TeamName" "DOTA_TEAM_GOODGUYS"
+		"CombatClassAttack" "DOTA_COMBAT_CLASS_ATTACK_PIERCE"
+		"CombatClassDefend" "DOTA_COMBAT_CLASS_DEFEND_BASIC"
+		"UnitRelationshipClass" "DOTA_NPC_UNIT_RELATIONSHIP_TYPE_WARD"
+		"VisionDaytimeRange" "0"
+		"VisionNighttimeRange" "0"
+		"AttackDesire" "1.5"
 	}
 
 	"npc_worker"
@@ -5459,5 +5665,37 @@
 				"Wearable4" {"ItemDef" "13825"}//shoulder("Ire of the Ancient Gaoler Shoulder")
 			}
 		}
+	}
+
+	"npc_aura_farmer"
+	{
+		"BaseClass"                 "npc_dota_creature"
+		"Model"                     "models/aura/aura_farmer.vmdl"
+		"ModelScale"                "1.0"
+		"Level"                     "1"
+		"HasInventory"              "0"
+		"CanBeDominated"            "0"
+		"IsSummoned"                "1"
+		"AttackCapabilities"        "DOTA_UNIT_CAP_NO_ATTACK"
+		"AttackAcquisitionRange"    "0"
+		"AttackRange"               "0"
+		"ArmorPhysical"             "10"
+		"MagicalResistance"         "50"
+		"BountyXP"                  "0"
+		"BountyGoldMin"             "0"
+		"BountyGoldMax"             "0"
+		"BoundsHullName"            "DOTA_HULL_SIZE_SMALL"
+		"HealthBarOffset"           "250"
+		"MovementCapabilities"      "DOTA_UNIT_CAP_MOVE_GROUND"
+		"MovementSpeed"             "420"
+		"MovementTurnRate"          "1.0"
+		"StatusHealth"              "1"
+		"StatusHealthRegen"         "0"
+		"StatusMana"                "0"
+		"StatusManaRegen"           "0"
+		"VisionDaytimeRange"        "800"
+		"VisionNighttimeRange"      "400"
+		"UnitRelationshipClass"     "DOTA_NPC_UNIT_RELATIONSHIP_TYPE_DEFAULT"
+		"vscripts"                  "units/aura_farmer.lua"
 	}
 }

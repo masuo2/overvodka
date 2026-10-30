@@ -61,7 +61,7 @@ function modifier_dota_ability_xp_granter:OnIntervalThink()
     
     local Units = FindUnitsInRadius(DOTA_TEAM_NEUTRALS, Vector(0,0,0), nil, self.Radius, DOTA_UNIT_TARGET_TEAM_BOTH, DOTA_UNIT_TARGET_HERO, DOTA_UNIT_TARGET_FLAG_NOT_ILLUSIONS, FIND_ANY_ORDER, false)
     for _, Unit in ipairs(Units) do
-        if not Unit:HasModifier("modifier_visitor_ability_facet_1") then
+        if not Unit:HasModifier("modifier_visitor_ability_facet_1") then -- deleted pale visitor's facet ability
             local Xp = self.Xp
             local Gold = self.Gold
 

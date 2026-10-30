@@ -5,11 +5,9 @@ LinkLuaModifier( "modifier_magresist_ashab", "heroes/ashab/ashab_dogon", LUA_MOD
 
 function ashab_dogon:Precache( context )
 	PrecacheResource( "particle", "particles/econ/items/primal_beast/primal_beast_2022_prestige/primal_beast_2022_prestige_onslaught_charge_mesh.vpcf", context )
-	PrecacheResource( "particle", "particles/spirit_breaker_charge_target_new.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/ashab/ashab_dogon_target.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/gyrocopter/gyro_ti10_immortal_missile/gyro_ti10_immortal_crimson_missile_explosion.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/dogon.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/ashab_oi.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/razgrom.vsndevts", context )
+	PrecacheResource("soundfile", "soundevents/heroes/ashab_sounds.vsndevts", context)
 end
 
 function ashab_dogon:Spawn()
@@ -259,7 +257,7 @@ function modifier_ashab_dogon_debuff:CheckState()
 end
 
 function modifier_ashab_dogon_debuff:PlayEffects()
-	local particle_cast = "particles/spirit_breaker_charge_target_new.vpcf"
+	local particle_cast = "particles/heroes/ashab/ashab_dogon_target.vpcf"
 	local effect_cast = ParticleManager:CreateParticleForTeam( particle_cast, PATTACH_OVERHEAD_FOLLOW, self:GetParent(), self:GetCaster():GetTeamNumber() )
 	self:AddParticle(effect_cast, false, false, -1, false, false)
 end

@@ -3,9 +3,8 @@ LinkLuaModifier( "modifier_stray_scepter", "heroes/stray/stray_scepter", LUA_MOD
 
 function stray_scepter:Precache( context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_spectre.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/stray_scepter.vsndevts", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_spectre/spectre_haunt.vpcf", context )
-	PrecacheResource( "particle", "particles/axe_ti9_call_ring_new_1.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/stray/stray_scepter_ring.vpcf", context )
 end
 
 function stray_scepter:Spawn()
@@ -94,7 +93,7 @@ function modifier_stray_scepter:OnCreated( kv )
 	self.target = EntIndexToHScript( kv.target )
 	self.distance = 70
 	self.disarm = true
-	local nFXIndex = ParticleManager:CreateParticle( "particles/axe_ti9_call_ring_new_1.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+	local nFXIndex = ParticleManager:CreateParticle( "particles/heroes/stray/stray_scepter_ring.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
 	ParticleManager:SetParticleControl( nFXIndex, 1, Vector(10000, 1, 10000 ) )
 	self:AddParticle( nFXIndex, false, false, -1, false, false )
 	self:StartIntervalThink( delay )

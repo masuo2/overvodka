@@ -3,6 +3,8 @@ LinkLuaModifier("modifier_silvername_w_facet_2_forced", "heroes/silvername/silve
 
 silvername_w_facet_2 = class({})
 
+
+
 function silvername_w_facet_2:IsStealable() return true end
 
 function silvername_w_facet_2:FindRandomTarget(caster, search_radius)
@@ -177,7 +179,7 @@ function modifier_silvername_w_facet_2_target:OnCreated(kv)
             "silvername_w_facet_2_target_start",
             { entindex = self.parent:entindex() }
         )
-        local p = ParticleManager:CreateParticle("particles/nightstalker_ti10_crimson_aura_smoke_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
+        local p = ParticleManager:CreateParticle("particles/common/auras/crimson_aura_smoke.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
         ParticleManager:SetParticleControl(p, 0, self.parent:GetAbsOrigin())
         ParticleManager:SetParticleControl(p, 1, self.parent:GetAbsOrigin())
         self:AddParticle(p, false, false, -1, false, false)
@@ -212,7 +214,7 @@ function modifier_silvername_w_facet_2_target:OnTakeDamage(event)
         dmg = dmg * dmg_mult
     end
     if event.damage_type == DAMAGE_TYPE_MAGICAL then
-        local mag_resist = self.parent:Script_GetMagicalArmorValue(false, event.inflictor)
+        local mag_resist = self.parent:Script_GetMagicalArmorValue(event.inflictor)
         dmg = dmg * (1 - mag_resist)
     end
     if dmg > 0 then

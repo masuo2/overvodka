@@ -5,11 +5,11 @@ LinkLuaModifier("modifier_zhenya_q_scepter", "heroes/zhenya/zhenya_q", LUA_MODIF
 zhenya_q = class({})
 
 function zhenya_q:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/zhenya_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/econ/items/pugna/pugna_ti10_immortal/pugna_ti10_immortal_life_drain_gold.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/pugna/pugna_ti10_immortal/pugna_ti10_immortal_life_drain_gold_shard.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/dark_willow/dark_willow_chakram_immortal/dark_willow_chakram_immortal_bramble.vpcf", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_pugna.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/zhenya_w.vsndevts", context)
 end
 
 function zhenya_q:OnSpellStart()

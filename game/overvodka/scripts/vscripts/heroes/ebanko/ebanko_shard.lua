@@ -1,8 +1,6 @@
 ebanko_shard = class({})
 
 function ebanko_shard:Precache( context )
-	PrecacheResource( "soundfile", "soundevents/fof.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/ya_tebya.vsndevts", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_tusk/tusk_walruspunch_tgt.vpcf", context )
 end
 

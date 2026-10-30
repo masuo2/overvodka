@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_silvername_innate_facet_1", "heroes/silvername/silvern
 
 silvername_innate_facet_1 = class({})
 
+
+
 function silvername_innate_facet_1:GetIntrinsicModifierName()
     return "modifier_silvername_innate_facet_1"
 end

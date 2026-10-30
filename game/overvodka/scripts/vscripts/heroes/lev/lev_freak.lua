@@ -3,7 +3,6 @@ LinkLuaModifier("modifier_lev_freak", "heroes/lev/lev_freak", LUA_MODIFIER_MOTIO
 lev_freak = class({})
 
 function lev_freak:Precache(context)
-    PrecacheResource("soundfile", "soundevents/freak.vsndevts", context)
     PrecacheResource("particle", "particles/econ/items/nyx_assassin/nyx_ti9_immortal/nyx_ti9_carapace.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/ancient_apparition/aa_2021_immortal/aa_2021_immortal_chilling_projectile_hit.vpcf", context)
 end

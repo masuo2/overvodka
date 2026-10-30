@@ -5,7 +5,10 @@ LinkLuaModifier( "modifier_litvin_litenergy", "heroes/litvin/modifier_litvin_lit
 
 function litvin_zhishi:Precache( context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_dark_seer.vsndevts", context )
-	PrecacheResource( "particle", "particles/dark_seer_vacuum_new.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/litvin/shared/litvin_zhishi_vacuum.vpcf", context )
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_queenofpain.vsndevts", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_queenofpain/queen_blink_start.vpcf", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_queenofpain/queen_blink_end.vpcf", context)
 end
 
 function litvin_zhishi:GetAOERadius()
@@ -75,7 +78,7 @@ function litvin_zhishi:PlayEffects( origin, direction, point, radius )
 	ParticleManager:SetParticleControl( effect_cast_b, 0, self:GetCaster():GetOrigin() )
 	ParticleManager:SetParticleControlForward( effect_cast_b, 0, direction:Normalized() )
 	ParticleManager:ReleaseParticleIndex( effect_cast_b )
-	local effect_cast = ParticleManager:CreateParticle( "particles/dark_seer_vacuum_new.vpcf", PATTACH_WORLDORIGIN, nil )
+	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/litvin/shared/litvin_zhishi_vacuum.vpcf", PATTACH_WORLDORIGIN, nil )
 	ParticleManager:SetParticleControl( effect_cast, 0, point )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( radius, radius, radius ) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )

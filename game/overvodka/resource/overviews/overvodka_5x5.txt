@@ -1,6 +1,6 @@
 overvodka_5x5
 {
-	material materials/overviews/overvodka_5x5.vmat
+	material materials/overviews/dota_minimal.vmat
 	pos_x -9984
 	pos_y 9984
 	scale 19.500

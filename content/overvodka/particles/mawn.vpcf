@@ -152,7 +152,7 @@
 			m_ModelList = 
 			[
 				{
-					m_model = resource:"pvz/untitled_1.vmdl"
+					m_model = resource:"models/pvz/untitled_1.vmdl"
 				},
 			]
 			m_bAnimated = true

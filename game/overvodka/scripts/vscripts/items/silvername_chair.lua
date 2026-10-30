@@ -129,7 +129,7 @@ function modifier_item_silvername_chair:IsAuraActiveOnDeath() return false end
 
 function modifier_item_silvername_chair:GetAuraRadius()
     if not self:GetAbility() then return 0 end
-    if self:GetParent():HasModifier("modifier_item_vladmir") then return 0 end
+    if self:GetParent():HasModifier("modifier_item_overvodka_vladmir") then return 0 end
 	return self:GetAbility():GetSpecialValueFor('aura_radius')
 end
 

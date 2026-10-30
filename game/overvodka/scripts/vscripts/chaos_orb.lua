@@ -55,7 +55,7 @@ local CHAOS_EFFECT_ORDER = {
     "death_lesh", --10
     "attribute_chips", --11
     "double_chest", --12
-    "bombardiro_execute", --13
+    "last_ride", --13
     "global_doom", --14
     "death_explosion", --15
     "hero_swap",--16
@@ -141,10 +141,10 @@ local CHAOS_EFFECTS = {
         summary_key = "#CHAOS_EFFECT_DOUBLE_CHEST_SUMMARY",
         persistent = true,
     },
-    bombardiro_execute = {
-        title_key = "#CHAOS_EFFECT_BOMBARDIRO_TITLE",
-        desc_key = "#CHAOS_EFFECT_BOMBARDIRO_DESC",
-        summary_key = "#CHAOS_EFFECT_BOMBARDIRO_SUMMARY",
+    last_ride = {
+        title_key = "#CHAOS_EFFECT_LAST_RIDE_TITLE",
+        desc_key = "#CHAOS_EFFECT_LAST_RIDE_DESC",
+        summary_key = "#CHAOS_EFFECT_LAST_RIDE_SUMMARY",
         persistent = true,
     },
     global_doom = {
@@ -191,7 +191,9 @@ function ChaosOrb:Init(gameMode)
     self.availableEffects = {}
 
     for _, effectID in ipairs(CHAOS_EFFECT_ORDER) do
-        table.insert(self.availableEffects, effectID)
+        if effectID ~= "last_ride" or GetMapName() ~= "overvodka_5x5" then
+            table.insert(self.availableEffects, effectID)
+        end
     end
 
     self.totalScheduledOrbs = 2

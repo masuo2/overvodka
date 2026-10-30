@@ -15,6 +15,7 @@ local MOVEMENT_FIX = {
 	modifier_prince_r = true,
 	modifier_generic_vector_target = true,
     modifier_epstein_innate_phase = true,
+    modifier_pantera_innate_phase = true,
     modifier_papich_e = true,
 }
 
@@ -280,8 +281,15 @@ function VectorTarget:OrderFilter(event)
     local unit = EntIndexToHScript(event.units["0"])
     local ability = (event.entindex_ability and event.entindex_ability ~= 0) and EntIndexToHScript(event.entindex_ability) or nil
 
-    if ability and ability.GetBehaviorInt then
-        local behavior = ability:GetBehaviorInt()
+    if IsValid(ability) and ability.GetBehaviorInt then
+        if event.order_type == DOTA_UNIT_ORDER_CAST_TOGGLE_ALT and ability:GetAbilityName() == 'mazellov_w' then
+            Timers:CreateTimer(0, function()
+                if IsValid(ability) then VectorTarget:UpdateNettable(ability) end
+            end)
+        end
+
+        -- GetBehaviorInt saturates at INT_MIN with ALT_CASTABLE (1 << 40).
+        local behavior = tonumber(tostring(ability:GetBehavior()))
 
         if bit.band(behavior, DOTA_ABILITY_BEHAVIOR_VECTOR_TARGETING) ~= 0 then
             if event.order_type == DOTA_UNIT_ORDER_VECTOR_TARGET_POSITION then
@@ -291,7 +299,7 @@ function VectorTarget:OrderFilter(event)
             if event.order_type == DOTA_UNIT_ORDER_CAST_POSITION then
                 ability.vectorTargetPosition = Vector(event.position_x, event.position_y, 0)
                 local position  = ability.vectorTargetPosition
-                local position2 = ability.vectorTargetPosition2
+                local position2 = ability.vectorTargetPosition2 or position
                 local direction = (position2 - position):Normalized()
 
                 if position == position2 then
@@ -303,7 +311,10 @@ function VectorTarget:OrderFilter(event)
                 local function OverrideSpellStart(self, pos, dir)
                     self:OnVectorCastStart(pos, dir)
                 end
-                ability.OnSpellStart = function(self) return OverrideSpellStart(self, position, direction) end
+                if ability:GetAbilityName() ~= 'mazellov_w' then
+                    ability.OnSpellStart = function(self) return OverrideSpellStart(self, position, direction) end
+                end
+                if ability:GetAbilityName() ~= 'mazellov_w' then ability.vectorTargetPosition2 = nil end
             end
         end
     end
@@ -361,6 +372,9 @@ function VectorTarget:UpdateNettable(ability)
 		dual = ability:IsDualVectorDirection(),
 		ignoreArrow = ability:IgnoreVectorArrowWidth(),
 	}
+	if ability:GetAbilityName() == 'mazellov_w' then
+		vectorData.altCast = ability:GetAltCastState() and 1 or 0
+	end
 	CustomNetTables:SetTableValue("vector_targeting", tostring(ability:entindex()), vectorData)
 end
 
@@ -370,7 +384,7 @@ function VectorTarget:OnAbilityLearned(event)
 	local ability = hero:FindAbilityByName(event.abilityname)
 
 	if not ability or not ability.GetBehaviorInt then return true end
-	local behavior = ability:GetBehaviorInt()
+	local behavior = tonumber(tostring(ability:GetBehavior()))
 
 	-- check if the ability exists and if it is Vector targeting
 	if bit.band(behavior, DOTA_ABILITY_BEHAVIOR_VECTOR_TARGETING) ~= 0 then
@@ -386,7 +400,7 @@ function VectorTarget:OnItemPickup(event)
 	local ability = EntIndexToHScript(index)
 
 	if not ability or not ability.GetBehaviorInt then return true end
-	local behavior = ability:GetBehaviorInt()
+	local behavior = tonumber(tostring(ability:GetBehavior()))
 
 	-- check if the item exists and if it is Vector targeting
 	if bit.band(behavior, DOTA_ABILITY_BEHAVIOR_VECTOR_TARGETING) ~= 0 then
@@ -401,7 +415,7 @@ function VectorTarget:OnItemBought(event)
 	for i=0, 15 do
 		local item = hero:GetItemInSlot(i)
 		if item and item.GetBehaviorInt then
-			local behavior = item:GetBehaviorInt()
+			local behavior = tonumber(tostring(item:GetBehavior()))
 			if bit.band(behavior, DOTA_ABILITY_BEHAVIOR_VECTOR_TARGETING) ~= 0 then
 				VectorTarget:UpdateNettable(item)
 			end

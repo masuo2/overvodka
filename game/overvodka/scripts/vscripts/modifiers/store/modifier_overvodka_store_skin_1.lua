@@ -10,9 +10,9 @@ modifier_overvodka_store_skin_1 = class({
 
 function modifier_overvodka_store_skin_1:OnCreated()
 	if not IsServer() then return end
-	self:GetParent().lit1 = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "litvin/litenergy/lit_energy.vmdl"})
+	self:GetParent().lit1 = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/litvin/litenergy/lit_energy.vmdl"})
 	self:GetParent().lit1:FollowEntityMerge(self:GetParent(), "attach_attack1")
-	self:GetParent().lit2 = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "litvin/litenergy/lit_energy.vmdl"})
+	self:GetParent().lit2 = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/litvin/litenergy/lit_energy.vmdl"})
 	self:GetParent().lit2:FollowEntityMerge(self:GetParent(), "attach_attack2")
 end
 

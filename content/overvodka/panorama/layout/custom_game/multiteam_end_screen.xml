@@ -2,11 +2,13 @@
 	<styles>
 		<include src="s2r://panorama/styles/dotastyles.css" />
 		<include src="s2r://panorama/styles/custom_game/multiteam_end_screen.css" />
+		<include src="file://{resources}/styles/custom_game/newcomer_reward.css" />
 	</styles>
 	<scripts>
         <include src="s2r://panorama/scripts/custom_game/utils.js" />
 		<include src="s2r://panorama/scripts/custom_game/shared_scoreboard_updater.js" />
 		<include src="s2r://panorama/scripts/custom_game/multiteam_end_screen.js" />
+		<include src="file://{resources}/scripts/custom_game/newcomer_reward.js" />
 	</scripts>
 	<Panel hittest="false" class="EndScreenRoot">
 		<Panel hittest="false" class="EndScreenWindow">
@@ -36,6 +38,33 @@
 					<Label class="TelegramText" text="#END_SCREEN_Telegramm" />
 				</Panel>
 				<Image id="TelegramIcon" src="file://{images}/custom_game/tg_icon.png"/>
+			</Panel>
+		</Panel>
+		<Panel id="NewcomerRewardOverlay" hittest="false">
+			<Panel id="NewcomerRewardBackdrop" hittest="false" />
+			<Panel id="NewcomerRewardPanel" hittest="true">
+				<Panel id="NewcomerRewardHeader">
+					<Label id="NewcomerRewardTitle" />
+					<Button id="NewcomerRewardClose" onactivate="NewcomerReward.Close()" />
+				</Panel>
+				<Panel id="NewcomerRewardStoreCard" class="SkinRarityChampion">
+					<Panel id="NewcomerRewardCardVisual">
+						<Image id="NewcomerRewardItemImage"
+							src="file://{images}/custom_game/store/skins/skin_8.png"
+							scaling="stretch-to-fit-y-preserve-aspect" />
+						<Panel id="NewcomerRewardRarityStrip">
+							<Panel id="NewcomerRewardRarityShine" />
+						</Panel>
+					</Panel>
+					<Panel id="NewcomerRewardCardFooter">
+						<Label id="NewcomerRewardItemName" text="#Store_Item_skin_8_name" />
+						<Label id="NewcomerRewardRarityName" text="#NewcomerReward_Rarity_champion" />
+					</Panel>
+				</Panel>
+				<Label id="NewcomerRewardText" />
+				<Button id="NewcomerRewardOk" onactivate="NewcomerReward.Close()">
+					<Label text="#NewcomerReward_OK" />
+				</Button>
 			</Panel>
 		</Panel>
 	</Panel>

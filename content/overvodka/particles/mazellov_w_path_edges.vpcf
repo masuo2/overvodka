@@ -1,0 +1,69 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:vpcf66:version{dd571be4-586e-4f41-8b2d-5bbc969e1c53} -->
+{
+	_class = "CParticleSystemDefinition"
+	m_nBehaviorVersion = 12
+	m_nMaxParticles = 32
+	m_flConstantRadius = 32.0
+	m_ConstantColor = [ 52, 250, 62, 255 ]
+	m_flCullRadius = -1.0
+	m_Emitters = [ { _class = "C_OP_InstantaneousEmitter" m_nParticlesToEmit = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 32.0 } }, ]
+	m_Initializers =
+	[
+		{ _class = "C_INIT_CreateWithinSphereTransform" m_TransformInput = { m_nControlPoint = 26 } },
+		{ _class = "C_INIT_RemapParticleCountToScalar" m_nFieldOutput = 18 m_nInputMin = 15 m_nInputMax = 16 },
+		{ _class = "C_INIT_InitFloat" m_nOutputField = 7 m_InputValue = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 0.45 } },
+	]
+	m_Operators =
+	[
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 26 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 0.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 27 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 1.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 28 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 2.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 29 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 3.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 30 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 4.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 31 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 5.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 32 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 6.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 33 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 7.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 34 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 8.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 35 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 9.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 36 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 10.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 37 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 11.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 38 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 12.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 39 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 13.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 40 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 14.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 41 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 15.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 42 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 16.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 43 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 17.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 44 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 18.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 45 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 19.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 46 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 20.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 47 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 21.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 48 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 22.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 49 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 23.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 50 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 24.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 51 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 25.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 52 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 26.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 53 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 27.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 54 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 28.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 55 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 29.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 56 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 30.0 } },
+		{ _class = "C_OP_PinParticleToCP" m_nControlPointNumber = 57 m_nParticleNumber = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 31.0 } },
+		{ _class = "C_OP_MovementPlaceOnGround" m_flOffset = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 12.0 } m_flMaxTraceLength = 2048.0 m_nTraceSet = "PARTICLE_TRACE_SET_STATIC" },
+		{ _class = "C_OP_Decay" m_nOpEndCapState = "PARTICLE_ENDCAP_ENDCAP_ON" },
+		{ _class = "C_OP_EndCapTimedDecay" m_flDecayTime = 0.1 },
+	]
+	m_Renderers =
+	[
+		{
+			_class = "C_OP_RenderRopes"
+			m_nSplitField = 18
+			m_nOrientationType = "PARTICLE_ORIENTATION_WORLD_Z_ALIGNED"
+			m_nMinTesselation = 2
+			m_nMaxTesselation = 4
+			m_flTextureVWorldSize = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 400.0 }
+			m_vecTexturesInput = [ { m_hTexture = resource:"materials/particle/beam_hotwhite.vtex" }, ]
+			m_nOutputBlendMode = "PARTICLE_OUTPUT_BLEND_MODE_ADD"
+			m_bDisableZBuffering = true
+			m_flDepthBias = { m_nType = "PF_TYPE_LITERAL" m_flLiteralValue = 30.0 }
+		},
+	]
+}

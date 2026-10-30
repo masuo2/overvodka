@@ -7,8 +7,7 @@ zhenya_w_boss = class({})
 
 function zhenya_w_boss:Precache(context)
     PrecacheResource("model", "models/burgers/burgers.vmdl", context)
-    PrecacheResource("particle", "particles/zhenya_w.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/zhenya_w.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/zhenya/shared/zhenya_w_buff.vpcf", context)
 end
 
 function zhenya_w_boss:GetAOERadius()
@@ -43,7 +42,7 @@ function modifier_zhenya_w_boss:OnCreated()
     self:GetParent():SetMaxHealth(base_hp)
     self:GetParent():SetHealth(base_hp)
     EmitSoundOn("zhenya_w_loop", self:GetParent())
-    local fx = ParticleManager:CreateParticle("particles/zhenya_w.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local fx = ParticleManager:CreateParticle("particles/heroes/zhenya/shared/zhenya_w_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(fx, 1, Vector(self:GetAbility():GetSpecialValueFor("radius"), 0, 0))
     self:AddParticle(fx, false, false, -1, false, false)
 end

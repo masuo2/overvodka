@@ -13,7 +13,7 @@
         <include src="file://{resources}/scripts/custom_game/prime_panel.js" />
         <include src="file://{resources}/scripts/custom_game/chat_wheel_panel.js" />
         <include src="file://{resources}/scripts/custom_game/store_panel.js" />
-        <include src="file://{resources}/scripts/custom_game/vote_panel.js" />
+        <include src="file://{resources}/scripts/custom_game/donate_panel.js" />
     </scripts>
 
     <snippets>
@@ -55,7 +55,10 @@
         </snippet>
         <snippet name="StoreItem">
             <Panel class="StoreItem">
-                <Image id="ItemImage" class="StoreItemImage" scaling="stretch-to-fit-y-preserve-aspect" />
+                <Panel class="StoreItemVisual">
+                    <Image id="ItemImage" class="StoreItemImage" scaling="stretch-to-fit-y-preserve-aspect" />
+                    <Panel id="SkinRarityStrip" class="SkinRarityStrip StoreSkinRarityStrip" hittest="false" />
+                </Panel>
                 <Panel class="StoreItemFooter">
                     <Label id="ItemName" class="StoreItemName" text="Item Name" />
                     <Panel class="StoreItemPrice">
@@ -68,25 +71,31 @@
                 </Button>
             </Panel>
         </snippet>
-        <snippet name="HeroVoteCard">
-            <Button class="HeroVoteCard">
-                <Image id="HeroImage" class="HeroVoteImage" scaling="stretch-to-fit-y-preserve-aspect" />
-                <Label id="HeroName" class="HeroVoteName" text="Hero Name" />
-            </Button>
-        </snippet>
-        <snippet name="HistogramBar">
-            <Panel class="HistogramBar">
-                <Panel id="BarFill" class="BarFill" />
-                <Label id="BarHeroName" class="BarHeroName" text="Hero" />
-                <Label id="BarPercentage" class="BarPercentage" text="100%" />
+        <snippet name="DonateItem">
+            <Panel class="DonateItem">
+                <Label id="DonateBenefit" class="DonateBenefit" text="-50%" />
+                <Image id="DonateItemImage" class="DonateItemImage" scaling="stretch-to-fit-y-preserve-aspect" />
+                <Panel class="DonateItemFooter">
+                    <Label id="DonateItemType" class="DonateItemType" text="COINS" />
+                    <Label id="DonateItemName" class="DonateItemName" text="500 coins" />
+                    <Label id="DonateItemPrice" class="DonateItemPrice" text="99 ₽" />
+                </Panel>
+                <Button id="DonateItemButton" class="DonateItemButton">
+                    <Label text="#Donate_View" />
+                </Button>
             </Panel>
         </snippet>
     </snippets>
 
     <Panel class="MenuRoot" hittest="false">
-        <Button id="MenuOpenButton" onactivate="Menu.Toggle()">
-            <Label text="#Menu_Name" />
-        </Button>
+        <Panel id="MenuOpenButtonContainer">
+            <Button id="MenuOpenButton" onactivate="Menu.Toggle()">
+                <Label text="#Menu_Name" />
+            </Button>
+            <Panel id="MenuOpenDailyBadge" class="MenuOpenDailyBadge" hittest="false">
+                <Label text="1" />
+            </Panel>
+        </Panel>
         <Panel id="ModelPreview3" />
         <Panel id="ModelPreview" />
         <Panel id="ModelPreview2" />
@@ -97,8 +106,11 @@
                     <Button id="TabButton_Leaderboard" class="MenuTabButton" onactivate="Menu.SwitchTab('Leaderboard')"><Label text="#Menu_Tab_Leaderboard" /></Button>
                     <Button id="TabButton_ChatWheel" class="MenuTabButton" onactivate="Menu.SwitchTab('ChatWheel')"><Label text="#Menu_Tab_ChatWheel" /></Button>
                     <Button id="TabButton_Prime" class="MenuTabButton" onactivate="Menu.SwitchTab('Prime')"><Label text="#Menu_Tab_Prime" /></Button>
-                    <Button id="TabButton_Store" class="MenuTabButton" onactivate="Menu.SwitchTab('Store')"><Label text="#Menu_Tab_Store" /></Button>
-                    <Button id="TabButton_Vote" class="MenuTabButton" onactivate="Menu.SwitchTab('Vote')"><Label text="#Menu_Tab_Vote" /></Button>
+                    <Button id="TabButton_Store" class="MenuTabButton" onactivate="Menu.SwitchTab('Store')">
+                        <Label text="#Menu_Tab_Store" />
+                        <Panel id="MenuStoreDailyBadge" class="MenuOpenDailyBadge MenuSmallDailyBadge" hittest="false" />
+                    </Button>
+                    <Button id="TabButton_Donate" class="MenuTabButton" onactivate="Menu.SwitchTab('Donate')"><Label text="#Menu_Tab_Donate" /></Button>
                 </Panel>
                 <Button id="MenuCloseButton" onactivate="Menu.Toggle()" />
             </Panel>
@@ -118,7 +130,7 @@
                             <Panel class="ProfileHeader">
                                 <DOTAAvatarImage id="ProfileAvatar" class="ProfileAvatar" steamid="local" />
                                 <DOTAUserName id="ProfileNickname" class="ProfileNickname" steamid="local" />
-                                <Panel id="ProfileRankIcon" class="ProfileRankIcon" />
+                                <Image id="ProfileRankIcon" class="ProfileRankIcon" scaling="stretch-to-fit-preserve-aspect" hittest="false" />
                                 <Label id="ProfileRankText" class="ProfileRankText" text="" />
                                 <Label id="ProfileSince" class="ProfileSince" text="" />
                             </Panel>
@@ -149,11 +161,10 @@
                                 <Panel id="MatchList" class="MatchList">
                                 </Panel>
                                 <Label id="MatchPrivateNotice" class="MatchPrivateNotice" text="#Menu_Profile_Prime_Required" visible="false" />
-                                <Panel id="BuyButtonStats" onactivate="ExternalBrowserGoToURL('https://t.me/overvodka_bot');" visible="false">
+                                <Panel id="BuyButtonStats" onactivate="ExternalBrowserGoToURL('https://overvodka.com/donate?category=prime');" visible="false">
                                     <Panel class="BuyButtonGlow" hittest="false" />
                                     <Panel class="BuyButtonShine" hittest="false" />
                                     <Panel class="Wrapper" hittest="false">
-                                        <Image class="TelegramIcon" src="file://{images}/custom_game/tg_icon.png"/>
                                         <Label id="TelegramTextStats" class="TelegramText" text="#PLAYER_HUD_Subscribe_Buy" />
                                         <Label id="SubscribedTelegramTextStats" class="TelegramText" text="#PLAYER_HUD_Subscribe_Subscribed_Buy" />
                                     </Panel>
@@ -254,7 +265,10 @@
                                 <Button id="StoreTab_Skins" class="StoreSubTabButton" onactivate="Store.SwitchCategory('skins')"><Label text="#Store_Category_Skins" /></Button>
                                 <Button id="StoreTab_Effects" class="StoreSubTabButton" onactivate="Store.SwitchCategory('effects')"><Label text="#Store_Category_Effects" /></Button>
                                 <Button id="StoreTab_Pets" class="StoreSubTabButton" onactivate="Store.SwitchCategory('pets')"><Label text="#Store_Category_Pets" /></Button>
-                                <Button id="StoreTab_Cases" class="StoreSubTabButton" onactivate="Store.SwitchCategory('cases')"><Label text="#Store_Category_Cases" /></Button>
+                                <Button id="StoreTab_Cases" class="StoreSubTabButton" onactivate="Store.SwitchCategory('cases')">
+                                    <Label text="#Store_Category_Cases" />
+                                    <Panel id="StoreCasesDailyBadge" class="MenuOpenDailyBadge MenuSmallDailyBadge" hittest="false" />
+                                </Button>
                                 <Button id="StoreTab_Prime" class="StoreSubTabButton" onactivate="Store.SwitchCategory('prime')"><Label text="#Store_Category_Prime" /></Button>
                             </Panel>
                             <Panel id="CoinBalancePanel" hittest="true" onmouseover="Store.ShowCoinsTooltip()" onmouseout="Store.HideCoinsTooltip()">
@@ -287,7 +301,7 @@
                             </Panel>
 
                             <Button id="ChestOpenButton" class="OpenChestButton ChestOpenButton">
-                                <Label class="OpenChestButtonLabel" text="#Store_Case_Open" />
+                                <Label id="ChestOpenButtonLabel" class="OpenChestButtonLabel" text="#Store_Case_Open" />
                             </Button>
 
                             <Label class="ItemsInChestName" text="#Store_Case_Contains" />
@@ -305,6 +319,7 @@
                                         <Panel id="DropEffect_bottom" class="DropEffect_bottom" />
                                         <Panel class="DropEffectIcon">
                                             <Panel id="ItemDropIcon" class="ItemDropIcon" />
+                                            <Panel id="ItemDropRarityStrip" class="SkinRarityStrip DropSkinRarityStrip" hittest="false" />
                                         </Panel>
                                     </Panel>
 
@@ -316,15 +331,32 @@
                         </Panel>
                     </Panel>
                 </Panel>
-                <Panel id="Content_Vote" class="MenuContentPanel">
-                    <Label id="VoteTitle" class="VoteTitle" text="#Vote_Title" />
-                    <Label id="VoteDescription" class="VoteDescription" text="#Vote_Description" />
-                    <Panel id="VoteCandidatesContainer" class="VoteCandidatesContainer" />
-                    <Panel id="VoteResultsContainer" class="VoteResultsContainer">
-                        <Label class="VoteResultsTitle" text="#Vote_Results_Title" />
-                        <Panel id="HistogramContainer" class="HistogramContainer" />
+                <Panel id="Content_Donate" class="MenuContentPanel">
+                    <Panel id="DonateHeader">
+                        <Panel id="DonateCategoryButtons">
+                            <Button id="DonateTab_All" class="DonateCategoryButton" onactivate="Donate.SwitchCategory('all')"><Label text="#Donate_Category_All" /></Button>
+                            <Button id="DonateTab_Coins" class="DonateCategoryButton" onactivate="Donate.SwitchCategory('coins')"><Label text="#Donate_Category_Coins" /></Button>
+                            <Button id="DonateTab_Prime" class="DonateCategoryButton" onactivate="Donate.SwitchCategory('prime')"><Label text="#Donate_Category_Prime" /></Button>
+                        </Panel>
+                        <Label class="DonateNotice" text="#Donate_Website_Notice" />
                     </Panel>
-                    <Label id="VoteEndDate" class="VoteEndDate" text="#Vote_EndDate" />
+                    <Panel id="DonateItems" class="DonateItemGrid" />
+                    <Panel id="DonatePreviewOverlay" class="DonatePreviewOverlay">
+                        <Button class="DonatePreviewBackdrop" onactivate="Donate.HidePreview()" />
+                        <Panel id="DonatePreview" class="DonatePreview">
+                            <Button id="DonatePreviewClose" class="DonatePreviewClose" onactivate="Donate.HidePreview()"><Label text="×" /></Button>
+                            <Panel id="DonatePreviewVisual" class="DonatePreviewVisual" />
+                            <Panel class="DonatePreviewBody">
+                                <Label class="DonatePreviewEyebrow" text="#Donate_Preview" />
+                                <Label id="DonatePreviewName" class="DonatePreviewName" text="500 coins" />
+                                <Label id="DonatePreviewDescription" class="DonatePreviewDescription" text="#Donate_Preview_Description" />
+                                <Label id="DonatePreviewPrice" class="DonatePreviewPrice" text="99 ₽" />
+                                <Label id="DonatePreviewUrl" class="DonatePreviewUrl" text="overvodka.com/donate" />
+                                <Button id="DonatePreviewOpen" class="DonatePreviewOpen"><Label text="#Donate_Go_Website" /></Button>
+                                <Label class="DonatePreviewChargeNotice" text="#Donate_Rub_Charge_Notice" />
+                            </Panel>
+                        </Panel>
+                    </Panel>
                 </Panel>
                 <Panel id="Content_Prime" class="MenuContentPanel">
                     <Panel hittest="false" id="SubscribePanel">
@@ -341,11 +373,10 @@
                             </Panel>
                             <Panel id="EffectPreview" />
                             <Panel id="ChatWheelPreview" />
-                            <Panel id="BuyButton" onactivate="ExternalBrowserGoToURL('https://t.me/overvodka_bot');">
+                            <Panel id="BuyButton" onactivate="ExternalBrowserGoToURL('https://overvodka.com/donate?category=prime');">
                                 <Panel class="BuyButtonGlow" hittest="false" />
                                 <Panel class="BuyButtonShine" hittest="false" />
                                 <Panel class="Wrapper" hittest="false">
-                                    <Image class="TelegramIcon" src="file://{images}/custom_game/tg_icon.png"/>
                                     <Label id="TelegramText" class="TelegramText" text="#PLAYER_HUD_Subscribe_Buy" />
                                     <Label id="SubscribedTelegramText" class="TelegramText" text="#PLAYER_HUD_Subscribe_Subscribed_Buy" />
                                 </Panel>

@@ -1,4 +1,10 @@
 zolo_stopapupa = class({})
+
+function zolo_stopapupa:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/zolo_sounds.vsndevts", context)
+    PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_doombringer.vsndevts", context)
+    PrecacheResource("particle", "particles/econ/items/abaddon/abaddon_alliance/abaddon_aphotic_shield_alliance_explosion.vpcf", context)
+end
 LinkLuaModifier( "modifier_zolo_stopapupa", "heroes/zolo/zolo_stopapupa", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_zolo_slow", "heroes/zolo/zolo_stopapupa", LUA_MODIFIER_MOTION_NONE )
 

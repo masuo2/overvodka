@@ -107,7 +107,7 @@ end
 
 function modifier_cheater_granades:GetEffectName()
 	if not self.owner then
-		return "particles/fire_barracks_new.vpcf"
+		return "particles/heroes/cheater/cheater_granades_burn_debuff.vpcf"
 	end
 end
 
@@ -116,7 +116,7 @@ function modifier_cheater_granades:GetEffectAttachType()
 end
 
 function modifier_cheater_granades:PlayEffects()
-	local particle_cast = "particles/molotov_fire.vpcf"
+	local particle_cast = "particles/heroes/cheater/cheater_granades_molotov_zone.vpcf"
 	local sound_cast = "molotov_fire"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, nil )
 	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )

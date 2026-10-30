@@ -1,5 +1,7 @@
 peterka_shard = class({})
 
+
+
 function peterka_shard:IsStealable() return false end
 
 function peterka_shard:OnSpellStart()

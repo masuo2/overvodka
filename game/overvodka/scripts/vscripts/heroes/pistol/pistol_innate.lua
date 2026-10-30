@@ -3,6 +3,8 @@ LinkLuaModifier("modifier_pistol_innate_shield", "heroes/pistol/pistol_innate", 
 
 pistol_innate = class({})
 
+
+
 function pistol_innate:GetIntrinsicModifierName()
     return "modifier_pistol_innate"
 end
@@ -191,7 +193,7 @@ function modifier_pistol_innate_shield:IsPurgable() return true end
 
 function modifier_pistol_innate_shield:OnCreated()
     if not IsServer() then return end
-    self.p = ParticleManager:CreateParticle("particles/pistol_shield.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    self.p = ParticleManager:CreateParticle("particles/heroes/pistol/pistol_innate_shield.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
 end
 
 function modifier_pistol_innate_shield:OnDestroy()

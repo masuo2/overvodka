@@ -11,9 +11,8 @@ local function GetAmamamSoundName(caster)
 end
 
 function mellstroy_amam:Precache(context)
-    PrecacheResource( "particle", "particles/earthshaker_arcana_echoslam_start_v2_new.vpcf", context)
+    PrecacheResource( "particle", "particles/heroes/mellstroy/mellstroy_amam_impact.vpcf", context)
     PrecacheResource( "particle", "particles/mellstroy_arcana/mellstroy_amam.vpcf", context)
-    PrecacheResource( "soundfile", "soundevents/amamam.vsndevts", context )
 end
 
 function mellstroy_amam:GetAbilityTextureName()
@@ -92,7 +91,7 @@ end
 
 function modifier_mell_amam:Knock()
     if not IsServer() then return end
-    local particle = ParticleManager:CreateParticle("particles/earthshaker_arcana_echoslam_start_v2_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
+    local particle = ParticleManager:CreateParticle("particles/heroes/mellstroy/mellstroy_amam_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
     ParticleManager:SetParticleControl(particle, 0, self.parent:GetAbsOrigin())
     ParticleManager:SetParticleControl(particle, 1, Vector(self.radius, self.radius, 1))
     ParticleManager:ReleaseParticleIndex(particle)

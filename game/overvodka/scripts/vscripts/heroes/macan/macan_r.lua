@@ -3,15 +3,10 @@ LinkLuaModifier( "modifier_macan_r_charge", "heroes/macan/macan_r", LUA_MODIFIER
 LinkLuaModifier( "modifier_macan_r", "heroes/macan/macan_r", LUA_MODIFIER_MOTION_HORIZONTAL )
 
 function macan_r:Precache( context )
-	PrecacheResource( "particle", "particles/macan_r.vpcf", context )
-	PrecacheResource( "particle", "particles/macan_r_trail.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/macan/macan_r_dash.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/macan/macan_r_impact.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_primal_beast/primal_beast_onslaught_chargeup.vpcf", context )
-	PrecacheResource( "particle", "particles/primal_beast_onslaught_range_finder_new.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/zavod.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/ezda.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/macan_r.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/macan_r_gay.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/glox.vsndevts", context )
+	PrecacheResource( "particle", "particles/common/indicators/charge_range_finder.vpcf", context )
 end
 
 function macan_r:Spawn()
@@ -171,7 +166,7 @@ function modifier_macan_r:GetActivityTranslationModifiers()
 end
 
 function modifier_macan_r:GetModifierModelChange()
-	return "bmw/models/heroes/bm/bmwe90.vmdl"
+	return "models/bmw/bmwe90.vmdl"
 end
 
 function modifier_macan_r:GetModifierModelScale()
@@ -266,7 +261,7 @@ end
 function modifier_macan_r:GetMotionPriority() return DOTA_MOTION_CONTROLLER_PRIORITY_ULTRA end
 
 function modifier_macan_r:GetEffectName()
-	return "particles/macan_r.vpcf"
+	return "particles/heroes/macan/macan_r_dash.vpcf"
 end
 
 function modifier_macan_r:GetEffectAttachType()
@@ -274,7 +269,7 @@ function modifier_macan_r:GetEffectAttachType()
 end
 
 function modifier_macan_r:PlayEffects( target, radius )
-	local particle_cast = "particles/macan_r_trail.vpcf"
+	local particle_cast = "particles/heroes/macan/macan_r_impact.vpcf"
 	self.effect_cast_trail = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
 	ParticleManager:SetParticleControl( self.effect_cast_trail, 1, Vector( radius, radius, radius ) )
 	ParticleManager:ReleaseParticleIndex( self.effect_cast_trail )
@@ -419,7 +414,7 @@ function modifier_macan_r_charge:TurnLogic( dt )
 end
 
 function modifier_macan_r_charge:PlayEffects1()
-	local particle_cast = "particles/primal_beast_onslaught_range_finder_new.vpcf"
+	local particle_cast = "particles/common/indicators/charge_range_finder.vpcf"
 	local effect_cast = ParticleManager:CreateParticleForPlayer( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self.parent, self.parent:GetPlayerOwner() )
 	ParticleManager:SetParticleControl( effect_cast, 0, self.parent:GetOrigin() )
 	self:AddParticle(

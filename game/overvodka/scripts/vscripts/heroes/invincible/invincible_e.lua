@@ -15,9 +15,8 @@ function invincible_e:GetIntrinsicModifierName()
 end
 
 function invincible_e:Precache(context)
-	PrecacheResource("soundfile", "soundevents/invincible_e.vsndevts", context)
 	PrecacheResource("particle", "particles/invincible_e.vpcf", context)
-	PrecacheResource("particle", "particles/invincible_e_heal.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/invincible/invincible_e_heal.vpcf", context)
 	PrecacheResource("particle", "particles/bloodseeker_rupture_new.vpcf", context)
 end
 
@@ -43,7 +42,7 @@ function invincible_e:OnOrbImpact( params )
 	local dmg = (params.damage + damage) * self:GetSpecialValueFor("lifesteal") * 0.01
 	caster:HealWithParams(dmg, self, false, true, caster, false)
     SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, caster, dmg, caster:GetPlayerOwner())
-	local effect_cast_caster = ParticleManager:CreateParticle( "particles/invincible_e_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
+	local effect_cast_caster = ParticleManager:CreateParticle( "particles/heroes/invincible/invincible_e_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
 	ParticleManager:SetParticleControl( effect_cast_caster, 0, caster:GetAbsOrigin() )
 	ParticleManager:SetParticleControl( effect_cast_caster, 1, caster:GetAbsOrigin() )
 	ParticleManager:ReleaseParticleIndex( effect_cast_caster )
@@ -60,7 +59,7 @@ function invincible_e:OnOrbImpact( params )
 			if unit ~= caster then
 				unit:HealWithParams(heal, self, false, true, caster, false)
 				SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, unit, heal, unit:GetPlayerOwner())
-				local effect_cast_unit = ParticleManager:CreateParticle( "particles/invincible_e_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, unit )
+				local effect_cast_unit = ParticleManager:CreateParticle( "particles/heroes/invincible/invincible_e_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, unit )
 				ParticleManager:SetParticleControl( effect_cast_unit, 0, unit:GetAbsOrigin() )
 				ParticleManager:SetParticleControl( effect_cast_unit, 1, unit:GetAbsOrigin() )
 				ParticleManager:ReleaseParticleIndex( effect_cast_unit )

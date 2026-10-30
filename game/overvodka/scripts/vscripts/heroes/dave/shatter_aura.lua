@@ -3,6 +3,8 @@ LinkLuaModifier("modifier_shatter_aura_debuff", "heroes/dave/shatter_aura.lua", 
 
 shatter_aura = class({})
 
+
+
 function shatter_aura:GetIntrinsicModifierName()
     return "modifier_shatter_aura"
 end

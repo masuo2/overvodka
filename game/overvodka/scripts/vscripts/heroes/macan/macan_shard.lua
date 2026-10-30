@@ -2,7 +2,6 @@ macan_shard = class({})
 
 function macan_shard:Precache( context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_terrorblade.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/sdvg.vsndevts", context )
 end
 
 function macan_shard:OnSpellStart()

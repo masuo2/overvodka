@@ -4,7 +4,6 @@ LinkLuaModifier( "modifier_golden_rain_thinker", "abilities/golden_rain", LUA_MO
 LinkLuaModifier( "modifier_golden_rain_delay", "abilities/golden_rain", LUA_MODIFIER_MOTION_NONE )
 
 function golden_rain:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/golden_rain.vsndevts", context )
     PrecacheResource( "particle", "particles/golden_rain_start.vpcf", context )
     PrecacheResource( "particle", "particles/golden_rain_wave.vpcf", context )
 end

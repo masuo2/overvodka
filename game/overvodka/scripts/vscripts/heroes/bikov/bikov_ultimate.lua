@@ -6,7 +6,6 @@ LinkLuaModifier("modifier_bikov_r_throw_timer", "heroes/bikov/bikov_ultimate", L
 
 function bikov_ultimate:Precache(ctx)
     PrecacheResource("soundfile",  "soundevents/game_sounds_heroes/game_sounds_primal_beast.vsndevts", ctx)
-    PrecacheResource("soundfile",  "soundevents/bikov_sounds.vsndevts", ctx)
     PrecacheResource("particle",   "particles/units/heroes/hero_primal_beast/primal_beast_pulverize_hit.vpcf", ctx)
     PrecacheResource("particle",   "particles/units/heroes/hero_primal_beast/primal_beast_footstomp.vpcf", ctx)
 end

@@ -2,6 +2,8 @@ LinkLuaModifier( "modifier_litvin_litenergy", "heroes/litvin/litvin_litenergy", 
 
 litvin_litenergy = class({})
 
+
+
 function litvin_litenergy:OnSpellStart()
 	EmitSoundOn( "litenergy", self:GetCaster() )
 	self:GetCaster():AddNewModifier( self:GetCaster(), self, "modifier_litvin_litenergy", { duration = self:GetSpecialValueFor( "duration" ) } )

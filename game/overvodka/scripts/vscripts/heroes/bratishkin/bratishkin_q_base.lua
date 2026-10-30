@@ -16,9 +16,6 @@ function bratishkin_q_base:Precache( context )
     PrecacheResource( "particle", "particles/econ/items/dark_willow/dark_willow_chakram_immortal/dark_willow_chakram_immortal_bramble_root.vpcf", context )
     PrecacheResource( "model", "models/bratishkin/knight/base.vmdl", context )
 	PrecacheResource( "model", "models/items/sven/weapon_ruling_sword.vmdl", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_knight_attack.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_q_base_1.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_q_base_2.vsndevts", context )
 end
 
 function bratishkin_q_base:OnSpellStart()

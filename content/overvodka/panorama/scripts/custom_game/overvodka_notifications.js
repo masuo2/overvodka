@@ -21,7 +21,17 @@
     function BuildRewardText(data) {
         const youGot = $.Localize("#zhenya_notif_you_got");
 
-        if (data.kind === "coins" && data.amount) {
+        if (data.kind === "donation_coins" && data.amount) {
+            const amount = Number(data.amount) || 0;
+            return $.Localize("#donation_notif_coins") + " " + amount + " Hamster Coins";
+
+        } else if (data.kind === "donation_prime" && data.amount) {
+            const days = Number(data.amount) || 0;
+            const idx  = GetPluralIndexRu(days);
+            const noun = $.Localize("#donation_notif_days_" + idx);
+            return $.Localize("#donation_notif_prime") + " " + days + " " + noun;
+
+        } else if (data.kind === "coins" && data.amount) {
             const amount = Number(data.amount) || 0;
             const idx    = GetPluralIndexRu(amount);
             const noun   = $.Localize("#zhenya_notif_coins_" + idx);
@@ -66,7 +76,13 @@
         const textLabel = panel.FindChildTraverse("ZN_Text");
 
         if (icon) {
-            icon.SetImage("file://{images}/custom_game/zhenya_present.png");
+            if (data.kind === "donation_coins") {
+                icon.SetImage("file://{images}/custom_game/overvodka_notif.png");
+            } else if (data.kind === "donation_prime") {
+                icon.SetImage("file://{images}/custom_game/overvodka_notif.png");
+            } else {
+                icon.SetImage("file://{images}/custom_game/zhenya_present.png");
+            }
         }
 
         const text = BuildRewardText(data);
@@ -90,7 +106,8 @@
 
         panel.AddClass("ZN_Show");
 
-        $.Schedule(4.0, function () {
+        const lifetime = data.kind === "donation_coins" || data.kind === "donation_prime" ? 5.0 : 4.0;
+        $.Schedule(lifetime, function () {
             if (!panel || !panel.IsValid()) return;
             panel.RemoveClass("ZN_Show");
             panel.AddClass("ZN_Hide");

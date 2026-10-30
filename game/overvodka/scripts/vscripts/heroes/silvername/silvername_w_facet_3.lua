@@ -2,6 +2,8 @@ LinkLuaModifier( "modifier_silvername_w_facet_3", "heroes/silvername/silvername_
 
 silvername_w_facet_3 = class({})
 
+
+
 function silvername_w_facet_3:GetCastRange( vLocation, hTarget )
 	if IsClient() then
 		return self:GetSpecialValueFor( "cast_range" )

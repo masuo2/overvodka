@@ -63,8 +63,9 @@
 		"item"		"item_chapman_yellow"
 		"item"		"item_chapman_indigo"
 		"item"		"item_chapman_violet"
-		"item"		"item_chapman_blue"		
+		"item"		"item_chapman_blue"
 		"item"		"item_cubin"
+		"item"		"item_overvodka_bottle"
 		"item"		"item_ward_observer"
 		"item"		"item_ward_sentry"
 		"item"		"item_dust"
@@ -80,6 +81,7 @@
 	{
 		"item"		"item_nikes"
 		"item"		"item_jordan"
+		"item"		"item_aura_boots"
 		"item"		"item_magic_aegis"
 		"item"		"item_aegis_hero"	
 		"item"		"item_charik_new"
@@ -217,7 +219,7 @@
 		"item"		"item_blade_mail"
 		"item"		"item_helm_of_the_dominator"
 
-		"item"		"item_vladmir"
+		"item"		"item_overvodka_vladmir"
 		"item"		"item_crimson_guard"
 		"item"		"item_armlet"
 

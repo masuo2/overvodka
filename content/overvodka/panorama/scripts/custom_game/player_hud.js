@@ -14,6 +14,7 @@ const DotaHUDPanel = GetDotaHud();
 let SilvernameFacet2Target = -1;
 let DamagePanel = null;
 let EpsteinWSquares = {};
+let EpsteinWSquareUpdateScheduled = false;
 let MisoloQMarkers = {};
 let ErrorSansEffects = {};
 let ErrorSansLaserGlitches = {};
@@ -121,10 +122,6 @@ const GetPlayerColorHex = (playerID) => {
 };
 
 
-const CHAT_PATCH_RETRIES = 12;
-const CHAT_PATCH_INTERVAL = 0.05;
-const CHAT_MAX_LINES_SCAN = 25;
-
 function UpdateInnateIconOffset() {
     if (!facet_icon) {
         facet_icon = DotaHUDPanel.FindChildrenWithClassTraverse("FacetHolder");
@@ -137,124 +134,73 @@ function UpdateInnateIconOffset() {
     $.Schedule(0.5, UpdateInnateIconOffset);
 }
 
-function _GetChatRoot() {
-    const hud = GetDotaHud && GetDotaHud();
-    if (!hud) return null;
-
-    return (
-        hud.FindChildTraverse("ChatLinesContainer") ||
-        hud.FindChildTraverse("ChatLinesPanel") ||
-        hud.FindChildTraverse("ChatLines")
-    );
-}
-
-function _FindInlineImagesRecursive(panel, outArr) {
-    if (!panel) return;
-    if (panel.paneltype === "Image" && panel.id && panel.id.startsWith("InlineImage")) {
-        outArr.push(panel);
+function GetChatHeroPlayers() {
+    const players = [];
+    for (const playerID of Game.GetAllPlayerIDs()) {
+        const info = Game.GetPlayerInfo(playerID);
+        if (!info || !info.player_selected_hero || !info.player_name) continue;
+        const heroName = info.player_selected_hero;
+        const image = GetHeroPickPortraitImage(heroName, playerID, GetHeroDefaultPortraitImage(heroName));
+        if (image.indexOf("/unassigned.png") !== -1) continue;
+        const name = info.player_name.replace(/\s+/g, " ").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        players.push({ image: image, header: new RegExp("^(?:\\s*\\[[^\\]]*\\])*\\s*" + name + "(?:\\s*\\[[^\\]]*\\])*\\s*:") });
     }
-    const n = panel.GetChildCount ? panel.GetChildCount() : 0;
-    for (let i = 0; i < n; i++) {
-        _FindInlineImagesRecursive(panel.GetChild(i), outArr);
+    return players;
+}
+
+function UpdateChatHeroIcons() {
+    const owner = $.GetContextPanel();
+    if (!owner.IsValid()) return;
+    const chat = DotaHUDPanel.FindChildTraverse("HudChat") || DotaHUDPanel;
+    const root = chat.FindChildTraverse("ChatLinesPanel");
+    if (!root) return;
+    let players;
+    for (let i = 0; i < root.GetChildCount(); i++) {
+        const line = root.GetChild(i);
+        if (!line || !line.IsValid() || !line.BHasClass("ChatLine") || line.paneltype !== "Label") continue;
+        const text = line.text;
+        const previous = line._ovk_chat_icons;
+        if (previous && previous.text === text && previous.image && previous.image.IsValid()) continue;
+
+        const image = line.FindChildrenWithClassTraverse("HeroIcon")[0];
+        // Label.text is rendered plain text, not the HTML used to create its inline images.
+        // Resolve only the sender header; names mentioned in the message body are not senders.
+        if (!image) continue;
+        if (!players) players = GetChatHeroPlayers();
+        const header = text.replace(/\uFFFC/g, "").replace(/\s+/g, " ").trim();
+        const matches = players.filter(player => player.header.test(header));
+        if (matches.length !== 1) continue;
+        image.SetImage(matches[0].image);
+        line._ovk_chat_icons = { text: text, image: image };
     }
 }
 
-function _StripTags(s) {
-    return (s || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-}
-
-function _LineText(linePanel) {
-    let res = [];
-    const stack = [linePanel];
-    while (stack.length) {
-        const p = stack.pop();
-        if (!p) continue;
-        if (p.paneltype === "Label" && typeof p.text === "string" && p.text.length > 0) {
-            res.push(p.text);
-        }
-        const n = p.GetChildCount ? p.GetChildCount() : 0;
-        for (let i = 0; i < n; i++) stack.push(p.GetChild(i));
-    }
-    return _StripTags(res.join(" "));
-}
-
-function _GetChatLines(chatRoot) {
-    if (!chatRoot) return [];
-
-    if (chatRoot.FindChildrenWithClassTraverse) {
-        const arr = chatRoot.FindChildrenWithClassTraverse("ChatLine");
-        if (arr && arr.length) return arr;
-    }
-
-    const out = [];
-    const n = chatRoot.GetChildCount ? chatRoot.GetChildCount() : 0;
-    for (let i = 0; i < n; i++) out.push(chatRoot.GetChild(i));
-    return out;
-}
-
-function PatchHeroIconInChatPrintf(playerID, heroName, rawText) {
-    const iconPath = GetHeroPickPortraitImage(
-        heroName,
-        playerID,
-        GetHeroDefaultPortraitImage(heroName)
-    );
-    const needle = _StripTags(rawText);
-    if (!needle) return;
-
-    let attempt = 0;
-
+function StartChatHeroIcons() {
+    const owner = $.GetContextPanel();
+    const generation = (owner._ovk_chat_generation || 0) + 1;
+    owner._ovk_chat_generation = generation;
     const tick = () => {
-        attempt++;
-
-        const root = _GetChatRoot();
-        if (!root) {
-            if (attempt < CHAT_PATCH_RETRIES) $.Schedule(CHAT_PATCH_INTERVAL, tick);
-            return;
-        }
-
-        const lines = _GetChatLines(root);
-        if (!lines || lines.length === 0) {
-            if (attempt < CHAT_PATCH_RETRIES) $.Schedule(CHAT_PATCH_INTERVAL, tick);
-            return;
-        }
-
-        let start = Math.max(0, lines.length - CHAT_MAX_LINES_SCAN);
-        let patchedAny = false;
-
-        for (let i = lines.length - 1; i >= start; i--) {
-            const line = lines[i];
-            if (!line || !line.IsValid()) continue;
-
-            const lineText = _LineText(line);
-            if (!lineText) continue;
-
-            if (lineText.indexOf(needle) === -1) continue;
-
-            const stamp = `${playerID}|${iconPath}|${needle}`;
-            if (line._ovk_icon_stamp === stamp) {
-                patchedAny = true;
-                continue;
-            }
-
-            const imgs = [];
-            _FindInlineImagesRecursive(line, imgs);
-            if (!imgs.length) continue;
-
-            for (const img of imgs) {
-                img.SetImage(iconPath);
-            }
-
-            line._ovk_icon_stamp = stamp;
-            patchedAny = true;
-        }
-
-        if (attempt < CHAT_PATCH_RETRIES) {
-            $.Schedule(CHAT_PATCH_INTERVAL, tick);
-        }
+        if (!owner.IsValid() || owner._ovk_chat_generation !== generation) return;
+        UpdateChatHeroIcons();
+        // Native chat does not expose every kind of new line as a game event.
+        // One HUD-owned scan skips completed labels, instead of a retry chain per message.
+        $.Schedule(0.06, tick);
     };
-
-    $.Schedule(0.0, tick);
+    tick();
 }
+
+let ChatHeroIconUpdateQueued = false;
+function QueueChatHeroIconUpdate() {
+    if (ChatHeroIconUpdateQueued) return;
+    ChatHeroIconUpdateQueued = true;
+    $.Schedule(0, () => {
+        ChatHeroIconUpdateQueued = false;
+        UpdateChatHeroIcons();
+    });
+}
+GameEvents.Subscribe("player_chat", QueueChatHeroIconUpdate);
+GameEvents.Subscribe("chat_new_message", QueueChatHeroIconUpdate);
+GameEvents.Subscribe("dota_chat_event", QueueChatHeroIconUpdate);
 
 
 let rune = 0;
@@ -275,20 +221,18 @@ const ExplicitBehaviors = {
 }
 GameEvents.Subscribe("cdota_buff_alert", function (data) {
 	let [playerid, ent, serial, hasstacks] = [data.playerid, data.ent, data.serial, data.hasstacks];
+	if (!Number.isInteger(playerid) || !Number.isInteger(serial) || !Game.GetPlayerInfo(playerid) || !Entities.IsValidEntity(ent) || IsPlayerMuted(playerid)) return;
 	if (Players.GetTeam(playerid) != Players.GetTeam(Players.GetLocalPlayer())) return;
 	let name = Buffs.GetName(ent, serial);
-	if (name === "") return;
+	if (!name) return;
 	let behavior = ExplicitBehaviors[name];
+	if (behavior === AlertBehavior_Skip) return;
 	if (behavior) {
 		let [loc_string, values] = behavior(data)
         const msg = LocalizeFormat(loc_string, ...values);
         $.DispatchEvent("DOTAChatMessagePrintf", msg, playerid, 0);
 
-        const heroEnt = Players.GetPlayerHeroEntityIndex(playerid);
-        const heroName = (heroEnt !== -1) ? Entities.GetUnitName(heroEnt) : "";
-        if (heroName !== "") {
-            PatchHeroIconInChatPrintf(playerid, heroName, msg);
-        }
+        QueueChatHeroIconUpdate();
 
 	} else {
 		let playerowner = Entities.GetPlayerOwnerID(ent);
@@ -313,11 +257,7 @@ GameEvents.Subscribe("cdota_buff_alert", function (data) {
                 const msg = LocalizeFormat(loc_string, s1, s2, s3, s4);
                 $.DispatchEvent("DOTAChatMessagePrintf", msg, playerid, 0);
 
-                const heroEnt = Players.GetPlayerHeroEntityIndex(playerid);
-                const heroName = (heroEnt !== -1) ? Entities.GetUnitName(heroEnt) : "";
-                if (heroName !== "") {
-                    PatchHeroIconInChatPrintf(playerid, heroName, msg);
-                }
+                QueueChatHeroIconUpdate();
 				break;
 			default:
 				s4 = GetPlayerColorHex(playerowner);
@@ -326,11 +266,7 @@ GameEvents.Subscribe("cdota_buff_alert", function (data) {
                 const msg2 = LocalizeFormat(loc_string, s1, s2, s3, s4, s5, s6);
                 $.DispatchEvent("DOTAChatMessagePrintf", msg2, playerid, 0);
 
-                const heroEnt2 = Players.GetPlayerHeroEntityIndex(playerid);
-                const heroName2 = (heroEnt2 !== -1) ? Entities.GetUnitName(heroEnt2) : "";
-                if (heroName2 !== "") {
-                    PatchHeroIconInChatPrintf(playerid, heroName2, msg2);
-                }
+                QueueChatHeroIconUpdate();
 		}
 	}
 })
@@ -446,107 +382,6 @@ function CheckCastableOnUnit(Unit){
     }
     return false
 }
-
-GameEvents.Subscribe("overvodka_player_chat", (data) => {
-    const pid = data.playerid | 0;
-    const heroName = data.hero || "";
-    const msgText = (data.text || "").toString();
-
-    const customIconPath = GetHeroPickPortraitImage(
-        heroName,
-        pid,
-        GetHeroDefaultPortraitImage(heroName)
-    );
-
-    PatchChatLineForMessage(pid, msgText, customIconPath);
-});
-
-function PatchChatLineForMessage(playerID, msgText, iconPath) {
-    const startTime = Game.GetGameTime();
-    const maxTime = 0.8;
-    const interval = 0.0;
-
-    function attempt() {
-        const chatContainer = DotaHUDPanel.FindChildTraverse("ChatLinesContainer");
-        if (!chatContainer) {
-            if (Game.GetGameTime() - startTime < maxTime) $.Schedule(interval, attempt);
-            return;
-        }
-
-        const lines = chatContainer.FindChildrenWithClassTraverse("ChatLine");
-        if (!lines || lines.length === 0) {
-            if (Game.GetGameTime() - startTime < maxTime) $.Schedule(interval, attempt);
-            return;
-        }
-
-        const from = Math.max(0, lines.length - 10);
-        for (let i = lines.length - 1; i >= from; i--) {
-            const line = lines[i];
-            if (!line) continue;
-
-            if (msgText && !ChatLineContainsText(line, msgText)) continue;
-
-            const img = GetFirstInlineImageRecursive(line);
-            if (img) {
-                img.SetImage(iconPath);
-
-                $.Schedule(0.15, () => { if (img && img.IsValid()) img.SetImage(iconPath); });
-                $.Schedule(0.30, () => { if (img && img.IsValid()) img.SetImage(iconPath); });
-
-                return;
-            }
-        }
-
-        if (Game.GetGameTime() - startTime < maxTime) {
-            $.Schedule(interval, attempt);
-        }
-    }
-
-    attempt();
-}
-
-function ChatLineContainsText(root, text) {
-    const labels = [];
-    CollectPanelsByTypeRecursive(root, "Label", labels);
-    for (const l of labels) {
-        if (l && typeof l.text === "string" && l.text.indexOf(text) !== -1) {
-            return true;
-        }
-    }
-    return false;
-}
-
-function GetFirstInlineImageRecursive(root) {
-    const images = [];
-    CollectInlineImagesRecursive(root, images);
-    return images.length > 0 ? images[0] : null;
-}
-
-function CollectInlineImagesRecursive(panel, out) {
-    if (!panel) return;
-
-    if (panel.paneltype === "Image" && panel.id && panel.id.startsWith("InlineImage")) {
-        out.push(panel);
-    }
-
-    const cnt = panel.GetChildCount ? panel.GetChildCount() : 0;
-    for (let i = 0; i < cnt; i++) {
-        CollectInlineImagesRecursive(panel.GetChild(i), out);
-    }
-}
-
-function CollectPanelsByTypeRecursive(panel, typeName, out) {
-    if (!panel) return;
-
-    if (panel.paneltype === typeName) out.push(panel);
-
-    const cnt = panel.GetChildCount ? panel.GetChildCount() : 0;
-    for (let i = 0; i < cnt; i++) {
-        CollectPanelsByTypeRecursive(panel.GetChild(i), typeName, out);
-    }
-}
-
-
 
 function CastHighFive(){
     let Unit = Players.GetLocalPlayerPortraitUnit()
@@ -1125,6 +960,7 @@ function UpdateMisoloQMarkers() {
 function OnEpsteinWSquareStart(event) {
     if (!event || event.entindex == null) return;
     EpsteinWSquares[event.entindex] = true;
+    ScheduleEpsteinWSquareUpdate();
 }
 
 function OnEpsteinWSquareEnd(event) {
@@ -1154,6 +990,15 @@ function DeleteEpsteinWSquarePanel(entIndex) {
 const SQUARE_SIZE = 180;
 const Z_OFFSET    = 110;
 
+function ScheduleEpsteinWSquareUpdate() {
+    if (EpsteinWSquareUpdateScheduled) return;
+    EpsteinWSquareUpdateScheduled = true;
+    $.Schedule(0, function () {
+        EpsteinWSquareUpdateScheduled = false;
+        UpdateEpsteinWSquares();
+    });
+}
+
 function UpdateEpsteinWSquares() {
     UISCALE_X = DotaHUDPanel.actualuiscale_x;
     UISCALE_Y = DotaHUDPanel.actualuiscale_y;
@@ -1167,7 +1012,7 @@ function UpdateEpsteinWSquares() {
             continue;
         }
 
-        const has = HasModifierOnUnit(ent, "modifier_epstein_w_debuff");
+        const has = HasModifierOnUnit(ent, "modifier_epstein_w_debuff") || HasModifierOnUnit(ent, "modifier_pantera_w_debuff");
         if (!has) {
             DeleteEpsteinWSquarePanel(ent);
             delete EpsteinWSquares[entStr];
@@ -1196,7 +1041,9 @@ function UpdateEpsteinWSquares() {
         panel.style.position = Math.floor(x) + "px " + Math.floor(y) + "px 0";
     }
 
-    $.Schedule(0, UpdateEpsteinWSquares);
+    if (Object.keys(EpsteinWSquares).length > 0) {
+        ScheduleEpsteinWSquareUpdate();
+    }
 }
 
 const ERROR_SANS_EFFECT_WIDTH = 160;
@@ -1909,6 +1756,7 @@ function OnChaosCardActivated(slot) {
 }
 
 (function(){
+    StartChatHeroIcons();
     StartSecondaryAbilities();
     HideChaosSelection();
     UpdateChaosHistoryShopState();
@@ -1929,7 +1777,6 @@ function OnChaosCardActivated(slot) {
 
     GameEvents.Subscribe("epstein_w_square_start", OnEpsteinWSquareStart);
     GameEvents.Subscribe("epstein_w_square_end", OnEpsteinWSquareEnd);
-    UpdateEpsteinWSquares();
     UpdateErrorSansEffects();
     GameEvents.Subscribe("error_sans_laser_glitch", OnErrorSansLaserGlitch);
     UpdateErrorSansLaserGlitches();

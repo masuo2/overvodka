@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_mellstroy_money_sale", "heroes/mellstroy/mellstroy_mon
 
 mellstroy_money_sale = class({})
 
+
+
 function mellstroy_money_sale:GetIntrinsicModifierName()
     return "modifier_mellstroy_money_sale"
 end

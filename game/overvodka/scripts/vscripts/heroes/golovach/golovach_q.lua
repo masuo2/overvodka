@@ -9,7 +9,7 @@ golovach_q = class({})
 function golovach_q:Precache(ctx)
 	PrecacheResource( "particle", "particles/units/heroes/hero_bristleback/bristleback_back_dmg.vpcf", ctx )
 	PrecacheResource( "particle", "particles/units/heroes/hero_bristleback/bristleback_side_dmg.vpcf", ctx )
-	PrecacheResource( "particle", "particles/dark_seer_punch_glove_attack_new.vpcf", ctx )
+	PrecacheResource( "particle", "particles/heroes/golovach/golovach_q_punch.vpcf", ctx )
 	PrecacheResource( "particle", "particles/units/heroes/hero_earth_spirit/espirit_bouldersmash_target.vpcf", ctx )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_bristleback.vsndevts", ctx )
 end
@@ -104,7 +104,7 @@ function modifier_golovach_q:PlayEffects( bBack, direction )
 end
 
 function modifier_golovach_q:PlayEffects1( target )
-	local effect_cast = ParticleManager:CreateParticle( "particles/dark_seer_punch_glove_attack_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/golovach/golovach_q_punch.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
 	ParticleManager:SetParticleControl( effect_cast, 0, self:GetCaster():GetAbsOrigin())
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 	EmitSoundOn( "golovach_punch", self:GetCaster() )

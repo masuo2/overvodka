@@ -4,9 +4,15 @@ LinkLuaModifier("modifier_amor_e_pinned_fx",     "heroes/amor/amor_e", LUA_MODIF
 amor_e = class({})
 amor_e._proj = amor_e._proj or {}
 
+function amor_e:Spawn()
+    CustomIndicator:RegisterLinear(self, { target = true, geometry = function(ability, origin, direction, position)
+        return origin, position + direction * ability:GetSpecialValueFor("max_drag_distance"), ability:GetSpecialValueFor("spear_width")
+    end })
+end
+
 function amor_e:Precache(ctx)
-    PrecacheResource("particle", "particles/amor_e.vpcf", ctx)
-    PrecacheResource("particle", "particles/amor_e_impact.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/amor/amor_e_projectile.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/amor/amor_e_impact.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_mars/mars_spear_impact_debuff.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/juggernaut/jugg_arcana/juggernaut_arcana_v2_crit_tgt.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/chaos_knight/chaos_knight_ti9_weapon/chaos_knight_ti9_weapon_crit_tgt.vpcf", ctx)
@@ -44,7 +50,7 @@ function amor_e:OnSpellStart()
         Source = caster,
         Ability = self,
 
-        EffectName = "particles/amor_e.vpcf",
+        EffectName = "particles/heroes/amor/amor_e_projectile.vpcf",
         iMoveSpeed = self:GetSpecialValueFor("spear_speed"),
 
         bDodgeable = true,
@@ -411,7 +417,7 @@ function modifier_amor_e_skewer:OnCreated(kv)
         end
     end
 
-    local fx = ParticleManager:CreateParticle("particles/amor_e_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
+    local fx = ParticleManager:CreateParticle("particles/heroes/amor/amor_e_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
     ParticleManager:SetParticleControl(fx, 0, self.parent:GetAbsOrigin())
     ParticleManager:SetParticleControl(fx, 1, self.dir * 1000)
     ParticleManager:SetParticleControl(fx, 2, Vector(kv.duration + self.ability:GetSpecialValueFor("stun_duration"), 0, 0))

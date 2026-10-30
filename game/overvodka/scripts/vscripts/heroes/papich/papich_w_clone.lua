@@ -1,6 +1,14 @@
 LinkLuaModifier("modifier_papich_w_clone", "heroes/papich/papich_w_clone", LUA_MODIFIER_MOTION_NONE)
 
 papich_w_clone = class({})
+
+function papich_w_clone:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_troll_warlord.vsndevts", context)
+	PrecacheResource("particle", "particles/econ/items/troll_warlord/troll_ti10_shoulder/troll_ti10_whirling_axe_melee.vpcf", context)
+	PrecacheResource("particle", "particles/econ/items/bloodseeker/bloodseeker_crownfall_immortal/bloodseeker_crownfall_immortal_rupture.vpcf", context)
+end
+
+
 function papich_w_clone:IsHiddenWhenStolen() return false end
 function papich_w_clone:IsRefreshable() return true end
 function papich_w_clone:IsStealable() return true end

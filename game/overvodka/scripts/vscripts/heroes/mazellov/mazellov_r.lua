@@ -33,7 +33,7 @@ function mazellov_r:OnAbilityUpgrade( hAbility )
     local result = self.BaseClass.OnAbilityUpgrade( self, hAbility )
     if hAbility == self then
         local ability = self:GetCaster():FindAbilityByName("mazellov_f")
-        if ability then
+        if IsValid(ability) then
             ability:SetLevel(ability:GetLevel() + 1)
         end
     end
@@ -52,7 +52,7 @@ function mazellov_r:OnSpellStart()
     end
     if target:TriggerSpellAbsorb( self ) then return end
 	local clone = CreateUnitByName( target:GetUnitName(), target:GetAbsOrigin(), true, caster, caster, caster:GetTeamNumber())
-    if clone then
+    if IsValid(clone) then
         self.clone = clone
 
         if target:GetUnitName() == "npc_dota_hero_phoenix" then
@@ -65,9 +65,9 @@ function mazellov_r:OnSpellStart()
             for _, ability_name in ipairs(list) do
                 if ability_name and ability_name ~= "" then
                     local src_ability = target:FindAbilityByName(ability_name)
-                    if src_ability then
+                    if IsValid(src_ability) then
                         local clone_ability = clone:AddAbility(ability_name)
-                        if clone_ability then
+                        if IsValid(clone_ability) then
                             clone_ability:SetLevel(src_ability:GetLevel())
                         end
                     end
@@ -100,20 +100,22 @@ function mazellov_r:OnSpellStart()
         end)
         for itemSlot = 0,16 do
             local itemName = target:GetItemInSlot(itemSlot)
-            if itemName then
+            if IsValid(itemName) then
                 if itemName:GetName() ~= "item_rapier" and itemName:GetName() ~= "item_gem" and itemName:IsPermanent() then
                     local newItem = CreateItem(itemName:GetName(), nil, nil)
-                    clone:AddItem(newItem)
-                    if itemName and itemName:GetCurrentCharges() > 0 and newItem and not newItem:IsNull() then
-                        newItem:SetCurrentCharges(itemName:GetCurrentCharges())
-                    end
-                    if newItem and not newItem:IsNull() then
+                    if IsValid(newItem) then
+                        if itemName:GetCurrentCharges() > 0 then
+                            newItem:SetCurrentCharges(itemName:GetCurrentCharges())
+                        end
+                        newItem:SetSellable(false)
+                        newItem:SetDroppable(false)
+                        newItem:SetShareability( ITEM_FULLY_SHAREABLE )
+                        newItem:SetPurchaser( nil )
+                        clone:AddItem(newItem)
                         clone:SwapItems(newItem:GetItemSlot(), itemSlot)
+                    else
+                        print("[mazellov_r] Failed to create item: " .. itemName:GetName())
                     end
-                    newItem:SetSellable(false)
-                    newItem:SetDroppable(false)
-                    newItem:SetShareability( ITEM_FULLY_SHAREABLE )
-                    newItem:SetPurchaser( nil )
                 end
             end
         end
@@ -123,18 +125,18 @@ function mazellov_r:OnSpellStart()
         end
         for i = 0, 24 do
             local ability = target:GetAbilityByIndex(i)
-            if ability then
+            if IsValid(ability) then
                 local clone_ability = clone:FindAbilityByName(ability:GetAbilityName())
                 if i == 5 then
-                    if not self:GetCaster():HasScepter() and clone_ability then
+                    if not self:GetCaster():HasScepter() and IsValid(clone_ability) then
                         clone_ability:SetActivated(false)
                     else
-                        if clone_ability then
+                        if IsValid(clone_ability) then
                             clone_ability:SetLevel(ability:GetLevel())
                         end
                     end
                 else
-                    if clone_ability then
+                    if IsValid(clone_ability) then
                         clone_ability:SetLevel(ability:GetLevel())
                     end
                 end
@@ -201,7 +203,7 @@ function modifier_mazellov_r:OnCreated()
     end
     for i = 0, DOTA_MAX_ABILITIES -1 do
 		local ability = self:GetParent():GetAbilityByIndex(i)
-		if ability then
+		if IsValid(ability) then
             if (ability:GetAbilityIndex() ~= 5 and not self.caster:HasScepter()) or (ability:GetAbilityIndex() == 5 and self.caster:HasScepter()) then
                 ability:EndCooldown()
                 ability:RefreshCharges()
@@ -211,11 +213,11 @@ function modifier_mazellov_r:OnCreated()
     local forbidden_items = {"item_aeon_disk","item_lesh","item_refresher", "item_onehp"}
 	for i = 0, DOTA_ITEM_MAX -1 do
 		local item = self:GetParent():GetItemInSlot(i)
-		if(item) and not table.contains(forbidden_items, item:GetName()) then
+		if IsValid(item) and not table.contains(forbidden_items, item:GetName()) then
 			item:EndCooldown()
 			item:RefreshCharges()
 		end
-        if item and item:GetName() == "item_tpscroll" then
+        if IsValid(item) and item:GetName() == "item_tpscroll" then
             self:GetParent():RemoveItem(item)
         end
 	end
@@ -229,7 +231,7 @@ function modifier_mazellov_r:OnCreated()
     Timers:CreateTimer(0.03, function()
         for i = 0, 4 do
             local ability = self:GetParent():GetAbilityByIndex(i)
-            if ability then
+            if IsValid(ability) then
                 ability:RefreshCharges()
             end
         end
@@ -271,7 +273,7 @@ function modifier_mazellov_r:OnDestroy()
         if unit ~= self:GetParent() then
             if unit:IsRealHero() and not unit:IsTempestDouble() then
                 for _, mod in pairs(unit:FindAllModifiers()) do
-                    if mod and not mod:IsNull() and mod:GetCaster() and not mod:GetCaster():IsNull() then
+                    if IsValid(mod) and IsValid(mod:GetCaster()) then
                         if mod:GetCaster() == self:GetParent() then
                             mod:Destroy()
                         end
@@ -280,11 +282,11 @@ function modifier_mazellov_r:OnDestroy()
             end
         end
     end
-    if self:GetAbility() and not self:GetAbility():IsNull() then
+    if IsValid(self:GetAbility()) then
         self:GetAbility().clone = nil
     end
 
-    if self:GetParent() and not self:GetParent():IsNull() then
+    if IsValid(self:GetParent()) then
         UTIL_Remove(self:GetParent())
     end
 end
@@ -301,9 +303,9 @@ end
 
 function modifier_mazellov_r_hidden:OnIntervalThink()
     if not IsServer() then return end
-    if self:GetAbility() then
+    if IsValid(self:GetAbility()) then
         local clone = self:GetAbility().clone
-        if clone == nil then
+        if not IsValid(clone) then
             self:GetParent():RemoveEffects( EF_NODRAW )
             self:GetParent():RemoveNoDraw()
             if self:GetRemainingTime() > 0.05 then
@@ -319,25 +321,17 @@ function modifier_mazellov_r_hidden:OnIntervalThink()
         for i = 0, 5 do
             local clone_ability = clone:GetAbilityByIndex(i)
             local parent_ability = self:GetParent():GetAbilityByIndex(i)
-            if clone_ability and parent_ability then
+            if IsValid(clone_ability, parent_ability) then
                 if bit.band(clone_ability:GetBehaviorInt(), DOTA_ABILITY_BEHAVIOR_PASSIVE) == 0 then
-                    if clone_ability:GetCooldownTimeRemaining() > 0 then
-                        parent_ability:StartCooldown(clone_ability:GetCooldownTimeRemaining())
-                    else
-                        parent_ability:EndCooldown()
-                    end
+                    Cooldowns:Copy(clone_ability, parent_ability)
                 end
             end
         end
         for itemSlot = 0, 5 do
             local clone_item = clone:GetItemInSlot(itemSlot)
             local parent_item = self:GetParent():GetItemInSlot(itemSlot)
-            if clone_item and parent_item then
-                if clone_item:GetCooldownTimeRemaining() > 0 then
-                    parent_item:StartCooldown(clone_item:GetCooldownTimeRemaining())
-                else
-                    parent_item:EndCooldown()
-                end
+            if IsValid(clone_item, parent_item) then
+                Cooldowns:Copy(clone_item, parent_item)
             end
         end
     end
@@ -345,7 +339,7 @@ end
 
 function modifier_mazellov_r_hidden:OnDestroy( kv )
     if not IsServer() then return end
-    if not self:GetAbility() then return end
+    if not IsValid(self:GetAbility()) then return end
     FindClearSpaceForUnit(self:GetParent(), self:GetParent():GetAbsOrigin(), true)
     self:GetParent():RemoveEffects( EF_NODRAW )
     self:GetParent():RemoveNoDraw()

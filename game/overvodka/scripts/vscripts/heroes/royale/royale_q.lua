@@ -6,7 +6,7 @@ LinkLuaModifier("modifier_royale_q_snowball_roll", "heroes/royale/royale_q", LUA
 royale_q = class({})
 
 function royale_q:Precache(context)
-    PrecacheResource("soundfile", "soundevents/royale_sounds.vsndevts", context)
+    PrecacheResource("soundfile", "soundevents/heroes/royale_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/royale_zap.vpcf", context)
     PrecacheResource("particle", "particles/royale_zap_evo.vpcf", context)
     PrecacheResource("particle", "particles/royale_snowball.vpcf", context)
@@ -15,7 +15,7 @@ function royale_q:Precache(context)
 end
 
 function royale_q:GetAOERadius()
-	return self:GetSpecialValueFor( "radius" )
+	return self:GetSpecialValueFor("radius")
 end
 
 function royale_q:OnAbilityPhaseStart()
@@ -162,13 +162,10 @@ function royale_q:OnProjectileHit(target, location)
         end
     end
 
-        local p = ParticleManager:CreateParticle(
-            "particles/econ/events/snowball/snowball_projectile_ability_endcap.vpcf",
-            PATTACH_WORLDORIGIN, nil
-        )
-        ParticleManager:SetParticleControl(p, 0, location)
-        ParticleManager:SetParticleControl(p, 1, Vector(radius - 25, 0, 0))
-        ParticleManager:ReleaseParticleIndex(p)
+    local p = ParticleManager:CreateParticle("particles/econ/events/snowball/snowball_projectile_ability_endcap.vpcf", PATTACH_WORLDORIGIN, nil)
+    ParticleManager:SetParticleControl(p, 0, location)
+    ParticleManager:SetParticleControl(p, 1, Vector(radius - 25, 0, 0))
+    ParticleManager:ReleaseParticleIndex(p)
 
     EmitSoundOnLocationWithCaster(location, "Royale.Snowball.Impact", caster)
 end

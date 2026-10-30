@@ -6,7 +6,6 @@ chef_w = class ({})
 
 function chef_w:Precache(context)
     PrecacheResource("particle", "particles/econ/events/fall_2022/regen/fountain_regen_fall2022_lvl3.vpcf", context)
-    PrecacheResource( "soundfile", "soundevents/chef_w.vsndevts", context )
 end
 
 function chef_w:GetIntrinsicModifierName()

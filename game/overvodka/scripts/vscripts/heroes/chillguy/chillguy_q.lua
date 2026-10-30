@@ -2,6 +2,12 @@ LinkLuaModifier("modifier_chillguy_q_slow", "heroes/chillguy/chillguy_q", LUA_MO
 
 chillguy_q = class({})
 
+function chillguy_q:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/chillguy_sounds.vsndevts", context)
+    PrecacheResource("particle", "particles/skeletonking_hellfireblast_new.vpcf", context)
+    PrecacheResource("particle", "particles/skeletonking_hellfireblast_debuff_new.vpcf", context)
+end
+
 function chillguy_q:OnSpellStart()
 	if not IsServer() then return end
 	local target = self:GetCursorTarget()

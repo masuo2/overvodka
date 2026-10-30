@@ -12,8 +12,7 @@ function serega_blink:Precache(context)
 	PrecacheResource( "particle", "particles/econ/items/antimage/antimage_ti7_golden/antimage_blink_start_ti7_golden.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/antimage/antimage_ti7_golden/antimage_blink_ti7_golden_end.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_antimage/antimage_manabreak_slow.vpcf", context )
-	PrecacheResource( "particle", "particles/antimage_manavoid_basher_cast_gold_new.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/serega_blink.vsndevts", context )
+	PrecacheResource( "particle", "particles/heroes/pirat/serega_blink_impact.vpcf", context )
 end
 
 function serega_blink:OnSpellStart()
@@ -137,7 +136,7 @@ function modifier_serega_blink:PlayEffects(target)
 end
 
 function modifier_serega_blink:PlayEffectsNew(target)
-	local particle_cast = "particles/antimage_manavoid_basher_cast_gold_new.vpcf"
+	local particle_cast = "particles/heroes/pirat/serega_blink_impact.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( 500, 0, 0 ) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )

@@ -5,6 +5,8 @@ LinkLuaModifier("modifier_overvodka_creep", "modifiers/modifier_overvodka_creep"
 
 silvername_scepter = class({})
 
+
+
 function silvername_scepter:GetIntrinsicModifierName()
     return "modifier_silvername_scepter_autolevel"
 end
@@ -48,6 +50,19 @@ function silvername_scepter:SyncLevelWithHero()
     local caster = self:GetCaster()
     if not caster or caster:IsNull() then return end
 
+    if not caster:HasScepter() then
+        if self:GetLevel() ~= 0 then
+            self:SetLevel(0)
+        end
+        self:SetHidden(true)
+        self:SetActivated(false)
+        self:MarkAbilityButtonDirty()
+        return
+    end
+
+    self:SetHidden(false)
+    self:SetActivated(true)
+
     local hero_level = caster:GetLevel()
     local new_level = 1
 
@@ -66,6 +81,7 @@ function silvername_scepter:SyncLevelWithHero()
     if self:GetLevel() ~= new_level then
         self:SetLevel(new_level)
     end
+    self:MarkAbilityButtonDirty()
 end
 
 function silvername_scepter:OnSpellStart()
@@ -73,6 +89,7 @@ function silvername_scepter:OnSpellStart()
 
     local caster = self:GetCaster()
     if not caster or caster:IsNull() then return end
+    if not caster:HasScepter() then return end
     self:SyncLevelWithHero()
 
     if self.summoned_garr and IsValidEntity(self.summoned_garr) then

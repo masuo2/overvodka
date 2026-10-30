@@ -5,8 +5,7 @@ stray_innate = class({})
 
 function stray_innate:Precache(context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_tiny.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/stray_innate.vsndevts", context)
-    PrecacheResource("particle", "particles/stray_innate.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/stray/stray_innate_projectile.vpcf", context)
 end
 
 function stray_innate:GetCooldown(level)
@@ -67,7 +66,7 @@ function modifier_stray_innate:OnAttackLanded( params )
     if params.attacker:IsBuilding() then return end
     local info = 
     {
-        EffectName = "particles/stray_innate.vpcf",
+        EffectName = "particles/heroes/stray/stray_innate_projectile.vpcf",
         Ability = self:GetAbility(),
         iMoveSpeed = 1000,
         Source = self:GetCaster(),

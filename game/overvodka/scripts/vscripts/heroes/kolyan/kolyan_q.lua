@@ -3,10 +3,10 @@ LinkLuaModifier("modifier_kolyan_q", "heroes/kolyan/kolyan_q", LUA_MODIFIER_MOTI
 kolyan_q = class({})
 
 function kolyan_q:Precache(context)
-    PrecacheResource("particle", "particles/kolyan_q.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/kolyan/kolyan_q_buff.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/axe/axe_weapon_bloodchaser/axe_attack_blur_counterhelix_bloodchaser.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_chen/chen_hand_of_god_aura_body_magic_immune.vpcf", context)
-	PrecacheResource("soundfile", "soundevents/kolyan_q.vsndevts", context)
+	PrecacheResource("soundfile", "soundevents/heroes/kolyan_sounds.vsndevts", context)
 end
 
 function kolyan_q:GetCastRange(location, target)
@@ -63,7 +63,7 @@ function modifier_kolyan_q:OnCreated( kv )
 	self.bonus_attack_range = self:GetAbility():GetSpecialValueFor( "bonus_attack_range" )
     self.attack_damage = self:GetAbility():GetSpecialValueFor("attack_damage")
 	if not IsServer() then return end
-	local particle = ParticleManager:CreateParticle("particles/kolyan_q.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+	local particle = ParticleManager:CreateParticle("particles/heroes/kolyan/kolyan_q_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
 	ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
 	self:AddParticle( particle, false, false, -1, false, false )
 	if self:GetAbility():GetSpecialValueFor("immune") > 0 then

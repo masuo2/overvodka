@@ -1,9 +1,8 @@
 litvin_subo = class({})
 
 function litvin_subo:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/subo.vsndevts", context )
-    PrecacheResource( "particle", "particles/subo_dance.vpcf", context )
-    PrecacheResource( "particle", "particles/subo_dance_start.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/litvin/subo_dance_buff.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/litvin/subo_dance_cast.vpcf", context )
     PrecacheResource( "particle", "particles/econ/items/enchantress/enchantress_2022_immortal/enchantress_2022_immortal_untouchable_base.vpcf", context)
     PrecacheUnitByNameSync("npc_subo", context)
 end
@@ -46,6 +45,8 @@ LinkLuaModifier("modifier_subo_dance_debuff", "heroes/litvin/litvin_subo", LUA_M
 
 subo_dance = class({})
 
+
+
 function subo_dance:OnSpellStart()
     if not IsServer() then return end
     self:GetCaster():AddNewModifier(self:GetCaster(), self, "modifier_subo_dance", {duration = self:GetSpecialValueFor("duration")})
@@ -53,7 +54,7 @@ function subo_dance:OnSpellStart()
         self:GetCaster():EmitSound("subo_dance_"..RandomInt(1,2))
     end
     self:GetCaster():GetOwner():StopSound("subo")
-    local p = ParticleManager:CreateParticle("particles/subo_dance_start.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
+    local p = ParticleManager:CreateParticle("particles/heroes/litvin/subo_dance_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
     ParticleManager:ReleaseParticleIndex(p)
 end
 
@@ -69,7 +70,7 @@ function modifier_subo_dance:OnCreated()
     if smash then
         smash:SetActivated(false)
     end
-    local p = ParticleManager:CreateParticle("particles/subo_dance.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    local p = ParticleManager:CreateParticle("particles/heroes/litvin/subo_dance_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     ParticleManager:SetParticleControl(p, 0, parent:GetAbsOrigin())
     ParticleManager:SetParticleControl(p, 1, parent:GetAbsOrigin())
     ParticleManager:SetParticleControl(p, 2, parent:GetAbsOrigin())

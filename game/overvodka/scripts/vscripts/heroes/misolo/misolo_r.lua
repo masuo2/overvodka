@@ -7,10 +7,20 @@ LinkLuaModifier("modifier_misolo_arc_spark_wraith", "heroes/misolo/misolo_r", LU
 
 misolo_r = class({})
 misolo_r_return = class({})
+
+
 misolo_visage_soul_assumption = class({})
+
+
 misolo_visage_silent_as_the_grave = class({})
+
+
 misolo_arc_flux = class({})
+
+
 misolo_arc_spark_wraith = class({})
+
+
 
 modifier_misolo_r_hidden = class({})
 modifier_misolo_r_warrior = class({})
@@ -33,7 +43,7 @@ function misolo_r:Precache(context)
     PrecacheResource("particle", "particles/econ/events/ti6/mjollnir_shield_ti6.vpcf", context)
     PrecacheResource("particle", "particles/econ/events/ti6/maelstorm_ti6.vpcf", context)
     PrecacheResource("particle_folder", "particles/units/heroes/hero_beastmaster", context)
-    PrecacheResource("particle", "particles/broodskoe_hatsapp.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/misolo/misolo_r_cast.vpcf", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_brewmaster.vsndevts", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_visage.vsndevts", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_arc_warden.vsndevts", context)
@@ -67,7 +77,7 @@ function misolo_r:OnSpellStart()
     local caster = self:GetCaster()
     if not IsValid(caster) or self._split_active then return end
 
-    local p = ParticleManager:CreateParticle("particles/broodskoe_hatsapp.vpcf", PATTACH_WORLDORIGIN, nil)
+    local p = ParticleManager:CreateParticle("particles/heroes/misolo/misolo_r_cast.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(p, 0, caster:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(p)
 

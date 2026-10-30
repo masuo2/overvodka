@@ -10,7 +10,9 @@ function papich_q_clone:Precache(context)
 	PrecacheResource( "particle", "particles/slark_ti6_pounce_start_new.vpcf", context)
 	PrecacheResource( "particle", "particles/slark_ti6_pounce_ground_new.vpcf", context)
 	PrecacheResource( "particle", "particles/slark_ti6_pounce_leash_new.vpcf", context)
-	PrecacheResource( "particle", "particles/pa_persona_shard_fan_of_knives_blades_new.vpcf", context)
+	PrecacheResource( "particle", "particles/common/impacts/fan_of_knives/fan_of_knives_blades.vpcf", context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_slark.vsndevts", context)
+	PrecacheResource("particle", "particles/status_fx/status_effect_frost.vpcf", context)
 end
 
 function papich_q_clone:OnSpellStart()
@@ -195,7 +197,7 @@ function modifier_papich_q_clone:PlayEffects()
 end
 
 function modifier_papich_q_clone:PlayEffects1()
-	local particle_cast = "particles/pa_persona_shard_fan_of_knives_blades_new.vpcf"
+	local particle_cast = "particles/common/impacts/fan_of_knives/fan_of_knives_blades.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self.parent )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end

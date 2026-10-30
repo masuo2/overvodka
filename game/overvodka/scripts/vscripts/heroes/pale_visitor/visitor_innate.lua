@@ -3,6 +3,8 @@ LinkLuaModifier("modifier_visitor_screamer", "heroes/pale_visitor/visitor_innate
 
 visitor_innate = class({})
 
+
+
 function visitor_innate:GetIntrinsicModifierName()
     return "modifier_visitor_innate"
 end

@@ -29,7 +29,7 @@
 				[
 					{
 						_class = "RenderMeshFile"
-						filename = "mellstroy/models/heroes/mell/seregafixed.fbx"
+						filename = "models/mellstroy/seregafixed.fbx"
 						import_scale = 0.8
 						import_filter = 
 						{

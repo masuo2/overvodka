@@ -1,4 +1,10 @@
 mellstroy_business_new = class({})
+
+function mellstroy_business_new:Precache(context)
+	PrecacheResource("particle", "particles/units/heroes/hero_bounty_hunter/bounty_hunter_jinda_slow.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_mellstroy_business_new", "heroes/mellstroy/modifier_mellstroy_business_new", LUA_MODIFIER_MOTION_NONE )
 
 function mellstroy_business_new:GetIntrinsicModifierName()

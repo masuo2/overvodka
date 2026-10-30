@@ -1,4 +1,10 @@
 macan_e = class({})
+
+function macan_e:Precache(context)
+	PrecacheResource("particle", "particles/units/heroes/hero_slark/slark_essence_shift.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_macan_e", "heroes/macan/macan_e", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_macan_e_debuff", "heroes/macan/macan_e", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_macan_e_stack", "heroes/macan/macan_e", LUA_MODIFIER_MOTION_NONE )

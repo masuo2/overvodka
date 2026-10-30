@@ -61,7 +61,7 @@
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/terrorblade_scepter_ground_bright_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/fear_burst/fear_burst_ground_bright.vpcf"
 			m_bDisableChild = true
 		},
 		{
@@ -76,7 +76,7 @@
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/terrorblade_scepter_ring_thin_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/fear_burst/fear_burst_ring_thin.vpcf"
 			m_bDisableChild = true
 		},
 		{
@@ -84,7 +84,7 @@
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/terrorblade_scepter_start_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/fear_burst/fear_burst_start.vpcf"
 			m_bDisableChild = true
 		},
 	]

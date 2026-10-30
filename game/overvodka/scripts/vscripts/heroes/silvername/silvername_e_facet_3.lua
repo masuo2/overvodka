@@ -3,6 +3,8 @@ LinkLuaModifier( "modifier_silvername_e_facet_3_fire", "heroes/silvername/silver
 
 silvername_e_facet_3 = class({})
 
+
+
 function silvername_e_facet_3:OnAbilityPhaseStart()
     if not IsServer() then return end
     self:GetCaster():EmitSound( "silvername_e_facet_3" )

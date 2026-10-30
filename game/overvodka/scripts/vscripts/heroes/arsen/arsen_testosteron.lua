@@ -5,7 +5,11 @@ LinkLuaModifier( "modifier_arsen_testosteron_str", "heroes/arsen/arsen_testoster
 
 function arsen_testosteron:Precache( context )
 	PrecacheResource( "particle", "particles/econ/items/axe/axe_ti9_immortal/axe_ti9_call.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/testosteron.vsndevts", context )
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_axe.vsndevts", context)
+	PrecacheResource("particle", "particles/status_fx/status_effect_beserkers_call.vpcf", context)
+	PrecacheResource("particle", "particles/econ/items/ogre_magi/ogre_ti8_immortal_weapon/ogre_ti8_immortal_bloodlust_buff.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/arsen/arsen_testosteron_owner.vpcf", context)
+	PrecacheResource("particle", "particles/generic_gameplay/outpost_reward.vpcf", context)
 end
 function arsen_testosteron:OnAbilityPhaseInterrupted()
 	local sound_cast = "testosteron"

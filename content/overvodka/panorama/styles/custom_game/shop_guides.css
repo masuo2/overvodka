@@ -18,6 +18,17 @@
     opacity: 1;
 }
 
+.ShopGuidesRoot.NativeBuild
+{
+    ignore-parent-flow: false;
+    height: fit-children;
+}
+
+.ShopGuidesRoot.NativeBuild #ShopGuidesFrame
+{
+    height: fit-children;
+}
+
 #ShopGuidesFrame
 {
     width: 100%;

@@ -1,0 +1,168 @@
+.UpdatePreviewRoot {
+    width: 100%;
+    height: 100%;
+    visibility: collapse;
+    z-index: 100;
+}
+
+.UpdatePreviewRoot.Visible {
+    visibility: visible;
+}
+
+#UpdatePreviewPanel {
+    width: 800px;
+    height: 600px;
+    horizontal-align: center;
+    vertical-align: center;
+    flow-children: down;
+    background-color: #1a1a1a;
+    border: 3px solid #a4864f;
+    border-radius: 8px;
+    box-shadow: 0px 0px 25px #000000;
+    overflow: clip;
+    opacity: 0;
+    pre-transform-scale2d: 0.98;
+    transition-property: opacity, pre-transform-scale2d;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-in-out;
+}
+
+.UpdatePreviewRoot.Visible #UpdatePreviewPanel {
+    opacity: 1;
+    pre-transform-scale2d: 1;
+}
+
+#UpdatePreviewImageArea {
+    width: 100%;
+    height: 62.5%;
+    overflow: clip;
+}
+
+#UpdatePreviewImage {
+    width: 100%;
+    horizontal-align: center;
+    vertical-align: center;
+}
+
+#UpdatePreviewHeader {
+    width: 100%;
+    height: 54px;
+    horizontal-align: center;
+    vertical-align: top;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#1c1811ee), to(#1c181188));
+}
+
+#UpdatePreviewTitle {
+    horizontal-align: center;
+    vertical-align: center;
+    color: #f0e0b4;
+    font-size: 27px;
+    font-weight: bold;
+    letter-spacing: 0px;
+    text-shadow: 0px 2px 4px #000000;
+}
+
+#UpdatePreviewCloseButton {
+    width: 34px;
+    height: 34px;
+    horizontal-align: right;
+    vertical-align: top;
+    margin-top: 10px;
+    margin-right: 12px;
+    background-image: url("s2r://panorama/images/control_icons/close_png.vtex");
+    background-size: contain;
+    background-repeat: no-repeat;
+    wash-color: #a4864f;
+    transition-property: brightness, transform;
+    transition-duration: 0.12s;
+}
+
+#UpdatePreviewCloseButton:hover {
+    brightness: 2;
+    transform: scaleX(1.06) scaleY(1.06);
+}
+
+#UpdatePreviewCloseButton:active {
+    brightness: 1.4;
+    transform: scaleX(0.94) scaleY(0.94);
+}
+
+#UpdatePreviewBody {
+    width: 100%;
+    height: 37.5%;
+    flow-children: down;
+    padding: 12px 20px 14px 20px;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#24211b), to(#141311));
+}
+
+#UpdatePreviewBulletList {
+    width: 100%;
+    height: fill-parent-flow(1.0);
+    flow-children: down;
+}
+
+.UpdatePreviewBulletRow {
+    width: 100%;
+    height: fill-parent-flow(1.0);
+    flow-children: right;
+}
+
+.UpdatePreviewBullet {
+    width: 24px;
+    vertical-align: center;
+    color: #d7b56d;
+    font-size: 21px;
+    font-weight: bold;
+    letter-spacing: 0px;
+}
+
+.UpdatePreviewBulletText {
+    width: fill-parent-flow(1.0);
+    vertical-align: center;
+    color: #eeeeee;
+    font-size: 20px;
+    letter-spacing: 0px;
+    text-overflow: shrink;
+    text-shadow: 0px 1px 2px #000000;
+}
+
+#UpdatePreviewBulletList.Compact .UpdatePreviewBulletText {
+    font-size: 18px;
+}
+
+#UpdatePreviewBulletList.VeryCompact .UpdatePreviewBulletText {
+    font-size: 16px;
+}
+
+#UpdatePreviewClaimButton {
+    width: 230px;
+    height: 46px;
+    horizontal-align: center;
+    margin-top: 8px;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#6f572b), to(#322718));
+    border: 2px solid #c4a76d;
+    border-radius: 6px;
+    box-shadow: 0px 2px 8px #000000aa;
+    transition-property: brightness, transform;
+    transition-duration: 0.12s;
+}
+
+#UpdatePreviewClaimButton:hover {
+    brightness: 1.5;
+    transform: scaleX(1.03) scaleY(1.03);
+}
+
+#UpdatePreviewClaimButton:active {
+    brightness: 1.2;
+    transform: scaleX(0.97) scaleY(0.97);
+}
+
+#UpdatePreviewClaimButton Label {
+    horizontal-align: center;
+    vertical-align: center;
+    color: #fff1c7;
+    font-size: 20px;
+    font-weight: bold;
+    letter-spacing: 0px;
+    text-shadow: 0px 1px 3px #000000;
+}

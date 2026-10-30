@@ -5,8 +5,7 @@ LinkLuaModifier( "modifier_bikov_e_fu", "heroes/bikov/bikov_e", LUA_MODIFIER_MOT
 bikov_e = class({})
 
 function bikov_e:Precache(ctx)
-    PrecacheResource("soundfile", "soundevents/bikov_sounds.vsndevts", ctx)
-    PrecacheResource("particle", "particles/bikov_attack_e.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/bikov/bikov_e_projectile.vpcf", ctx)
 	PrecacheResource("particle", "particles/econ/items/void_spirit/void_spirit_immortal_2021/void_spirit_immortal_2021_astral_step_dmg_burst.vpcf", ctx)
 end
 
@@ -27,7 +26,7 @@ function bikov_e:GetCastRange(vLocation, hTarget)
 end
 
 function bikov_e:GetProjectileName()
-	return "particles/bikov_attack_e.vpcf"
+	return "particles/heroes/bikov/bikov_e_projectile.vpcf"
 end
 
 function bikov_e:OnOrbFire( params )

@@ -5,10 +5,7 @@ LinkLuaModifier( "modifier_mell_three", "heroes/mellstroy/casino_allin", LUA_MOD
 
 mellstroy_casino_allin = class({})
 
-function mellstroy_casino_allin:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/jackpot.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/lose.vsndevts", context )
-end
+
 
 function mellstroy_casino_allin:GetAbilityTextureName()
     if self:GetCaster():HasMellstroyArcanaSkin() then
@@ -88,7 +85,7 @@ function modifier_mell_one:IsHidden()
 end
 
 function modifier_mell_one:GetEffectName()
-	return "particles/marci_unleash_stack_number_one.vpcf"
+	return "particles/heroes/mellstroy/mellstroy_casino_allin_win_1.vpcf"
 end
 
 function modifier_mell_one:GetEffectAttachType()
@@ -106,7 +103,7 @@ function modifier_mell_two:IsHidden()
 end
 
 function modifier_mell_two:GetEffectName()
-	return "particles/marci_unleash_stack_number_two.vpcf"
+	return "particles/heroes/mellstroy/mellstroy_casino_allin_win_2.vpcf"
 end
 
 function modifier_mell_two:GetEffectAttachType()
@@ -124,7 +121,7 @@ function modifier_mell_three:IsHidden()
 end
 
 function modifier_mell_three:GetEffectName()
-	return "particles/marci_unleash_stack_number_three.vpcf"
+	return "particles/heroes/mellstroy/mellstroy_casino_allin_win_3.vpcf"
 end
 
 function modifier_mell_three:GetEffectAttachType()

@@ -7951,6 +7951,135 @@
 		"GodraysFXColor"		"0.200000 0.356863 0.600000"
 		"GroundfogFXColor"		"0.200000 0.356863 0.600000"
 	}
+	"pantera_arcana_loadout_picks"
+	{
+		"PortraitLightPosition"		"162.820007 -117.080002 317.260010"
+		"PortraitLightAngles"		"55.380001 143.889999 0.000000"
+		"PortraitLightFOV"		"63.000000"
+		"PortraitLightDistance"		"392.000000"
+		"PortraitLightColor"		"234 243 254"
+		"PortraitShadowColor"		"56 56 56"
+		"PortraitShadowScale"		"5.000000"
+		"PortraitGroundShadowScale"		"1.500000"
+		"PortraitAmbientColor"		"79 93 93"
+		"PortraitAmbientScale"		"5.000000"
+		"PortraitSpecularColor"		"251 74 84"
+		"PortraitSpecularDirection"		"0.000000 0.000000 -1.000000"
+		"PortraitSpecularPower"		"16.000000"
+		"PortraitBackgroundColor1"		"0.550000 0.280000 0.210000"
+		"PortraitBackgroundColor2"		"0.550000 0.280000 0.210000"
+		"PortraitBackgroundColor3"		"0.550000 0.280000 0.210000"
+		"PortraitBackgroundColor4"		"0.550000 0.280000 0.210000"
+		"PortraitBackgroundTexture"		"materials/portraits_card/portrait_backgrounds/full_view_background.vmat"
+		"PortraitBackgroundModel"		"models/items/pedestals/pedestal_2/pedestal_2.vmdl"
+		"PortraitAnimationActivity"		"ACT_DOTA_LOADOUT"
+		"PortraitAnimationCycle"		"0.000000"
+		"PortraitAnimationRate"		"1.000000"
+		"PortraitHideHero"		"0"
+		"PortraitLightScale"		"1.450000"
+		"PortraitAmbientDirection"		"-27.230 -113.790 24.220"
+		"cameras"
+		{
+			"default"
+			{
+				"PortraitPosition"		"799.700012 -369.589996 112.000000"
+				"PortraitAngles"		"1.290534 155.100006 0.000000"
+				"PortraitFOV"		"21.000000"
+				"PortraitFar"		"2000.000000"
+			}
+			"econ_set_preview"
+			{
+				"PortraitPosition"		"691.278076 -319.666412 170.872559"
+				"PortraitAngles"		"9.515344 154.850647 0.000000"
+				"PortraitFOV"		"14.000000"
+				"PortraitFar"		"2000.000000"
+			}
+			"slot_head"
+			{
+				"PortraitPosition"		"770.615662 -369.589996 525.688171"
+				"PortraitAngles"		"29.491228 154.279053 0.000000"
+				"PortraitFOV"		"17.000000"
+				"PortraitFar"		"2000.000000"
+			}
+			"slot_legs"
+			{
+				"PortraitPosition"		"670.542358 -369.589996 397.294556"
+				"PortraitAngles"		"24.954285 151.027725 0.000000"
+				"PortraitFOV"		"22.000000"
+				"PortraitFar"		"2000.000000"
+			}
+			"slot_arms"
+			{
+				"PortraitPosition"		"799.700012 -369.589996 450.985962"
+				"PortraitAngles"		"24.950283 155.100006 0.000000"
+				"PortraitFOV"		"17.000000"
+				"PortraitFar"		"2000.000000"
+			}
+			"slot_back"
+			{
+				"PortraitPosition"		"703.144409 -369.589996 362.296753"
+				"PortraitAngles"		"21.297022 152.166733 0.000000"
+				"PortraitFOV"		"18.000000"
+				"PortraitFar"		"2000.000000"
+			}
+			"slot_misc"
+			{
+				"PortraitPosition"		"799.700012 -369.589996 223.297180"
+				"PortraitAngles"		"10.582209 155.100006 0.000000"
+				"PortraitFOV"		"17.000000"
+				"PortraitFar"		"2000.000000"
+			}
+			"slot_taunt"
+			{
+				"PortraitPosition"		"799.700012 -369.589996 333.137512"
+				"PortraitAngles"		"14.299254 155.375107 0.000000"
+				"PortraitFOV"		"26.000000"
+				"PortraitFar"		"2000.000000"
+			}
+		}
+		"hero_presets"
+		{
+			"Default"
+			{
+				"PortraitHeroRotation"		"0.000000 0.000000 0.000000"
+			}
+			"slot_head"
+			{
+				"PortraitHeroRotation"		"0.000000 0.000000 0.000000"
+			}
+			"slot_legs"
+			{
+				"PortraitHeroRotation"		"-0.000000 25.072338 0.000000"
+			}
+			"slot_arms"
+			{
+				"PortraitHeroRotation"		"0.000000 0.000000 0.000000"
+			}
+			"slot_back"
+			{
+				"PortraitHeroRotation"		"-0.000000 120.577911 0.000000"
+			}
+			"slot_misc"
+			{
+				"PortraitHeroRotation"		"0.000000 0.000000 0.000000"
+			}
+			"slot_taunt"
+			{
+				"PortraitHeroRotation"		"0.000000 0.000000 0.000000"
+			}
+		}
+		"EffectDissolveColor"		"0.550000 0.280000 0.210000"
+		"PortraitPlayIdleExpression"		"0"
+		"PortraitHideParticles"		"0"
+		"PortraitHideDropShadow"		"0"
+		"PortraitDesaturateParticles"		"0"
+		"PortraitDesaturateHero"		"1"
+		"PortraitVignetteItem"		"0"
+		"PortraitBackgroundMap"		"maps/ui/dota_hud_loadout_2022.vmap"
+		"PortraitAllowAnimatedPortrait"		"1"
+		"GodraysFXColor"		"0.600000 0.282338 0.200000"
+		"GroundfogFXColor"		"0.600000 0.282338 0.200000"
+	}
 	"arsen_skin_loadout_picks"
 	{
 		"PortraitLightPosition"		"162.820007 -117.080002 317.260010"

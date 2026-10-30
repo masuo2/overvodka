@@ -1,4 +1,12 @@
 chillguy_w = class({})
+
+function chillguy_w:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_leshrac.vsndevts", context)
+	PrecacheResource("particle", "particles/heroes/chillguy/chillguy_w_buff.vpcf", context)
+	PrecacheResource("particle", "particles/econ/events/fall_2021/bottle_fall_2021_ring_green.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_chillguy_w", "heroes/chillguy/chillguy_w", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_chillguy_w_debuff", "heroes/chillguy/chillguy_w", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_chillguy_w_shard", "heroes/chillguy/chillguy_w", LUA_MODIFIER_MOTION_NONE )
@@ -103,7 +111,7 @@ function modifier_chillguy_w:Burn()
 end
 
 function modifier_chillguy_w:GetEffectName()
-	return "particles/treant_eyesintheforest_new.vpcf"
+	return "particles/heroes/chillguy/chillguy_w_buff.vpcf"
 end
 
 function modifier_chillguy_w:GetEffectAttachType()

@@ -4,8 +4,7 @@ LinkLuaModifier( "modifier_chara_e_effect_webm", "heroes/chara/chara_e", LUA_MOD
 chara_e = class({})
 
 function chara_e:Precache( ctx )
-	PrecacheResource( "soundfile", "soundevents/chara_sounds.vsndevts", ctx )
-    PrecacheResource("particle", "particles/t2x2_scepter_debuff.vpcf", ctx )
+    PrecacheResource("particle", "particles/common/debuffs/fear/fear_debuff.vpcf", ctx )
 end
 
 function chara_e:OnSpellStart()
@@ -206,7 +205,7 @@ function modifier_chara_e_debuff:StatusEffectPriority()
 end
 
 function modifier_chara_e_debuff:GetEffectName()
-	return "particles/t2x2_scepter_debuff.vpcf"
+	return "particles/common/debuffs/fear/fear_debuff.vpcf"
 end
 
 function modifier_chara_e_debuff:GetEffectAttachType()

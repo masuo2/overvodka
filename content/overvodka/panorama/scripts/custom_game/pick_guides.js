@@ -28,7 +28,8 @@ let PickGuidesPreviewItemsBlock = null;
 let PickGuidesPreviewItemsSections = null;
 let PickGuidesStrategyItemsGuide = null;
 let PickGuidesStrategyItemsSuggestions = null;
-let PickGuidesStrategyOriginalItemsSuggestionsText = null;
+let PickGuidesStrategyCustomItems = null;
+let PickGuidesStrategyCustomTitle = null;
 let PickGuidesOriginalParent = null;
 
 const PICK_GUIDE_SECTION_TITLES = {
@@ -44,15 +45,13 @@ const PICK_GUIDES_AUTO_OPEN_DELAY = 0.5;
 const PICK_GUIDES_AUTO_OPEN_RETRY_DELAY = 0.2;
 const PICK_GUIDES_AUTO_OPEN_MAX_RETRIES = 6;
 const PICK_GUIDES_HEIGHT_ANIMATION_START_DELAY = 0.03;
-const PICK_GUIDES_HEIGHT_ANIMATION_LATE_DELAY = 0.15;
-const PICK_GUIDES_HEIGHT_ANIMATION_EXTRA_LATE_DELAY = 0.28;
-const PICK_GUIDES_LATE_HEIGHT_SYNC_MAX_SCREEN_HEIGHT = 1200;
 
 const PickGuidesState = {
     heroScriptName: "",
     requestedHero: "",
     list: [],
     selectedGuideId: 0,
+    selectionRevision: 0,
     guide: null,
     pickerOpen: false,
     pickerPage: 1,
@@ -60,10 +59,6 @@ const PickGuidesState = {
     pickerFavoritesOnly: false,
     loading: false,
     pickerSearchFocused: false,
-    strategyItemsRenderKey: "",
-    strategyBaselineHero: "",
-    strategyBaselineTitle: "",
-    strategyBaselineItems: [],
     previewGuideId: null,
     previewGuide: null,
     previewPendingGuideId: null,
@@ -170,7 +165,7 @@ function GetPanelHeightSafe(panel) {
         return 0;
     }
 
-    const value = Number(panel.actuallayoutheight || 0);
+    const value = Number(panel.actuallayoutheight || 0) / (panel.actualuiscale_y || 1);
     if (!Number.isFinite(value) || Math.abs(value) >= 1000000) {
         return 0;
     }
@@ -201,29 +196,6 @@ function IsPanelTreeVisible(panel) {
     }
 
     return true;
-}
-
-function GetPanelWindowPositionSafe(panel) {
-    if (!(panel && panel.IsValid && panel.IsValid() && panel.GetPositionWithinWindow)) {
-        return null;
-    }
-
-    const position = panel.GetPositionWithinWindow();
-    if (!position || typeof position !== "object") {
-        return null;
-    }
-
-    const x = Number(position.x);
-    const y = Number(position.y);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) {
-        return null;
-    }
-
-    if (Math.abs(x) >= 1000000 || Math.abs(y) >= 1000000) {
-        return null;
-    }
-
-    return { x, y };
 }
 
 function FindVisibleDescendantById(root, panelId) {
@@ -352,33 +324,6 @@ function SetPickGuidesPickerHeightPx(height) {
     PickGuidesPicker.style.height = `${normalized}px`;
 }
 
-function LockPickGuidesPickerCurrentHeightPx() {
-    if (!EnsurePickGuidesPanels() || !PickGuidesPicker) {
-        return;
-    }
-
-    const currentHeight = GetPanelHeightSafe(PickGuidesPicker);
-    SetPickGuidesPickerHeightPx(currentHeight);
-}
-
-function GetVisiblePickGuidesListChildren() {
-    if (!EnsurePickGuidesPanels() || !PickGuidesPickerList) {
-        return [];
-    }
-
-    const children = [];
-    for (let i = 0; i < PickGuidesPickerList.GetChildCount(); i++) {
-        const child = PickGuidesPickerList.GetChild(i);
-        if (!child || child.visible === false) {
-            continue;
-        }
-
-        children.push(child);
-    }
-
-    return children;
-}
-
 function RefreshPickGuidesSearchPlaceholder() {
     if (!EnsurePickGuidesPanels() || !PickGuidesPickerSearchPlaceholder || !PickGuidesPickerSearchEntry) {
         return;
@@ -455,8 +400,7 @@ function EnsurePickGuidesStrategyPanels() {
         PickGuidesStrategyItemsSuggestions &&
         PickGuidesStrategyItemsSuggestions.IsValid &&
         PickGuidesStrategyItemsSuggestions.IsValid() &&
-        IsPanelTreeVisible(PickGuidesStrategyItemsGuide) &&
-        IsPanelTreeVisible(PickGuidesStrategyItemsSuggestions)
+        PickGuidesStrategyCustomItems && PickGuidesStrategyCustomItems.IsValid()
     ) {
         return true;
     }
@@ -471,7 +415,7 @@ function EnsurePickGuidesStrategyPanels() {
     const strategyControl = FindNearestAncestorByIdOrClass(itemsGuide, null, "StrategyControl");
 
     let itemsSuggestions =
-        FindRelatedPanelById(itemsGuide, "ItemsSuggestions", 7) ||
+        FindRelatedPanelById(itemsGuide, "ItemSuggestions", 7) ||
         (strategyControl && strategyControl.FindChildTraverse ? strategyControl.FindChildTraverse("ItemsSuggestions") : null) ||
         (startingItemsPanel && startingItemsPanel.FindChildTraverse ? startingItemsPanel.FindChildTraverse("ItemsSuggestions") : null) ||
         (strategyPanel && strategyPanel.FindChildTraverse ? strategyPanel.FindChildTraverse("ItemsSuggestions") : null);
@@ -493,82 +437,29 @@ function EnsurePickGuidesStrategyPanels() {
 
     PickGuidesStrategyItemsGuide = itemsGuide;
     PickGuidesStrategyItemsSuggestions = itemsSuggestions || null;
-
-    if (PickGuidesStrategyItemsSuggestions && PickGuidesStrategyOriginalItemsSuggestionsText == null) {
-        PickGuidesStrategyOriginalItemsSuggestionsText = String(itemsSuggestions.text || "");
+    const parent = itemsGuide.GetParent();
+    PickGuidesStrategyCustomItems = parent.FindChildTraverse("PickGuideStartingItems");
+    if (!PickGuidesStrategyCustomItems) {
+        PickGuidesStrategyCustomItems = $.CreatePanel("Panel", parent, "PickGuideStartingItems");
+        PickGuidesStrategyCustomItems.AddClass("StartingItemsList");
+        PickGuidesStrategyCustomItems.style.flowChildren = "right-wrap";
+        PickGuidesStrategyCustomItems.visible = false;
+        parent.MoveChildBefore(PickGuidesStrategyCustomItems, itemsGuide);
+    }
+    if (itemsSuggestions) {
+        const header = itemsSuggestions.GetParent();
+        PickGuidesStrategyCustomTitle = header.FindChildTraverse("PickGuideStartingTitle") || $.CreatePanel("Label", header, "PickGuideStartingTitle");
+        PickGuidesStrategyCustomTitle.AddClass("StrategyControlTitle");
+        PickGuidesStrategyCustomTitle.visible = false;
     }
 
     return true;
 }
 
-function GetPickGuidesStrategyItemName(shopItem) {
-    if (!shopItem) {
-        return "";
-    }
-
-    if (typeof shopItem.itemname === "string" && shopItem.itemname.length > 0) {
-        return shopItem.itemname;
-    }
-
-    const itemImage = shopItem.FindChildTraverse ? shopItem.FindChildTraverse("ItemImage") : null;
-    if (itemImage && typeof itemImage.itemname === "string" && itemImage.itemname.length > 0) {
-        return itemImage.itemname;
-    }
-
-    return "";
-}
-
-function GetPickGuidesStrategyItemPanels() {
-    if (!(PickGuidesStrategyItemsGuide && PickGuidesStrategyItemsGuide.GetChildCount)) {
-        return [];
-    }
-
-    const panels = [];
-    for (let childIndex = 0; childIndex < PickGuidesStrategyItemsGuide.GetChildCount(); childIndex++) {
-        const child = PickGuidesStrategyItemsGuide.GetChild(childIndex);
-        if (!child) {
-            continue;
-        }
-
-        if (child.paneltype === "DOTAShopItem" || child.BHasClass && child.BHasClass("MainShopItem")) {
-            panels.push(child);
-        }
-    }
-
-    return panels;
-}
-
-function SetPanelAttributeStringSafe(panel, attributeName, value) {
-    if (!(panel && panel.IsValid && panel.IsValid() && panel.SetAttributeString)) {
-        return;
-    }
-
-    try {
-        panel.SetAttributeString(attributeName, String(value || ""));
-    } catch (error) {
-    }
-}
-
-function SetPickGuidesStrategyShopItemName(shopItem, itemName) {
-    if (!shopItem) {
-        return;
-    }
-
-    const normalizedName = NormalizePickGuideItemName(itemName);
-    SetPanelAttributeStringSafe(shopItem, "itemname", normalizedName);
-    shopItem.itemname = normalizedName;
-
-    const itemImage = shopItem.FindChildTraverse ? shopItem.FindChildTraverse("ItemImage") : null;
-    if (itemImage) {
-        SetPanelAttributeStringSafe(itemImage, "itemname", normalizedName);
-        itemImage.itemname = normalizedName;
-    }
-}
-
 function GetPickGuidePrimaryItemSection(guide) {
     const sections = PickGuidesToArray(guide?.item_sections);
     for (const section of sections) {
-        if (PickGuidesToArray(section?.items).length > 0) {
+        if (section?.key === "starting") {
             return section;
         }
     }
@@ -640,85 +531,8 @@ function BuildPickGuidesStrategyItemsRenderKey(guide, section) {
     ].join("::");
 }
 
-function EnsurePickGuidesStrategyBaselineCaptured() {
-    if (!EnsurePickGuidesStrategyPanels() || !PickGuidesStrategyItemsGuide) {
-        return false;
-    }
-
-    if (
-        PickGuidesState.strategyBaselineHero === PickGuidesState.heroScriptName &&
-        PickGuidesState.strategyBaselineItems.length > 0
-    ) {
-        return true;
-    }
-
-    const baselineItems = [];
-    for (const panel of GetPickGuidesStrategyItemPanels()) {
-        const itemName = NormalizePickGuideItemName(GetPickGuidesStrategyItemName(panel));
-        if (!itemName) {
-            continue;
-        }
-
-        baselineItems.push({
-            item_name: itemName,
-        });
-    }
-
-    if (!baselineItems.length) {
-        return false;
-    }
-
-    PickGuidesState.strategyBaselineHero = PickGuidesState.heroScriptName;
-    PickGuidesState.strategyBaselineItems = baselineItems;
-    PickGuidesState.strategyBaselineTitle = PickGuidesStrategyItemsSuggestions
-        ? String(PickGuidesStrategyItemsSuggestions.text || "")
-        : (PickGuidesStrategyOriginalItemsSuggestionsText || "");
-    return true;
-}
-
-function SchedulePickGuidesStrategyBaselineCapture(delays) {
-    const syncToken = ++pickGuidesStrategySyncToken;
-    const retryDelays = Array.isArray(delays) && delays.length > 0
-        ? delays
-        : [0.0, 0.03, 0.1, 0.25, 0.5];
-
-    for (const delay of retryDelays) {
-        $.Schedule(delay, () => {
-            if (syncToken !== pickGuidesStrategySyncToken) {
-                return;
-            }
-
-            if (ShouldShowPickGuidesStrategySync()) {
-                EnsurePickGuidesStrategyBaselineCaptured();
-            }
-        });
-    }
-}
-
 function ClearPickGuidesStrategyRenderedItems() {
-    if (!(PickGuidesStrategyItemsGuide && PickGuidesStrategyItemsGuide.GetChildCount)) {
-        return;
-    }
-
-    const childrenToDelete = [];
-    for (let childIndex = 0; childIndex < PickGuidesStrategyItemsGuide.GetChildCount(); childIndex++) {
-        const child = PickGuidesStrategyItemsGuide.GetChild(childIndex);
-        if (!child) {
-            continue;
-        }
-
-        if (
-            child.paneltype === "DOTAShopItem" ||
-            GetPickGuidesStrategyItemName(child) ||
-            String(child.id || "").indexOf("PickGuide") === 0
-        ) {
-            childrenToDelete.push(child);
-        }
-    }
-
-    for (const child of childrenToDelete) {
-        child.DeleteAsync(0);
-    }
+    if (PickGuidesStrategyCustomItems?.IsValid()) PickGuidesStrategyCustomItems.RemoveAndDeleteChildren();
 }
 
 function PopulatePickGuidesStrategyStartingItems(section) {
@@ -731,31 +545,30 @@ function PopulatePickGuidesStrategyStartingItems(section) {
 
     for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
         const item = items[itemIndex];
-        const shopItem = $.CreatePanel("DOTAShopItem", PickGuidesStrategyItemsGuide, `PickGuideStartingItem_${itemIndex}`, {
+        // Resolves itemname and binds the native pregame purchase event itself.
+        const purchaseItem = $.CreatePanel("DOTAPreGameTeamItem", PickGuidesStrategyCustomItems, `PickGuideStartingItem_${itemIndex}`, {
             itemname: NormalizePickGuideItemName(item?.item_name),
             style: "width: 42px; height: width-percentage(72.7%); margin-bottom: 5px; margin-right: 6px;",
         });
-
-        shopItem.style.width = "42px";
-        shopItem.style.height = "width-percentage(72.7%)";
-        shopItem.style.marginBottom = "5px";
-        shopItem.style.marginRight = "6px";
-        SetPickGuidesStrategyShopItemName(shopItem, item?.item_name);
+        const shopItem = purchaseItem.FindChildTraverse("ShopItem");
+        if (shopItem) {
+            shopItem.style.width = "100%";
+            shopItem.style.height = "100%";
+        }
+        const heroImage = purchaseItem.FindChildTraverse("HeroImage");
+        if (heroImage) heroImage.style.visibility = "collapse";
     }
 }
 
 function RestorePickGuidesStrategyBaseline() {
-    if (!EnsurePickGuidesStrategyBaselineCaptured()) {
+    if (!EnsurePickGuidesStrategyPanels()) {
         return false;
     }
 
-    if (PickGuidesStrategyItemsSuggestions) {
-        PickGuidesStrategyItemsSuggestions.text = PickGuidesState.strategyBaselineTitle || PickGuidesStrategyOriginalItemsSuggestionsText || "";
-    }
-
-    PopulatePickGuidesStrategyStartingItems({
-        items: PickGuidesState.strategyBaselineItems,
-    });
+    PickGuidesStrategyItemsGuide.visible = true;
+    PickGuidesStrategyCustomItems.visible = false;
+    if (PickGuidesStrategyItemsSuggestions) PickGuidesStrategyItemsSuggestions.visible = true;
+    if (PickGuidesStrategyCustomTitle) PickGuidesStrategyCustomTitle.visible = false;
     return true;
 }
 
@@ -769,230 +582,52 @@ function RenderPickGuidesStrategyStartingItems() {
         return;
     }
 
-    if (!EnsurePickGuidesStrategyBaselineCaptured()) {
+    if (!EnsurePickGuidesStrategyPanels()) {
         return;
     }
 
     const isDefaultGuide = IsDefaultPickGuide(guide);
     const section = isDefaultGuide ? null : GetPickGuidePrimaryItemSection(guide);
     const renderKey = BuildPickGuidesStrategyItemsRenderKey(guide, section);
-    if (PickGuidesState.strategyItemsRenderKey === renderKey) {
-        return;
-    }
+    const alreadyRendered = PickGuidesStrategyCustomItems.GetAttributeString("guide_render_key", "") === renderKey;
 
     if (isDefaultGuide) {
-        const previousRenderKey = PickGuidesState.strategyItemsRenderKey;
-        PickGuidesState.strategyItemsRenderKey = renderKey;
 
-        if (previousRenderKey && previousRenderKey !== renderKey) {
-            RestorePickGuidesStrategyBaseline();
-        }
+        RestorePickGuidesStrategyBaseline();
 
         return;
     }
-
-    PickGuidesState.strategyItemsRenderKey = renderKey;
 
     if (!section) {
         RestorePickGuidesStrategyBaseline();
         return;
     }
 
-    if (PickGuidesStrategyItemsSuggestions) {
-        PickGuidesStrategyItemsSuggestions.text = GetPickGuideSectionTitle(section.key, section.title);
+    PickGuidesStrategyItemsGuide.visible = false;
+    PickGuidesStrategyCustomItems.visible = true;
+    if (PickGuidesStrategyItemsSuggestions) PickGuidesStrategyItemsSuggestions.visible = false;
+    if (PickGuidesStrategyCustomTitle) {
+        PickGuidesStrategyCustomTitle.text = GetPickGuideSectionTitle(section.key, section.title);
+        PickGuidesStrategyCustomTitle.visible = true;
     }
 
-    PopulatePickGuidesStrategyStartingItems(section);
-}
-
-function GetPickGuidesExpandedContentHeight() {
-    if (!EnsurePickGuidesPanels()) {
-        return 0;
+    if (!alreadyRendered) {
+        PopulatePickGuidesStrategyStartingItems(section);
+        PickGuidesStrategyCustomItems.SetAttributeString("guide_render_key", renderKey);
     }
-
-    const naturalContentHeight = GetPanelHeightSafe(PickGuidesPickerContent);
-    if (ShouldPreferNaturalPickGuidesContentHeight() && naturalContentHeight > 0) {
-        return Math.max(0, Math.ceil(naturalContentHeight));
-    }
-
-    const pickerPos = GetPanelWindowPositionSafe(PickGuidesPicker);
-    if (pickerPos) {
-        let bottom = pickerPos.y;
-        const candidates = [PickGuidesPickerSearchWrap, PickGuidesPickerList];
-
-        if (
-            PickGuidesPickerPagination &&
-            PickGuidesPickerPagination.visible &&
-            PickGuidesPickerPagination.GetChildCount() > 0
-        ) {
-            candidates.push(PickGuidesPickerPagination);
-        }
-
-        for (const panel of candidates) {
-            const pos = GetPanelWindowPositionSafe(panel);
-            if (!pos) {
-                continue;
-            }
-
-            bottom = Math.max(bottom, pos.y + GetPanelHeightSafe(panel));
-        }
-
-        if (bottom > pickerPos.y) {
-            return Math.max(0, Math.ceil(bottom - pickerPos.y));
-        }
-    }
-
-    if (naturalContentHeight > 0) {
-        return Math.max(0, Math.ceil(naturalContentHeight));
-    }
-
-    const pickerContentPos = GetPanelWindowPositionSafe(PickGuidesPickerContent);
-    if (pickerPos && pickerContentPos) {
-        const pickerContentBottom = pickerContentPos.y + GetPanelHeightSafe(PickGuidesPickerContent);
-        if (pickerContentBottom > pickerPos.y) {
-            return Math.max(0, Math.ceil(pickerContentBottom - pickerPos.y));
-        }
-    }
-
-    let fallbackHeight = GetPanelHeightSafe(PickGuidesPickerSearchWrap);
-
-    if (
-        PickGuidesPickerPagination &&
-        PickGuidesPickerPagination.visible &&
-        PickGuidesPickerPagination.GetChildCount() > 0
-    ) {
-        fallbackHeight += GetPanelHeightSafe(PickGuidesPickerPagination);
-    }
-
-    return Math.max(0, Math.ceil(fallbackHeight));
 }
 
 let pickGuidesFrameHeightSyncToken = 0;
 
-function ShouldDisableLatePickGuidesHeightSyncForLargeScreen() {
-    const screenHeight = Game.GetScreenHeight ? Number(Game.GetScreenHeight() || 0) : 0;
-    return Number.isFinite(screenHeight) && screenHeight > PICK_GUIDES_LATE_HEIGHT_SYNC_MAX_SCREEN_HEIGHT;
-}
-
-function ShouldPreferNaturalPickGuidesContentHeight() {
-    const visibleEntries = GetVisiblePickGuidesListChildren().length;
-    return visibleEntries > 0 && visibleEntries < 4;
-}
-
-function ShouldRunLateOpenPickGuidesHeightSync() {
-    const visibleEntries = GetVisiblePickGuidesListChildren().length;
-    const filteredGuides = GetFilteredPickGuidesList();
-    const totalPages = Math.max(1, Math.ceil(filteredGuides.length / PICK_GUIDES_PAGE_SIZE));
-    const hasPagination = totalPages > 1;
-    const isShortPage = visibleEntries > 0 && visibleEntries < 4;
-    const isShortNonFirstPage =
-        isShortPage &&
-        PickGuidesState.pickerPage > 1 &&
-        totalPages > 1;
-    const isShortSinglePage = isShortPage && totalPages === 1;
-
-    if (isShortNonFirstPage || isShortSinglePage) {
-        return true;
-    }
-
-    if (ShouldDisableLatePickGuidesHeightSyncForLargeScreen()) {
-        return false;
-    }
-
-    return hasPagination;
-}
-
-function ShouldRunLatePickGuidesHeightSync(mode) {
-    const refreshMode = String(mode || "");
-    if (refreshMode !== "open" && refreshMode !== "resize") {
-        return false;
-    }
-
-    return ShouldRunLateOpenPickGuidesHeightSync();
-}
-
-function ShouldRunExtraLatePickGuidesHeightSync() {
-    return !ShouldDisableLatePickGuidesHeightSyncForLargeScreen() &&
-        GetVisiblePickGuidesListChildren().length > 0 &&
-        GetVisiblePickGuidesListChildren().length < 4 &&
-        Math.max(1, Math.ceil(GetFilteredPickGuidesList().length / PICK_GUIDES_PAGE_SIZE)) === 1;
-}
-
 function RefreshPickGuidesFrameHeight(animated, mode) {
-    if (!EnsurePickGuidesPanels() || !PickGuidesFrame || !PickGuidesFrame.visible) {
-        return;
-    }
-
-    const refreshMode = String(mode || "");
+    if (!EnsurePickGuidesPanels() || !PickGuidesFrame.visible) return;
     PickGuidesFrame.style.height = "fit-children";
-
-    if (!PickGuidesState.pickerOpen) {
-        if (!animated) {
-            SetPickGuidesPickerHeightPx(0);
-            return;
-        }
-
-        const closeToken = ++pickGuidesFrameHeightSyncToken;
-        LockPickGuidesPickerCurrentHeightPx();
-        $.Schedule(0.0, () => {
-            if (closeToken !== pickGuidesFrameHeightSyncToken) {
-                return;
-            }
-
-            SetPickGuidesPickerHeightPx(0);
-        });
-        return;
-    }
-
-    const applyTargetHeight = () => {
-        if (!EnsurePickGuidesPanels() || !PickGuidesFrame || !PickGuidesFrame.visible || !PickGuidesState.pickerOpen) {
-            return;
-        }
-
-        SetPickGuidesPickerHeightPx(GetPickGuidesExpandedContentHeight());
-    };
-
-    if (!animated) {
-        applyTargetHeight();
-        return;
-    }
-
     const token = ++pickGuidesFrameHeightSyncToken;
-    if (refreshMode === "open") {
-        SetPickGuidesPickerHeightPx(0);
-    } else {
-        LockPickGuidesPickerCurrentHeightPx();
-    }
-
-    $.Schedule(PICK_GUIDES_HEIGHT_ANIMATION_START_DELAY, () => {
-        if (token !== pickGuidesFrameHeightSyncToken) {
-            return;
-        }
-
-        applyTargetHeight();
+    if (animated && mode === "open") SetPickGuidesPickerHeightPx(0);
+    $.Schedule(animated ? PICK_GUIDES_HEIGHT_ANIMATION_START_DELAY : 0, () => {
+        if (token !== pickGuidesFrameHeightSyncToken || !PickGuidesRoot.IsValid() || !PickGuidesFrame.visible) return;
+        SetPickGuidesPickerHeightPx(PickGuidesState.pickerOpen ? GetPanelHeightSafe(PickGuidesPickerContent) : 0);
     });
-
-    const lateSyncDelays = [];
-    if (ShouldRunLatePickGuidesHeightSync(refreshMode)) {
-        lateSyncDelays.push(PICK_GUIDES_HEIGHT_ANIMATION_LATE_DELAY);
-    }
-    if (ShouldRunExtraLatePickGuidesHeightSync()) {
-        lateSyncDelays.push(PICK_GUIDES_HEIGHT_ANIMATION_EXTRA_LATE_DELAY);
-    }
-
-    for (const lateDelay of lateSyncDelays) {
-        $.Schedule(lateDelay, () => {
-            if (token !== pickGuidesFrameHeightSyncToken) {
-                return;
-            }
-
-            const currentTarget = GetPanelStyleHeightNumber(PickGuidesPicker);
-            const nextTarget = Math.max(0, Math.ceil(GetPickGuidesExpandedContentHeight()));
-            if (currentTarget === null || nextTarget > currentTarget + 1) {
-                SetPickGuidesPickerHeightPx(nextTarget);
-            }
-        });
-    }
 }
 
 function RunPickGuidesFrameHeightAnimation(opening) {
@@ -1146,7 +781,7 @@ function GetPickGuideMetaText(guide) {
     }
 
     const author = guide.author_display_name || guide.author?.display_name || "";
-    return `${author} | ${$.Localize("#SHOP_GUIDES_RATING")} ${Number(guide.rating || 0)}`;
+    return [author, `${$.Localize("#SHOP_GUIDES_RATING")} ${Number(guide.rating || 0)}`, GetGuideFacetLabel(guide)].filter(Boolean).join(" | ");
 }
 
 function HasPickGuidePreviewData(guide) {
@@ -1513,8 +1148,9 @@ function SetPickGuidesPickerOpen(isOpen) {
         return;
     }
 
+    const wasOpen = PickGuidesState.pickerOpen;
     const nextOpen = !!isOpen && PickGuidesState.list.length > 0;
-    if (PickGuidesState.pickerOpen === nextOpen) {
+    if (wasOpen === nextOpen) {
         return;
     }
 
@@ -1526,6 +1162,10 @@ function SetPickGuidesPickerOpen(isOpen) {
     }
 
     RunPickGuidesFrameHeightAnimation(nextOpen);
+
+    if (wasOpen && !nextOpen) {
+        $.DispatchEvent("DropInputFocus");
+    }
 }
 
 function TogglePickGuidesPicker() {
@@ -1571,7 +1211,7 @@ function RenderPickGuidesState() {
         return;
     }
 
-    if (PickGuidesState.loading) {
+    if (PickGuidesState.loading && !PickGuidesState.guide) {
         PickGuidesSelectedTitle.text = $.Localize("#SHOP_GUIDES_LOADING");
         PickGuidesSelectedMeta.text = "";
         if (PickGuidesState.pickerOpen) {
@@ -1580,7 +1220,7 @@ function RenderPickGuidesState() {
         return;
     }
 
-    const guide = FindPickGuideById(PickGuidesState.selectedGuideId) || PickGuidesState.list[0] || null;
+    const guide = PickGuidesState.guide || FindPickGuideById(PickGuidesState.selectedGuideId) || PickGuidesState.list[0] || null;
     if (!guide) {
         PickGuidesSelectedTitle.text = $.Localize("#SHOP_GUIDES_EMPTY_SHORT");
         PickGuidesSelectedMeta.text = "";
@@ -1695,10 +1335,6 @@ function RequestPickGuidesForHero(heroScriptName) {
     PickGuidesState.pickerSearchText = "";
     PickGuidesState.pickerFavoritesOnly = false;
     PickGuidesState.pickerSearchFocused = false;
-    PickGuidesState.strategyItemsRenderKey = "";
-    PickGuidesState.strategyBaselineHero = "";
-    PickGuidesState.strategyBaselineTitle = "";
-    PickGuidesState.strategyBaselineItems = [];
     PickGuidesState.previewGuideId = null;
     PickGuidesState.previewGuide = null;
     PickGuidesState.previewPendingGuideId = null;
@@ -1709,7 +1345,7 @@ function RequestPickGuidesForHero(heroScriptName) {
     RenderPickGuidesPicker();
     RenderPickGuidesPreview();
 
-    SchedulePickGuidesStrategyBaselineCapture();
+    SchedulePickGuidesStrategySync();
     SchedulePickGuidesAutoOpen(heroScriptName);
 
     GameEvents.SendCustomGameEventToServer("guides_request_list", {
@@ -1729,12 +1365,12 @@ function SelectPickGuide(guideId) {
     }
 
     if (ShouldShowPickGuidesStrategySync()) {
-        EnsurePickGuidesStrategyBaselineCaptured();
+        EnsurePickGuidesStrategyPanels();
     }
 
     PickGuidesState.selectedGuideId = numericGuideId;
-    PickGuidesState.guide = null;
-    PickGuidesState.strategyItemsRenderKey = "";
+    PickGuidesState.selectionRevision += 1;
+    PickGuidesState.loading = true;
     SetPickGuidesPickerOpen(false);
     RenderPickGuidesState();
     RenderPickGuidesPicker();
@@ -1747,34 +1383,30 @@ function SelectPickGuide(guideId) {
 
 function OnPickGuidesListResponse(event) {
     const heroScriptName = String(event?.hero_script_name || "");
-    if (heroScriptName !== PickGuidesState.heroScriptName) {
+    if (heroScriptName !== PickGuidesState.heroScriptName || !AcceptGuideSelectionRevision(PickGuidesState, event)) {
         return;
     }
 
     PickGuidesState.list = MoveDefaultPickGuideToTop(PickGuidesToArray(event.guides));
     PickGuidesState.selectedGuideId = Number(event.selected_guide_id || 0);
 
-    if (!FindPickGuideById(PickGuidesState.selectedGuideId) && PickGuidesState.list.length > 0) {
-        PickGuidesState.selectedGuideId = Number(PickGuidesState.list[0].id || 0);
-    }
-
-    PickGuidesState.loading = false;
+    PickGuidesState.loading = !PickGuidesState.guide || Number(PickGuidesState.guide.id) !== PickGuidesState.selectedGuideId;
     RenderPickGuidesState();
     RenderPickGuidesPicker();
-    SchedulePickGuidesStrategyBaselineCapture();
+    SchedulePickGuidesStrategySync();
 }
 
 function OnPickGuideResponse(event) {
     const guide = event?.guide;
     const heroScriptName = NormalizePickHeroName(guide?.hero_script_name || "");
-    if (!guide || heroScriptName !== PickGuidesState.heroScriptName) {
+    if (!guide || heroScriptName !== PickGuidesState.heroScriptName || !AcceptGuideSelectionRevision(PickGuidesState, event)) {
         return;
     }
 
     CachePickGuidePreview(guide);
     PickGuidesState.guide = guide;
+    PickGuidesState.loading = false;
     PickGuidesState.selectedGuideId = Number(guide.id || 0);
-    PickGuidesState.strategyItemsRenderKey = "";
     RenderPickGuidesState();
     RenderPickGuidesPicker();
     if (AreSamePickGuideIds(PickGuidesState.previewGuideId, guide.id)) {
@@ -1807,6 +1439,7 @@ function OnPickGuidesError() {
 }
 
 function UpdatePickGuidesVisibility() {
+    if (!PickGuidesRoot.IsValid() || Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_POST_GAME)) return;
     UpdatePickGuidesRootDock();
 
     if (!EnsurePickGuidesPanels()) {
@@ -1821,6 +1454,7 @@ function UpdatePickGuidesVisibility() {
     PickGuidesFrame.visible = shouldShow;
 
     if (!shouldShow) {
+        if (PickGuidesStrategyItemsGuide?.IsValid()) RestorePickGuidesStrategyBaseline();
         InvalidatePickGuidesStrategySync();
         InvalidatePickGuidesAutoOpen();
         PickGuidesFrame.style.height = "0px";
@@ -1835,10 +1469,6 @@ function UpdatePickGuidesVisibility() {
         PickGuidesState.pickerSearchText = "";
         PickGuidesState.pickerFavoritesOnly = false;
         PickGuidesState.pickerSearchFocused = false;
-        PickGuidesState.strategyItemsRenderKey = "";
-        PickGuidesState.strategyBaselineHero = "";
-        PickGuidesState.strategyBaselineTitle = "";
-        PickGuidesState.strategyBaselineItems = [];
         PickGuidesState.previewGuideId = null;
         PickGuidesState.previewGuide = null;
         PickGuidesState.previewPendingGuideId = null;
@@ -1850,6 +1480,7 @@ function UpdatePickGuidesVisibility() {
     }
 
     if (PickGuidesState.heroScriptName !== heroScriptName) {
+        if (PickGuidesStrategyItemsGuide?.IsValid()) RestorePickGuidesStrategyBaseline();
         InvalidatePickGuidesStrategySync();
         PickGuidesState.heroScriptName = heroScriptName;
         PickGuidesState.requestedHero = "";
@@ -1867,6 +1498,11 @@ function UpdatePickGuidesVisibility() {
     GameEvents.Subscribe("guides_guide_response", OnPickGuideResponse);
     GameEvents.Subscribe("guides_preview_response", OnPickGuidePreviewResponse);
     GameEvents.Subscribe("guides_error_response", OnPickGuidesError);
+    CustomNetTables.SubscribeNetTableListener("overvodka_facets", () => {
+        if (!PickGuidesRoot.IsValid() || !IsPickGuidesGameState()) return;
+        RenderPickGuidesState();
+        RenderPickGuidesPicker();
+    });
 
     $.Schedule(0.0, () => {
         if (!EnsurePickGuidesPanels()) {

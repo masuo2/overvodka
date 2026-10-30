@@ -3,7 +3,6 @@ LinkLuaModifier("modifier_frisk_r_alt_buff", "heroes/frisk/frisk_r_alt", LUA_MOD
 frisk_r_alt = class({})
 
 function frisk_r_alt:Precache(ctx)
-    PrecacheResource("soundfile", "soundevents/frisk_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_omniknight/omniknight_repel_buff.vpcf", ctx)
 end
 

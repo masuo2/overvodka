@@ -9,7 +9,6 @@ LinkLuaModifier( "modifier_kolyan_e_abilities", "heroes/kolyan/kolyan_e", LUA_MO
 function kolyan_w:Precache(context)
     PrecacheResource("particle", "particles/kolyan_w.vpcf", context)
     PrecacheResource("particle", "particles/kolyan_w_hit.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/kolyan_w.vsndevts", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_bristleback.vsndevts", context)
 	PrecacheResource("particle", "particles/econ/items/slark/slark_ti6_blade/slark_ti6_blade_essence_shift_gold.vpcf", context)
 end

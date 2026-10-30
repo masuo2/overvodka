@@ -7,10 +7,9 @@ function frisk_e:GetAOERadius()
 end
 
 function frisk_e:Precache(context)
-    PrecacheResource("soundfile", "soundevents/frisk_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/items3_fx/warmage_recipient.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_abaddon/abaddon_mist_coil_buff.vpcf", context)
-    PrecacheResource("particle", "particles/frisk_e.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/frisk/frisk_e_heal.vpcf", context)
 end
 
 function frisk_e:OnSpellStart()
@@ -29,7 +28,7 @@ function frisk_e:OnSpellStart()
         ParticleManager:SetParticleControl(particle, 0, friend:GetAbsOrigin())
         ParticleManager:ReleaseParticleIndex(particle)
     end
-    local p = ParticleManager:CreateParticle("particles/frisk_e.vpcf", PATTACH_WORLDORIGIN, nil)
+    local p = ParticleManager:CreateParticle("particles/heroes/frisk/frisk_e_heal.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(p, 0, point)
     ParticleManager:SetParticleControl(p, 1, Vector(radius + 30, 0, 0))
     ParticleManager:ReleaseParticleIndex(p)

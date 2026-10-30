@@ -108,7 +108,7 @@ function modifier_stariy_bolt:OnIntervalThink()
 end
 
 function modifier_stariy_bolt:PlayEffects( target )
-	local particle_cast = "particles/stariy_bolt.vpcf"
+	local particle_cast = "particles/heroes/stariy/stariy_bolt_impact.vpcf"
 	if not target then return end
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
 	EmitSoundOn( "Hero_Zuus.LightningBolt", target )	
@@ -117,7 +117,7 @@ function modifier_stariy_bolt:PlayEffects( target )
 end
 
 function modifier_stariy_bolt:PlayEffectsNew( target )
-	local particle_cast = "particles/earthshaker_arcana_totem_cast_clouds_new.vpcf"
+	local particle_cast = "particles/heroes/stariy/stariy_bolt_impact_clouds.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
 	EmitSoundOn( "yo", target )
 	ParticleManager:ReleaseParticleIndex( effect_cast )

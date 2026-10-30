@@ -1,5 +1,11 @@
 lev_suiii = class({})
 
+function lev_suiii:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/lev_sounds.vsndevts", context)
+    PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_lina.vsndevts", context)
+    PrecacheResource("particle", "particles/econ/items/lina/lina_ti6/lina_ti6_laguna_blade.vpcf", context)
+end
+
 function lev_suiii:GetAOERadius()
     return self:GetSpecialValueFor( "radius" )
 end

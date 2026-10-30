@@ -7,11 +7,10 @@ LinkLuaModifier("modifier_stint_r_3_debuff", "heroes/stint/stint_r", LUA_MODIFIE
 stint_r = class({})
 
 function stint_r:Precache(context)
-    PrecacheResource("particle", "particles/stint_r_1.vpcf", context)
-    PrecacheResource("particle", "particles/stint_r_3.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/stint/stint_r_1_spotlight.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/stint/stint_r_3_fire.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_mars/mars_spear_impact_debuff_fire.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_grimstroke/grimstroke_ink_swell_aoe.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/stint_r.vsndevts", context)
 end
 
 function stint_r:OnSpellStart()
@@ -59,7 +58,7 @@ function modifier_stint_r_1:OnCreated(kv)
         local rad = math.rad(angle_deg)
         local pos = origin + Vector(math.cos(rad), math.sin(rad), 0) * self.beam_radius
         local fx = ParticleManager:CreateParticle(
-            "particles/stint_r_1.vpcf",
+            "particles/heroes/stint/stint_r_1_spotlight.vpcf",
             PATTACH_WORLDORIGIN,
             nil
         )
@@ -191,7 +190,7 @@ function modifier_stint_r_3:OnCreated(kv)
     self.debuff_dur = self:GetAbility():GetSpecialValueFor("fire_duration")
     self.interval = self:GetAbility():GetSpecialValueFor("fire_interval")
     self.parent = self:GetParent()
-    local effect_cast = ParticleManager:CreateParticle( "particles/stint_r_3.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+    local effect_cast = ParticleManager:CreateParticle( "particles/heroes/stint/stint_r_3_fire.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
     ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(effect_cast, 2, Vector(300,1,1))

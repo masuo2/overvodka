@@ -3,9 +3,7 @@ LinkLuaModifier("modifier_royale_innate_buff", "heroes/royale/royale_innate", LU
 
 royale_innate = class({})
 
-function royale_innate:Precache(context)
-    PrecacheResource("soundfile", "soundevents/royale_sounds.vsndevts", context)
-end
+
 
 function royale_innate:GetIntrinsicModifierName()
     return "modifier_royale_innate"

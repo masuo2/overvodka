@@ -1,4 +1,11 @@
 arsen_konchai = class({})
+
+function arsen_konchai:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/arsen_sounds.vsndevts", context)
+    PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_bristleback.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/arsen/arsen_konchai_projectile.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/arsen/arsen_konchai_debuff.vpcf", context)
+end
 LinkLuaModifier( "modifier_arsen_konchai", "heroes/arsen/modifier_arsen_konchai", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_arsen_konchai_buff", "heroes/arsen/modifier_arsen_konchai_buff", LUA_MODIFIER_MOTION_NONE )
 
@@ -11,7 +18,7 @@ end
 function arsen_konchai:OnSpellStart()
 	caster = self:GetCaster()
 	target = self:GetCursorTarget()
-	local projectile_name = "particles/bristleback_viscous_nasal_goo_new.vpcf"
+	local projectile_name = "particles/heroes/arsen/arsen_konchai_projectile.vpcf"
 	local projectile_speed = self:GetSpecialValueFor("goo_speed")
 
 	local info = {

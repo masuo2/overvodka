@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_kolibri_ability_cdr", "heroes/kolibri/kolibri_ability_
 
 kolibri_ability_cdr = class({})
 
+
+
 function kolibri_ability_cdr:GetIntrinsicModifierName()
     return "modifier_kolibri_ability_cdr"
 end

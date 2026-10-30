@@ -208,7 +208,7 @@
 			m_ChildRef = resource:"particles/grimstroke_cast_soulchain_arc_glow_new.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/grimstroke_cast_soulchain_arc_energy_new.vpcf"
+			m_ChildRef = resource:"particles/common/cast/soulchain_arc_energy.vpcf"
 		},
 	]
 }

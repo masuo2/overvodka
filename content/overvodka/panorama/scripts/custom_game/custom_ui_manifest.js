@@ -77,6 +77,17 @@ function RemoveMute()
 
 $.Schedule(0, RemoveMute)
 
+function RestoreLegacyShop()
+{
+    const basicItems = FindDotaHudElement("GridBasicItems")
+    const upgradeItems = FindDotaHudElement("GridUpgradeItems")
+
+    basicItems?.RemoveAndDeleteChildren()
+    upgradeItems?.RemoveAndDeleteChildren()
+}
+
+$.Schedule(0, RestoreLegacyShop)
+
 let updateMuteSchedule = null;
 let updateMuteInterval = 0.1;
 

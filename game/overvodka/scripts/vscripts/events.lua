@@ -4,6 +4,9 @@
 ---------------------------------------------------------------------------
 function OvervodkaGameMode:OnGameRulesStateChange()
 	local nNewState = GameRules:State_Get()
+	if OvervodkaFacets then
+		OvervodkaFacets:OnGameRulesStateChange(nNewState)
+	end
 	local bShowCustomLoadingScreen =
 		nNewState == DOTA_GAMERULES_STATE_INIT or
 		nNewState == DOTA_GAMERULES_STATE_WAIT_FOR_PLAYERS_TO_LOAD or
@@ -81,6 +84,10 @@ function OvervodkaGameMode:OnGameRulesStateChange()
 			ChaosOrb:Init(self)
 		end
 
+		if OvervodkaRunes and OvervodkaRunes.Init then
+			OvervodkaRunes:Init()
+		end
+
 		if not Is5v5() then
 			self.countdownEnabled = true
 			CustomGameEventManager:Send_ServerToAllClients( "show_timer", {} )
@@ -138,20 +145,17 @@ function OvervodkaGameMode:ReplaceWinContidion()
 end
 
 function OvervodkaGameMode:OnHeroSelected(event)
+	if OvervodkaFacets then
+		OvervodkaFacets:OnHeroSelected(event.player_id, event.hero_unit)
+	end
 	local player = PlayerResource:GetPlayer(event.player_id)
 	if not player then
 		return
 	end
 
-	if event.hero_unit == "npc_dota_hero_morphling" then
-		local equippedSkin = Store and Store.playerData and Store.playerData[event.player_id] and Store.playerData[event.player_id].equipped_skin
-		local soundName = equippedSkin == "sans_arcana" and "sans_arcana_start" or "sans_start"
-		CustomGameEventManager:Send_ServerToPlayer(player, "sans_pick_music_start", {
-			sound_name = soundName
-		})
-	elseif event.hero_unit == "npc_dota_hero_bounty_hunter" then
-		local equippedSkin = Store and Store.playerData and Store.playerData[event.player_id] and Store.playerData[event.player_id].equipped_skin
-		local soundName = equippedSkin == "skin_14" and "mell_start_arcana" or "mell_start"
+	local equippedSkin = Store and Store.playerData and Store.playerData[event.player_id] and Store.playerData[event.player_id].equipped_skin
+	local soundName = Store and Store.GetHeroPickSoundName and Store:GetHeroPickSoundName(event.hero_unit, equippedSkin)
+	if soundName then
 		CustomGameEventManager:Send_ServerToPlayer(player, "sans_pick_music_start", {
 			sound_name = soundName
 		})
@@ -159,51 +163,242 @@ function OvervodkaGameMode:OnHeroSelected(event)
 		CustomGameEventManager:Send_ServerToPlayer(player, "sans_pick_music_stop", {})
 	end
 end
+
+local HERO_MODEL_FIX_DUMMY = "models/development/invisiblebox.vmdl"
+
+local HERO_ATTACHED_PROPS = {
+	["npc_dota_hero_slardar"] = {
+		{id = "weapon", field = "weapon", model = "models/pistoletov/mechalexpistol.vmdl", attachment = "attach_sword", scale = 0.5},
+	},
+	["npc_dota_hero_beastmaster"] = {
+		{id = "weapon", field = "weapon", model = "models/epstein/folder.vmdl", attachment = "attach_weapon", scale = 0.5, hidden_by = "modifier_pantera_arcana"},
+	},
+	["npc_dota_hero_puck"] = {
+		{id = "head", field = "a", model = "models/items/lion/lion_ti9_immortal_head/lion_ti9_immortal_head.vmdl"},
+		{id = "weapon", field = "b", model = "models/items/lion/hell_weapon/hell_weapon.vmdl"},
+		{id = "claw", field = "c", model = "models/items/lion/hellclaw_of_maelrawn/hellclaw_of_maelrawn.vmdl"},
+	},
+	["npc_dota_hero_phoenix"] = {
+		{id = "weapon", field = "_silvernameWeapon", model = "models/silvername/silvername_weapon.vmdl", attachment = "attach_sword", scale = 0.5},
+	},
+	["npc_dota_hero_abaddon"] = {
+		{id = "weapon", field = "weapon", model = "models/items/abaddon/weta_fractured_sword_of_eternity_weapon/weta_fractured_sword_of_eternity_weapon.vmdl", attachment = "attach_sword"},
+	},
+	["npc_dota_hero_antimage"] = {
+		{id = "weapon", field = "weapon", model = "models/god.vmdl"},
+	},
+	["npc_dota_hero_invoker"] = {
+		{id = "cigarette", model = "models/dvoreckov/cigarette.vmdl", attachment = "attach_mouth", origin = Vector(1, -1, 0)},
+	},
+	["npc_dota_hero_templar_assassin"] = {
+		{id = "weapon", model = "models/props_items/magicstick.vmdl", attachment = "attach_sword", scale = 0.5},
+	},
+	["npc_dota_hero_spectre"] = {
+		{id = "weapon", model = "models/chara/knife.vmdl", attachment = "attach_sword"},
+	},
+	["npc_dota_silvername_clone"] = {
+		{id = "weapon", model = "models/silvername/silvername_weapon.vmdl", attachment = "attach_sword", scale = 0.5},
+	},
+}
+
+local function IsValidAttachedProp(prop)
+	return prop and IsValidEntity(prop) and not prop:IsNull()
+end
+
+local function GetOrCreateAttachedProp(unit, spec)
+	unit._overvodkaAttachedProps = unit._overvodkaAttachedProps or {}
+	local prop = unit._overvodkaAttachedProps[spec.id]
+	if not IsValidAttachedProp(prop) and spec.field then
+		prop = unit[spec.field]
+	end
+	if not IsValidAttachedProp(prop) then
+		prop = SpawnEntityFromTableSynchronous("prop_dynamic", {model = spec.model})
+	end
+	if not IsValidAttachedProp(prop) then
+		return nil
+	end
+
+	unit._overvodkaAttachedProps[spec.id] = prop
+	if spec.field then
+		unit[spec.field] = prop
+	end
+	return prop
+end
+
+local function ReattachConfiguredProps(unit, specs)
+	local allAttachmentsReady = true
+	for _, spec in ipairs(specs) do
+		if spec.attachment and unit:ScriptLookupAttachment(spec.attachment) <= 0 then
+			allAttachmentsReady = false
+		else
+			local prop = GetOrCreateAttachedProp(unit, spec)
+			if prop then
+				prop:FollowEntity(unit, true)
+				if spec.attachment then
+					prop:SetParent(unit, spec.attachment)
+					prop:SetLocalOrigin(spec.origin or Vector(0, 0, 0))
+					prop:SetLocalAngles(0, 0, 0)
+				end
+				prop:SetModelScale(spec.hidden_by and unit:HasModifier(spec.hidden_by) and 0 or spec.scale or 1)
+			else
+				allAttachmentsReady = false
+			end
+		end
+	end
+	return allAttachmentsReady
+end
+
+local function HideConfiguredProps(unit)
+	for _, prop in pairs(unit._overvodkaAttachedProps or {}) do
+		if IsValidAttachedProp(prop) then
+			prop:SetModelScale(0)
+		end
+	end
+end
+
+local function EnsureHeroAttachedProps(unit)
+	if not unit or unit:IsNull() then
+		return
+	end
+	local specs = HERO_ATTACHED_PROPS[unit:GetUnitName()]
+	if not specs then
+		return
+	end
+
+	unit._overvodkaAttachmentRetries = 10
+	if unit._overvodkaAttachmentMonitor then
+		return
+	end
+	unit._overvodkaAttachmentMonitor = true
+	unit._overvodkaAttachmentModel = unit:GetModelName()
+
+	Timers:CreateTimer(function()
+		if not unit or unit:IsNull() then
+			return nil
+		end
+
+		local currentModel = unit:GetModelName()
+		if currentModel ~= unit._overvodkaAttachmentModel then
+			unit._overvodkaAttachmentModel = currentModel
+			unit._overvodkaAttachmentRetries = 10
+		end
+
+		if currentModel == HERO_MODEL_FIX_DUMMY then
+			HideConfiguredProps(unit)
+			return 0.1
+		end
+
+		for _, spec in ipairs(specs) do
+			local prop = unit._overvodkaAttachedProps and unit._overvodkaAttachedProps[spec.id]
+			if not IsValidAttachedProp(prop) then
+				unit._overvodkaAttachmentRetries = 10
+				break
+			end
+		end
+
+		if (unit._overvodkaAttachmentRetries or 0) > 0 then
+			if ReattachConfiguredProps(unit, specs) then
+				unit._overvodkaAttachmentRetries = unit._overvodkaAttachmentRetries - 1
+			end
+			return 0.1
+		end
+		return 0.25
+	end)
+end
+
+local function ChangeModelFix(heroIndex)
+	local hero = EntIndexToHScript(heroIndex)
+	if not hero or hero:IsNull() then return end
+
+	local heroModel = hero:GetModelName()
+
+	hero:SetModel(HERO_MODEL_FIX_DUMMY)
+	hero:SetOriginalModel(HERO_MODEL_FIX_DUMMY)
+
+	Timers:CreateTimer(0.2, function()
+		if not hero or hero:IsNull() then
+			return nil
+		end
+		if GameRules:State_Get() <= DOTA_GAMERULES_STATE_HERO_SELECTION then
+			return 0.1
+		end
+
+		if hero:HasModifier("modifier_papich_r") then
+			heroModel = "models/arthas/papich_maniac.vmdl"
+		end
+
+		hero:SetModel(heroModel)
+		hero:SetOriginalModel(heroModel)
+		if Store and Store.ApplyEquippedSkin then Store:ApplyEquippedSkin(hero:GetPlayerOwnerID(), hero) end
+		EnsureHeroAttachedProps(hero)
+		return nil
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- Event: OnHeroPick
+--------------------------------------------------------------------------------
+function OvervodkaGameMode:OnHeroPick(event)
+	local heroIndex = tonumber(event.heroindex)
+	if not heroIndex then return end
+	ChangeModelFix(heroIndex)
+	print("Hero picked: " .. EntIndexToHScript(heroIndex):GetUnitName())
+end
+
 --------------------------------------------------------------------------------
 -- Event: OnNPCSpawned
 --------------------------------------------------------------------------------
 golovach_spawned = 0
 function OvervodkaGameMode:OnNPCSpawned( event )
 	local spawnedUnit = EntIndexToHScript( event.entindex )
+	if spawnedUnit:IsHero() then
+        spawnedUnit:RemoveAllDefaultItems()
+    end
+	EnsureHeroAttachedProps(spawnedUnit)
 	if spawnedUnit:IsRealHero() then
+		if OvervodkaFacets then
+			OvervodkaFacets:ApplyToHero(spawnedUnit)
+		end
 		if ChaosOrb and ChaosOrb.OnHeroSpawned then
 			ChaosOrb:OnHeroSpawned(spawnedUnit)
 		end
 
 		if spawnedUnit.bFirstSpawned == nil then
 			spawnedUnit.bFirstSpawned = true
+			if spawnedUnit:GetUnitName() == "npc_dota_hero_zuus" and IsRealHero(spawnedUnit) then
+				spawnedUnit:EmitSound("stariy_first_spawn")
+				Timers:CreateTimer(0.5, function()
+					if not IsValid(spawnedUnit) or GameRules:State_Get() >= DOTA_GAMERULES_STATE_POST_GAME then return end
+					local now = GameRules:GetGameTime()
+					if spawnedUnit:IsAlive() and not spawnedUnit._stariyKillPending
+						and now >= (spawnedUnit._stariyAlmostKillAt or -math.huge)
+						and now >= (spawnedUnit._stariyCombatVoiceAt or -math.huge) + 2 then
+						local enemies = FindUnitsInRadius(
+							spawnedUnit:GetTeamNumber(), spawnedUnit:GetAbsOrigin(), nil, 700,
+							DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO,
+							DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES + DOTA_UNIT_TARGET_FLAG_NOT_ILLUSIONS,
+							FIND_ANY_ORDER, false
+						)
+						for _, enemy in ipairs(enemies) do
+							if IsRealHero(enemy) and enemy:IsAlive() and enemy:GetHealthPercent() <= 15 then
+								spawnedUnit._stariyAlmostKillAt = now + 120
+								spawnedUnit._stariyCombatVoiceAt = now
+								spawnedUnit:EmitSound("stariy_almost_kill")
+								break
+							end
+						end
+					end
+					return 0.5
+				end)
+			end
 			--if not spawnedUnit:IsIllusion() then
 				--ParticleManager:CreateParticleForPlayer("particles/rain_fx/econ_snow.vpcf", PATTACH_EYES_FOLLOW, spawnedUnit, PlayerResource:GetPlayer(spawnedUnit:GetPlayerID()))
 			--end
 			if spawnedUnit:GetUnitName() == "npc_dota_hero_hoodwink" and not spawnedUnit:IsIllusion() and not spawnedUnit:HasModifier("modifier_mazellov_r") then
 				EmitGlobalSound("Leon.Game.Start")
 			end
-			if spawnedUnit:GetUnitName() == "npc_dota_hero_slardar" then
-				spawnedUnit.weapon = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/pistoletov/mechalexpistol.vmdl"})
-				spawnedUnit.weapon:FollowEntity(spawnedUnit, true)
-				spawnedUnit.weapon:SetParent(spawnedUnit, "attach_sword")
-				spawnedUnit.weapon:SetLocalOrigin(Vector(0, 0, 0))
-				spawnedUnit.weapon:SetLocalAngles(0, 0, 0)
-				spawnedUnit.weapon:SetModelScale(0.5)
-			end
-			if spawnedUnit:GetUnitName() == "npc_dota_hero_beastmaster" then
-				spawnedUnit.weapon = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/epstein/folder.vmdl"})
-				spawnedUnit.weapon:FollowEntity(spawnedUnit, true)
-				spawnedUnit.weapon:SetParent(spawnedUnit, "attach_weapon")
-				spawnedUnit.weapon:SetLocalOrigin(Vector(0, 0, 0))
-				spawnedUnit.weapon:SetLocalAngles(0, 0, 0)
-				spawnedUnit.weapon:SetModelScale(0.5)
-			end
 			if spawnedUnit:GetUnitName() == "npc_dota_hero_abaddon" then
 				spawnedUnit.voice_level = 0
-			end
-			if spawnedUnit:GetUnitName() == "npc_dota_hero_phoenix" and spawnedUnit:HasAbility("silvername_q_facet_2") then
-				Timers:CreateTimer(0.2, function()
-					if spawnedUnit then
-						chair = spawnedUnit:AddItemByName("item_silvername_chair")
-						chair:SetSellable(false)
-					end
-				end)
 			end
 			local sahur = spawnedUnit:FindAbilityByName("sahur_hit")
 			if sahur then
@@ -254,57 +449,6 @@ function OvervodkaGameMode:OnNPCSpawned( event )
 				end
 			end
 	  	end
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_puck" then
-			spawnedUnit.a = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/items/lion/lion_ti9_immortal_head/lion_ti9_immortal_head.vmdl"})
-			spawnedUnit.a:FollowEntity(spawnedUnit, true)
-			spawnedUnit.b = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/items/lion/hell_weapon/hell_weapon.vmdl"})
-			spawnedUnit.b:FollowEntity(spawnedUnit, true)
-			spawnedUnit.c = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/items/lion/hellclaw_of_maelrawn/hellclaw_of_maelrawn.vmdl"})
-			spawnedUnit.c:FollowEntity(spawnedUnit, true)
-		end
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_phoenix" then
-			local weapon = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/heroes/ogre_magi/ogre_magi_weapon.vmdl"})
-			weapon:FollowEntity(spawnedUnit, true)
-			weapon:SetParent(spawnedUnit, "attach_sword")
-			weapon:SetLocalOrigin(Vector(0, 0, 0))
-			weapon:SetLocalAngles(0, 0, 0)
-			weapon:SetModelScale(0.5)
-		end
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_abaddon" then
-			spawnedUnit.weapon = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/items/abaddon/weta_fractured_sword_of_eternity_weapon/weta_fractured_sword_of_eternity_weapon.vmdl"})
-			spawnedUnit.weapon:FollowEntity(spawnedUnit, true)
-			spawnedUnit.weapon:SetParent(spawnedUnit, "attach_sword")
-			spawnedUnit.weapon:SetLocalOrigin(Vector(0, 0, 0))
-			spawnedUnit.weapon:SetLocalAngles(0, 0, 0)
-			spawnedUnit.weapon:SetModelScale(1)
-		end
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_antimage" then
-			spawnedUnit.weapon = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/god.vmdl"})
-			spawnedUnit.weapon:FollowEntity(spawnedUnit, true)
-		end
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_invoker" then
-			local cigarette = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/dvoreckov/cigarette.vmdl"})
-				cigarette:FollowEntity(spawnedUnit, true)
-				cigarette:SetParent(spawnedUnit, "attach_mouth")
-				cigarette:SetLocalOrigin(Vector(1, -1, 0))
-				cigarette:SetLocalAngles(0, 0, 0)
-		end
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_templar_assassin" then
-			local sword = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/props_items/magicstick.vmdl"})
-			sword:FollowEntity(spawnedUnit, true)
-			sword:SetParent(spawnedUnit, "attach_sword")
-			sword:SetLocalOrigin(Vector(0, 0, 0))
-			sword:SetLocalAngles(0, 0, 0)
-			sword:SetModelScale(0.5)
-		end
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_spectre" then
-			local sword = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/chara/knife.vmdl"})
-			sword:FollowEntity(spawnedUnit, true)
-			sword:SetParent(spawnedUnit, "attach_sword")
-			sword:SetLocalOrigin(Vector(0, 0, 0))
-			sword:SetLocalAngles(0, 0, 0)
-			sword:SetModelScale(1.0)
-		end
 		if spawnedUnit:GetUnitName() == "npc_dota_hero_juggernaut" and golovach_spawned == 0 then
 			spawnedUnit:FindAbilityByName("golovach_innate"):StartCooldown(spawnedUnit:FindAbilityByName("golovach_innate"):GetCooldown(1))
 			golovach_spawned = golovach_spawned + 1
@@ -321,47 +465,6 @@ function OvervodkaGameMode:OnNPCSpawned( event )
 				local particleSpawn = ParticleManager:CreateParticleForTeam( "particles/addons_gameplay/player_deferred_light.vpcf", PATTACH_ABSORIGIN, spawnedUnit, unitTeam )
 				ParticleManager:SetParticleControlEnt( particleSpawn, PATTACH_ABSORIGIN, spawnedUnit, PATTACH_ABSORIGIN, "attach_origin", spawnedUnit:GetAbsOrigin(), true )
 			end
-		end
-	else
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_slardar" then
-			spawnedUnit.weapon = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/pistoletov/mechalexpistol.vmdl"})
-			spawnedUnit.weapon:FollowEntity(spawnedUnit, true)
-			spawnedUnit.weapon:SetParent(spawnedUnit, "attach_sword")
-			spawnedUnit.weapon:SetLocalOrigin(Vector(0, 0, 0))
-			spawnedUnit.weapon:SetLocalAngles(0, 0, 0)
-			spawnedUnit.weapon:SetModelScale(0.5)
-		end
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_abaddon" then
-			spawnedUnit.weapon = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/items/abaddon/weta_fractured_sword_of_eternity_weapon/weta_fractured_sword_of_eternity_weapon.vmdl"})
-			spawnedUnit.weapon:FollowEntity(spawnedUnit, true)
-			spawnedUnit.weapon:SetParent(spawnedUnit, "attach_sword")
-			spawnedUnit.weapon:SetLocalOrigin(Vector(0, 0, 0))
-			spawnedUnit.weapon:SetLocalAngles(0, 0, 0)
-			spawnedUnit.weapon:SetModelScale(1)
-		end
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_templar_assassin" then
-			local sword = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/props_items/magicstick.vmdl"})
-			sword:FollowEntity(spawnedUnit, true)
-			sword:SetParent(spawnedUnit, "attach_sword")
-			sword:SetLocalOrigin(Vector(0, 0, 0))
-			sword:SetLocalAngles(0, 0, 0)
-			sword:SetModelScale(0.5)
-		end
-		if spawnedUnit:GetUnitName() == "npc_dota_silvername_clone" then
-			local weapon = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/heroes/ogre_magi/ogre_magi_weapon.vmdl"})
-			weapon:FollowEntity(spawnedUnit, true)
-			weapon:SetParent(spawnedUnit, "attach_sword")
-			weapon:SetLocalOrigin(Vector(0, 0, 0))
-			weapon:SetLocalAngles(0, 0, 0)
-			weapon:SetModelScale(0.5)
-		end
-		if spawnedUnit:GetUnitName() == "npc_dota_hero_spectre" then
-			local sword = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/chara/knife.vmdl"})
-			sword:FollowEntity(spawnedUnit, true)
-			sword:SetParent(spawnedUnit, "attach_sword")
-			sword:SetLocalOrigin(Vector(0, 0, 0))
-			sword:SetLocalAngles(0, 0, 0)
-			sword:SetModelScale(1.0)
 		end
 	end
 end
@@ -515,12 +618,19 @@ function OvervodkaGameMode:OnEntityKilled( event )
 	local killedUnit = EntIndexToHScript( event.entindex_killed )
 	local killedTeam = killedUnit:GetTeam()
 	if killedUnit:IsTempestDouble() then return end
-	local hero = EntIndexToHScript( event.entindex_attacker )
-	local heroTeam = hero:GetTeam()
+	local hero = event.entindex_attacker and EntIndexToHScript( event.entindex_attacker ) or nil
+	local heroTeam = hero and hero:GetTeam() or DOTA_TEAM_NEUTRALS
 	local extraTime = 0
 
 	if killedUnit:IsRealHero() then
 		self.allSpawned = true
+		if killedUnit:GetUnitName() == "npc_dota_hero_zuus" and IsRealHero(killedUnit) then
+			local now = GameRules:GetGameTime()
+			if now >= (killedUnit._stariyDeathVoiceAt or -math.huge) then
+				killedUnit._stariyDeathVoiceAt = now + 300
+				killedUnit:EmitSound("stariy_death")
+			end
+		end
 
 		if ChaosOrb and ChaosOrb.OnHeroKilled then
 			ChaosOrb:OnHeroKilled(killedUnit, hero)
@@ -538,7 +648,28 @@ function OvervodkaGameMode:OnEntityKilled( event )
 			end
 		end
 
-		if hero:IsRealHero() and heroTeam ~= killedTeam then
+		if hero and hero:IsRealHero() and heroTeam ~= killedTeam then
+			if hero:GetUnitName() == "npc_dota_hero_zuus" and IsRealHero(hero) and IsRealHero(killedUnit) then
+				local now = GameRules:GetGameTime()
+				if not hero._stariyKillPending and now >= (hero._stariyKillAt or -math.huge) then
+					local function playKillVoice()
+						if not IsValid(hero) then return end
+						hero._stariyKillPending = nil
+						if GameRules:State_Get() >= DOTA_GAMERULES_STATE_POST_GAME then return end
+						local playedAt = GameRules:GetGameTime()
+						hero._stariyCombatVoiceAt = playedAt
+						hero._stariyKillAt = playedAt + 30
+						hero:EmitSound("stariy_kill")
+					end
+					local delay = math.max(0, (hero._stariyCombatVoiceAt or -math.huge) + 2 - now)
+					if delay > 0 then
+						hero._stariyKillPending = true
+						Timers:CreateTimer(delay, playKillVoice)
+					else
+						playKillVoice()
+					end
+				end
+			end
 			--print("Granting killer xp")
 			if killedUnit:GetTeam() == self.leadingTeam and self.isGameTied == false and GetMapName() ~= "overvodka_5x5" then
 				local memberID = hero:GetPlayerID()
@@ -673,6 +804,12 @@ function OvervodkaGameMode:OnItemPickUp( event )
 				break
 			end
 		end
+	end
+	if event.itemname and string.find( event.itemname, "item_overvodka_rune_" ) == 1 then
+		if OvervodkaRunes and OvervodkaRunes.OnRuneItemPickedUp then
+			OvervodkaRunes:OnRuneItemPickedUp( item, owner )
+		end
+		return
 	end
 	if event.itemname == "item_bag_of_gold" then
 		if owner:GetUnitName() == "npc_dota_hero_necrolyte" then

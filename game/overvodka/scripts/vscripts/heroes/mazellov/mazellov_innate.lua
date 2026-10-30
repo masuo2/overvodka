@@ -1,6 +1,8 @@
-LinkLuaModifier("modifier_mazellov_innate", "heroes/mazellov/mazellov_innate.lua", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_mazellov_innate", "heroes/mazellov/mazellov_innate", LUA_MODIFIER_MOTION_NONE)
 
 mazellov_innate = class({})
+
+
 
 function mazellov_innate:GetIntrinsicModifierName()
     return "modifier_mazellov_innate"
@@ -39,7 +41,7 @@ function modifier_mazellov_innate:GetModifierSpellAmplify_Percentage()
     
     local parent = self:GetParent()
     local ability = self:GetAbility()
-    if not ability or not parent:IsAlive() or parent:IsIllusion() or parent:PassivesDisabled() then
+    if not IsValid(ability, parent) or not parent:IsAlive() or parent:IsIllusion() or parent:PassivesDisabled() then
         return 0
     end
     local enemies = FindUnitsInRadius(

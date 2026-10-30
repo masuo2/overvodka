@@ -2,11 +2,16 @@ LinkLuaModifier("modifier_epstein_e_active", "heroes/epstein/epstein_e", LUA_MOD
 LinkLuaModifier("modifier_epstein_e_damage", "heroes/epstein/epstein_e", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_epstein_e_dance",  "heroes/epstein/epstein_e", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_epstein_e_enemy",  "heroes/epstein/epstein_e", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pantera_e_active", "heroes/epstein/epstein_e", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pantera_e_damage", "heroes/epstein/epstein_e", LUA_MODIFIER_MOTION_NONE)
 
 epstein_e = class({})
+epstein_e_pantera = class(epstein_e)
+
+
 
 function epstein_e:Precache(ctx)
-    PrecacheResource("particle", "particles/epstein_dance.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/epstein/epstein_e_dance_buff.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/events/fall_2021/radiance_owner_fall_2021.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/events/fall_2021/radiance_fall_2021.vpcf", ctx)
 end
@@ -22,7 +27,8 @@ function epstein_e:OnToggle()
     local toggle = self:GetToggleState()
 
     if toggle then
-        self.modifier = caster:AddNewModifier(caster, self, "modifier_epstein_e_active", {})
+        local modifierName = self:GetAbilityName() == "epstein_e_pantera" and "modifier_pantera_e_active" or "modifier_epstein_e_active"
+        self.modifier = caster:AddNewModifier(caster, self, modifierName, {})
         self.dance = caster:AddNewModifier(caster, self, "modifier_epstein_e_dance", {})
         self:EndCooldown()
     else
@@ -43,6 +49,22 @@ modifier_epstein_e_dance = class({})
 function modifier_epstein_e_dance:IsHidden() return true end
 function modifier_epstein_e_dance:IsPurgable() return false end
 function modifier_epstein_e_dance:GetPriority() return MODIFIER_PRIORITY_ULTRA end
+
+function modifier_epstein_e_dance:OnCreated()
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local skin = parent:FindModifierByName("modifier_pantera_arcana")
+    if skin then skin:SetBagVisible(false) end
+end
+
+function modifier_epstein_e_dance:OnDestroy()
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local skin = parent:FindModifierByName("modifier_pantera_arcana")
+    if skin then skin:SetBagVisible(true) end
+end
 
 function modifier_epstein_e_dance:DeclareFunctions()
     return {
@@ -88,11 +110,12 @@ function modifier_epstein_e_active:OnCreated()
     self:StartIntervalThink(self._tick)
     self:OnIntervalThink()
 
-    if not self:GetParent():HasModifier("modifier_epstein_island_caster_buff") and not global_sounds_muted then
-        self:GetParent():EmitSound("epstein_dance")
+    if not self:GetParent():HasModifier("modifier_epstein_island_caster_buff") and not self:GetParent():HasModifier("modifier_pantera_island_caster_buff") and not global_sounds_muted then
+        self._dance_sound_name = ability:GetAbilityName() == "epstein_e_pantera" and "pantera_dance" or "epstein_dance"
+        self:GetParent():EmitSound(self._dance_sound_name)
     end
 
-    local p2 = ParticleManager:CreateParticle("particles/epstein_dance.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local p2 = ParticleManager:CreateParticle("particles/heroes/epstein/epstein_e_dance_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     self:AddParticle(p2, false, false, -1, false, false)
 
     if self:GetParent():HasShard() then
@@ -221,14 +244,15 @@ function modifier_epstein_e_active:OnDestroy()
     if not parent or parent:IsNull() or not IsValidEntity(parent) then return end
     if not ability then return end
     --parent:RemoveGesture(ACT_DOTA_TAUNT)
-    parent:StopSound("epstein_dance")
+    parent:StopSound(self._dance_sound_name or "epstein_dance")
 
     if not parent:IsAlive() then return end
 
     local stacks = self:GetStackCount()
     if stacks <= 0 then return end
 
-    local buff = parent:AddNewModifier(parent, ability, "modifier_epstein_e_damage", { duration = self.hold_duration })
+    local modifierName = ability:GetAbilityName() == "epstein_e_pantera" and "modifier_pantera_e_damage" or "modifier_epstein_e_damage"
+    local buff = parent:AddNewModifier(parent, ability, modifierName, { duration = self.hold_duration })
     if buff and not buff:IsNull() then
         buff:SetStackCount(stacks)
     end
@@ -242,7 +266,7 @@ function modifier_epstein_e_damage:IsPurgable() return false end
 
 function modifier_epstein_e_damage:OnCreated()
     if not IsServer() then return end
-    local p2 = ParticleManager:CreateParticle("particles/epstein_dance.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local p2 = ParticleManager:CreateParticle("particles/heroes/epstein/epstein_e_dance_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     self:AddParticle(p2, false, false, -1, false, false)
 end
 
@@ -271,3 +295,6 @@ function modifier_epstein_e_enemy:OnCreated()
     ParticleManager:SetParticleControlEnt(self.p, 1, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
     self:AddParticle(self.p, false, false, -1, false, false)
 end
+
+modifier_pantera_e_active = modifier_epstein_e_active
+modifier_pantera_e_damage = modifier_epstein_e_damage

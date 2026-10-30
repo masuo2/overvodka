@@ -2,12 +2,9 @@ LinkLuaModifier("modifier_bratishkin_w_fear", "heroes/bratishkin/bratishkin_w", 
 bratishkin_w = class({})
 t = 0
 function bratishkin_w:Precache(context)
-    PrecacheResource( "particle", "particles/bratishkin_w.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/bratishkin/bratishkin_w_projectile.vpcf", context )
     PrecacheResource( "particle", "particles/econ/items/omniknight/omni_crimson_witness_2021/omniknight_crimson_witness_2021_degen_aura_debuff.vpcf", context )
     PrecacheResource( "particle", "particles/status_fx/status_effect_dark_willow_wisp_fear.vpcf", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_w_1.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_w.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/bratishkin_w_2.vsndevts", context )
 end
 
 function bratishkin_w:GetBehavior()
@@ -42,7 +39,7 @@ function bratishkin_w:OnVectorCastStart(vStartLocation, vDirection)
     local projectile =
     {
         Ability             = self,
-        EffectName          = "particles/bratishkin_w.vpcf",
+        EffectName          = "particles/heroes/bratishkin/bratishkin_w_projectile.vpcf",
         vSpawnOrigin        = vStartLocation,
         fDistance           = self:GetVectorTargetRange(),
         fStartRadius        = 175,

@@ -9,8 +9,8 @@ end
 
 function seregga_q:Precache(ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_legion_commander.vsndevts", ctx)
-    PrecacheResource("soundfile", "soundevents/seregga_sounds.vsndevts", ctx)
-    PrecacheResource("particle", "particles/seregga_q_shard.vpcf", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/seregga_sounds.vsndevts", ctx)
+    PrecacheResource("particle", "particles/heroes/seregga/seregga_q_shard_buff.vpcf", ctx)
     PrecacheResource("model", "models/creeps/roshan/aegis.vmdl", ctx)
     PrecacheResource("particle", "particles/items_fx/aegis_respawn.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_sven/sven_spell_gods_strength.vpcf", ctx)
@@ -266,7 +266,7 @@ modifier_seregga_q_shard_window = class({})
 function modifier_seregga_q_shard_window:IsHidden() return false end
 function modifier_seregga_q_shard_window:IsPurgable() return false end
 function modifier_seregga_q_shard_window:RemoveOnDeath() return true end
-function modifier_seregga_q_shard_window:GetEffectName() return "particles/seregga_q_shard.vpcf" end
+function modifier_seregga_q_shard_window:GetEffectName() return "particles/heroes/seregga/seregga_q_shard_buff.vpcf" end
 function modifier_seregga_q_shard_window:GetEffectAttachType() return PATTACH_ABSORIGIN_FOLLOW end
 
 function modifier_seregga_q_shard_window:OnCreated()

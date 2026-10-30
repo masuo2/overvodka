@@ -7,14 +7,30 @@ LinkLuaModifier("modifier_epstein_r_grab_cd",        "heroes/epstein/epstein_r",
 LinkLuaModifier("modifier_epstein_r_diddy_state",    "heroes/epstein/epstein_r", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_epstein_r_diddy_ai",       "heroes/epstein/epstein_r", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_epstein_r_diddy_oil",      "heroes/epstein/epstein_r", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pantera_r_pull",           "heroes/epstein/epstein_r", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pantera_r_grab_warning",   "heroes/epstein/epstein_r", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pantera_r_imprisoned",     "heroes/epstein/epstein_r", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pantera_r_diddy_oil",      "heroes/epstein/epstein_r", LUA_MODIFIER_MOTION_NONE)
 
 epstein_r = class({})
+epstein_r_pantera = class(epstein_r)
+
+
+
+local function RModifier(ability, suffix)
+    local prefix = ability and ability:GetAbilityName() == "epstein_r_pantera" and "modifier_pantera_r_" or "modifier_epstein_r_"
+    return prefix .. suffix
+end
+
+local function HasRModifier(unit, suffix)
+    return unit:HasModifier("modifier_epstein_r_" .. suffix) or unit:HasModifier("modifier_pantera_r_" .. suffix)
+end
 
 function epstein_r:Precache(ctx)
-    PrecacheResource("particle", "particles/epstein_r_warn.vpcf", ctx)
-    PrecacheResource("particle", "particles/epstein_hand.vpcf", ctx)
-    PrecacheResource("particle", "particles/epstein_house_spawn.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/epstein_sounds.vsndevts", ctx)
+    PrecacheResource("particle", "particles/heroes/epstein/shared/epstein_grab_warning.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/epstein/shared/epstein_grab_projectile.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/epstein/epstein_r_house_spawn.vpcf", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/epstein_sounds.vsndevts", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_batrider.vsndevts", ctx)
     PrecacheUnitByNameSync("npc_epstein_house", ctx)
     PrecacheUnitByNameSync("npc_epstein_clone", ctx)
@@ -44,7 +60,7 @@ function epstein_r:OnSpellStart()
     house:AddNewModifier(house, nil, "modifier_kill", { duration = house_duration })
     house:AddNewModifier(house, self, "modifier_epstein_r_house", { duration = house_duration })
 
-    local p = ParticleManager:CreateParticle("particles/epstein_house_spawn.vpcf", PATTACH_ABSORIGIN_FOLLOW, house)
+    local p = ParticleManager:CreateParticle("particles/heroes/epstein/epstein_r_house_spawn.vpcf", PATTACH_ABSORIGIN_FOLLOW, house)
     ParticleManager:ReleaseParticleIndex(p)
 end
 
@@ -118,13 +134,13 @@ function modifier_epstein_r_house:OnIntervalThink()
 
     for _, enemy in pairs(enemies) do
         if enemy and not enemy:IsNull() and IsValidEntity(enemy) and enemy:IsAlive() then
-            if not enemy:HasModifier("modifier_epstein_r_imprisoned")
+            if not HasRModifier(enemy, "imprisoned")
                 and not enemy:HasModifier("modifier_epstein_r_hand_pull")
-                and not enemy:HasModifier("modifier_epstein_r_grab_warning")
+                and not HasRModifier(enemy, "grab_warning")
                 and not enemy:HasModifier("modifier_epstein_r_grab_cd")
                 and not enemy:IsOutOfGame()
             then
-                enemy:AddNewModifier(parent, ability, "modifier_epstein_r_grab_warning", {
+                enemy:AddNewModifier(parent, ability, RModifier(ability, "grab_warning"), {
                     house_entindex = parent:entindex()
                 })
             end
@@ -141,7 +157,7 @@ function modifier_epstein_r_house:OnDestroy()
 end
 
 function modifier_epstein_r_house:IsAura() return true end
-function modifier_epstein_r_house:GetModifierAura() return "modifier_epstein_r_pull" end
+function modifier_epstein_r_house:GetModifierAura() return RModifier(self:GetAbility(), "pull") end
 function modifier_epstein_r_house:GetAuraRadius() return self.pull_radius or 0 end
 function modifier_epstein_r_house:GetAuraDuration() return 0.2 end
 function modifier_epstein_r_house:GetAuraSearchTeam() return DOTA_UNIT_TARGET_TEAM_ENEMY end
@@ -152,7 +168,7 @@ function modifier_epstein_r_house:GetAuraEntityReject(ent)
     if not ent then return true end
     if ent:IsNull() then return true end
     if ent:IsOutOfGame() then return true end
-    if ent:HasModifier("modifier_epstein_r_imprisoned") then return true end
+    if HasRModifier(ent, "imprisoned") then return true end
     if ent:HasModifier("modifier_epstein_r_hand_pull") then return true end
     return false
 end
@@ -175,7 +191,7 @@ function modifier_epstein_r_pull:IsPurgable() return false end
 
 function modifier_epstein_r_pull:OnCreated(kv)
     if not IsServer() then return end
-    if self:GetParent():HasModifier("modifier_epstein_r_imprisoned") or self:GetParent():HasModifier("modifier_epstein_r_hand_pull") or self:GetParent():IsDebuffImmune() then
+    if HasRModifier(self:GetParent(), "imprisoned") or self:GetParent():HasModifier("modifier_epstein_r_hand_pull") or self:GetParent():IsDebuffImmune() then
         self:Destroy()
         return
     end
@@ -201,7 +217,7 @@ function modifier_epstein_r_pull:OnIntervalThink()
         return
     end
 
-    if parent:HasModifier("modifier_epstein_r_imprisoned") or parent:HasModifier("modifier_epstein_r_hand_pull") then
+    if HasRModifier(parent, "imprisoned") or parent:HasModifier("modifier_epstein_r_hand_pull") then
         self:Destroy()
         return
     end
@@ -226,7 +242,7 @@ end
 function modifier_epstein_r_pull:OnDestroy()
     if not IsServer() then return end
     local parent = self:GetParent()
-    if parent and not parent:IsNull() and IsValidEntity(parent) and parent:IsAlive() and not parent:IsOutOfGame() and not parent:HasModifier("modifier_epstein_r_imprisoned") and not parent:HasModifier("modifier_epstein_r_hand_pull") and not parent:IsDebuffImmune() then
+    if parent and not parent:IsNull() and IsValidEntity(parent) and parent:IsAlive() and not parent:IsOutOfGame() and not HasRModifier(parent, "imprisoned") and not parent:HasModifier("modifier_epstein_r_hand_pull") and not parent:IsDebuffImmune() then
         FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
     end
 end
@@ -249,7 +265,7 @@ function modifier_epstein_r_grab_warning:OnCreated(kv)
         self.house = EntIndexToHScript(tonumber(kv.house_entindex))
     end
 
-    local p = ParticleManager:CreateParticle("particles/epstein_r_warn.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
+    local p = ParticleManager:CreateParticle("particles/heroes/epstein/shared/epstein_grab_warning.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
     self:AddParticle(p, false, false, -1, false, false)
     if self:GetParent():IsRealHero() and not self:GetAbility().already_playing_sound then
         self:GetParent():EmitSound("epstein_warning")
@@ -272,7 +288,7 @@ function modifier_epstein_r_grab_warning:OnIntervalThink()
         return
     end
 
-    if parent:HasModifier("modifier_epstein_r_imprisoned") or parent:HasModifier("modifier_epstein_r_hand_pull") then
+    if HasRModifier(parent, "imprisoned") or parent:HasModifier("modifier_epstein_r_hand_pull") then
         self:Destroy()
         return
     end
@@ -304,13 +320,13 @@ function modifier_epstein_r_grab_warning:FireHandProjectile(house, target)
     if not house or house:IsNull() or not IsValidEntity(house) then return end
     if not target or target:IsNull() or not IsValidEntity(target) then return end
 
-    target:RemoveModifierByNameAndCaster("modifier_epstein_r_pull", house)
+    target:RemoveModifierByNameAndCaster(RModifier(self:GetAbility(), "pull"), house)
 
     local info = {
         Target = target,
         Source = house,
         Ability = self:GetAbility(),
-        EffectName = "particles/epstein_hand.vpcf",
+        EffectName = "particles/heroes/epstein/shared/epstein_grab_projectile.vpcf",
         iMoveSpeed = 1200,
         bDodgeable = true,
         bVisibleToEnemies = true,
@@ -351,7 +367,7 @@ function epstein_r:OnProjectileHit_ExtraData(target, location, extraData)
         return true
     end
 
-    if target:HasModifier("modifier_epstein_r_imprisoned") or target:HasModifier("modifier_epstein_r_hand_pull") then
+    if HasRModifier(target, "imprisoned") or target:HasModifier("modifier_epstein_r_hand_pull") then
         return true
     end
     target:EmitSound("Item.Harpoon.Target")
@@ -447,7 +463,7 @@ function modifier_epstein_r_hand_pull:Imprison(unit, house)
     end
     if dur < 0.1 then dur = 0.1 end
 
-    unit:AddNewModifier(house, self:GetAbility(), "modifier_epstein_r_imprisoned", {
+    unit:AddNewModifier(house, self:GetAbility(), RModifier(self:GetAbility(), "imprisoned"), {
         duration = dur,
         house_entindex = house:entindex()
     })
@@ -772,7 +788,7 @@ function modifier_epstein_r_diddy_ai:OilAt(pos, caster)
 
     for _, v in pairs(victims) do
         if _Valid(v) and v:IsAlive() and (not v:IsOutOfGame()) then
-            v:AddNewModifier(caster, self.ability, "modifier_epstein_r_diddy_oil", { duration = self.oil_duration })
+            v:AddNewModifier(caster, self.ability, RModifier(self.ability, "diddy_oil"), { duration = self.oil_duration })
         end
     end
 end
@@ -861,3 +877,8 @@ function modifier_epstein_r_diddy_oil:OnRefresh()
     self:_EnsureFx()
     self:_DealOilDamage(s)
 end
+
+modifier_pantera_r_pull = modifier_epstein_r_pull
+modifier_pantera_r_grab_warning = modifier_epstein_r_grab_warning
+modifier_pantera_r_imprisoned = modifier_epstein_r_imprisoned
+modifier_pantera_r_diddy_oil = modifier_epstein_r_diddy_oil

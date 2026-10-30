@@ -5,14 +5,13 @@ serega_topor = class({})
 
 function serega_topor:Precache( context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_razor.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/serega_topor.vsndevts", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_terrorblade/terrorblade_scepter_ground_proj.vpcf", context )
-	PrecacheResource( "particle", "particles/pirat_r_start.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/pirat/serega_topor_cast.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_marci/marci_sidekick_self_buff.vpcf", context )
 	PrecacheResource( "particle", "particles/status_fx/status_effect_marci_sidekick.vpcf", context )
-	PrecacheResource( "particle", "particles/pirat_r_axe.vpcf", context )
-	PrecacheResource( "particle", "particles/pirat_r_attack.vpcf", context )
-	PrecacheResource( "particle", "particles/ti9_jungle_axe_attack_blur_counterhelix_new.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/pirat/serega_topor_axe_projectile.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/pirat/serega_topor_attack_projectile.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/pirat/serega_topor_swipe.vpcf", context )
 end
 
 function serega_topor:Spawn()
@@ -98,7 +97,7 @@ function serega_topor:PlayEffects( radius, speed )
 end
 
 function serega_topor:PlayEffectsNew()
-	local particle_cast = "particles/pirat_r_start.vpcf"
+	local particle_cast = "particles/heroes/pirat/serega_topor_cast.vpcf"
 	local effect_cast_new = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
 	ParticleManager:ReleaseParticleIndex( effect_cast_new )
 end
@@ -174,7 +173,7 @@ function modifier_topor:OnIntervalThink()
 
     local infoBase = {
         Ability            = ability,
-        EffectName         = "particles/pirat_r_axe.vpcf",
+        EffectName         = "particles/heroes/pirat/serega_topor_axe_projectile.vpcf",
         vSpawnOrigin       = origin,
         fDistance          = distance,
         fStartRadius       = startR,
@@ -266,7 +265,7 @@ function modifier_topor:GetModifierModelScale()
 end
 
 function modifier_topor:GetModifierProjectileName()
-	return "particles/pirat_r_attack.vpcf"
+	return "particles/heroes/pirat/serega_topor_attack_projectile.vpcf"
 end
 
 function modifier_topor:GetAttackSound()
@@ -277,7 +276,7 @@ function modifier_topor:GetModifierAttackSpeedBonus_Constant( params )
 	return self.as
 end
 function modifier_topor:PlayEffects()
-	local particle_cast = "particles/ti9_jungle_axe_attack_blur_counterhelix_new.vpcf"
+	local particle_cast = "particles/heroes/pirat/serega_topor_swipe.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end

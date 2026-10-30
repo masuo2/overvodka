@@ -4,10 +4,7 @@ LinkLuaModifier("modifier_bratishkin_r_dota_buff", "heroes/bratishkin/bratishkin
 bratishkin_r_dota = class({})
 t = 0
 function bratishkin_r_dota:Precache(context)
-    PrecacheResource("particle", "particles/bratishkin_r.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/bratishkin_r_1.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/bratishkin_r_2.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/bratishkin_r_3.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/bratishkin/bratishkin_r_stack_impact.vpcf", context)
 end
 
 function bratishkin_r_dota:GetIntrinsicModifierName()
@@ -101,7 +98,7 @@ function modifier_bratishkin_r_dota_debuff:OnStackCountChanged(previous_stacks)
         if self.effect then
             ParticleManager:DestroyParticle(self.effect, true)
         end
-        self.effect = ParticleManager:CreateParticle("particles/bratishkin_r.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+        self.effect = ParticleManager:CreateParticle("particles/heroes/bratishkin/bratishkin_r_stack_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
         ParticleManager:ReleaseParticleIndex(self.effect)
         if t == 0 then
             EmitSoundOn("bratishkin_r_1", parent)

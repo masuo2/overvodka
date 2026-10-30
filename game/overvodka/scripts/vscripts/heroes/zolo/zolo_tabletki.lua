@@ -6,10 +6,6 @@ if ZoloTabletkiData == nil then
     ZoloTabletkiData = { totalBonus = 0 }
 end
 
-function zolo_tabletki:Precache(context)
-    PrecacheResource("soundfile", "soundevents/zolo_tabletki.vsndevts", context)
-end
-
 function zolo_tabletki:GetIntrinsicModifierName()
     return "modifier_zolo_tabletki"
 end

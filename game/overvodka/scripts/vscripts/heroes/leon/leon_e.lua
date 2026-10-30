@@ -5,10 +5,10 @@ LinkLuaModifier("modifier_leon_e_buff", "heroes/leon/leon_e", LUA_MODIFIER_MOTIO
 leon_e = class({})
 
 function leon_e:Precache(context)
-    PrecacheResource( "particle", "particles/leon_e.vpcf", context )
-    PrecacheResource( "particle", "particles/hero_spawn_hero_level_6_model_core_glow_rostik.vpcf", context )
-    PrecacheResource( "particle", "particles/hero_spawn_hero_level_6_sparks_b_rostik.vpcf", context )
-    PrecacheResource( "particle", "particles/leon_attack_e.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/leon/leon_e_lollipop_ambient.vpcf", context )
+    PrecacheResource( "particle", "particles/common/spawn/hero_spawn_core_glow.vpcf", context )
+    PrecacheResource( "particle", "particles/common/spawn/hero_spawn_sparks_b.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/leon/leon_e_projectile.vpcf", context )
     PrecacheUnitByNameSync( "npc_lollipop", context )
 end
 
@@ -33,10 +33,10 @@ function leon_e:OnSpellStart()
     lollipop:SetMinimumGoldBounty(gold)
     lollipop:SetDeathXP(xp)
     lollipop:AddNewModifier(self:GetCaster(), self, "modifier_leon_e", {})
-    local p = ParticleManager:CreateParticle("particles/hero_spawn_hero_level_6_model_core_glow_rostik.vpcf", PATTACH_ABSORIGIN_FOLLOW, lollipop)
+    local p = ParticleManager:CreateParticle("particles/common/spawn/hero_spawn_core_glow.vpcf", PATTACH_ABSORIGIN_FOLLOW, lollipop)
     ParticleManager:SetParticleControl(p, 10, lollipop:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(p)
-    local p2 = ParticleManager:CreateParticle("particles/hero_spawn_hero_level_6_sparks_b_rostik.vpcf", PATTACH_ABSORIGIN_FOLLOW, lollipop)
+    local p2 = ParticleManager:CreateParticle("particles/common/spawn/hero_spawn_sparks_b.vpcf", PATTACH_ABSORIGIN_FOLLOW, lollipop)
     ParticleManager:SetParticleControl(p2, 0, lollipop:GetAbsOrigin())
     ParticleManager:SetParticleControl(p2, 1, lollipop:GetAbsOrigin())
     ParticleManager:SetParticleControl(p2, 10, lollipop:GetAbsOrigin())
@@ -50,7 +50,7 @@ function modifier_leon_e:IsPurgable() return false end
 function modifier_leon_e:OnCreated()
     if not IsServer() then return end
 
-    local effect_cast = ParticleManager:CreateParticle("particles/leon_e.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/leon/leon_e_lollipop_ambient.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(effect_cast, 2, self:GetParent():GetAbsOrigin())
@@ -115,7 +115,7 @@ function modifier_leon_e:OnIntervalThink()
 
         ProjectileManager:CreateLinearProjectile({
             Ability = q,
-            EffectName = "particles/leon_attack_e.vpcf",
+            EffectName = "particles/heroes/leon/leon_e_projectile.vpcf",
             vSpawnOrigin = origin,
             fDistance = range,
             fStartRadius = radius,
@@ -159,7 +159,7 @@ function modifier_leon_e:OnIntervalThink()
 
                 ProjectileManager:CreateLinearProjectile({
                     Ability = q,
-                    EffectName = "particles/leon_attack_e.vpcf",
+                    EffectName = "particles/heroes/leon/leon_e_projectile.vpcf",
                     vSpawnOrigin = endpos,
                     fDistance = range,
                     fStartRadius = radius,

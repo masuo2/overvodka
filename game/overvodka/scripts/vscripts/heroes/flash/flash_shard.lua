@@ -1,4 +1,6 @@
 flash_shard = class({})
+
+
 LinkLuaModifier( "modifier_flash_shard", "heroes/flash/flash_shard", LUA_MODIFIER_MOTION_NONE )
 
 function flash_shard:GetAbilityTextureName()

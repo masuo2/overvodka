@@ -5,12 +5,21 @@
     height: 100%;
 }
 
-/* --- The single 'Menu' button on the HUD --- */
-#MenuOpenButton {
+#MenuOpenButtonContainer {
     horizontal-align: left;
     vertical-align: top;
     margin-top: 8px;
     margin-left: 160px;
+    width: 104px;
+    height: 44px;
+    overflow: noclip;
+    z-index: 60;
+}
+
+/* --- The single 'Menu' button on the HUD --- */
+#MenuOpenButton {
+    horizontal-align: left;
+    vertical-align: top;
     background-color: gradient( linear, 0% 0%, 0% 100%, from(#3a3120), to(#1c1811) );
     border: 2px solid #a4864f;
     border-radius: 6px;
@@ -19,6 +28,7 @@
     transition-property: transform, brightness;
     transition-duration: .15s;
     transition-timing-function: ease-in-out;
+    overflow: noclip;
 }
 
 #MenuOpenButton:hover {
@@ -38,6 +48,48 @@
     text-transform: uppercase;
     letter-spacing: 2px;
     margin-left: 6px;
+}
+
+.MenuOpenDailyBadge {
+    width: 20px;
+    height: 20px;
+    horizontal-align: right;
+    vertical-align: top;
+    margin-top: -9px;
+    margin-right: -9px;
+    background-color: #981818;
+    border: 1px solid #ffb0a0;
+    border-radius: 10px;
+    box-shadow: 0px 0px 8px #ff1b1baa;
+    visibility: collapse;
+    z-index: 50;
+}
+
+.MenuOpenDailyBadge.Visible {
+    visibility: visible;
+}
+
+.MenuOpenDailyBadge Label {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    horizontal-align: center;
+    vertical-align: center;
+    margin-left: -5px;
+    text-shadow: 0px 1px 2px #000000;
+}
+
+.MenuSmallDailyBadge {
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    margin-top: -4px;   
+    margin-right: -4px;
+}
+
+.MenuSmallDailyBadge Label {
+    font-size: 11px;
 }
 
 /* --- The Main Menu Panel --- */
@@ -89,6 +141,7 @@
     margin-right: 0px; /* Reduced margin */
     background-color: transparent;
     border: 0;
+    overflow: noclip;
 }
 
 .MenuTabButton Label {
@@ -169,6 +222,7 @@
     margin-right: 5px;
     border-bottom: 3px solid transparent;
     transition: all 0.2s ease-in-out;
+    overflow: noclip;
 }
 
 .StoreSubTabButton Label {
@@ -301,6 +355,11 @@
     visibility: visible;
 }
 
+#StoreTab_Prime,
+#StoreItems_Prime {
+    visibility: collapse;
+}
+
 .StoreItemGrid #VerticalScrollBar {
     width: 4px;
     height: 100%;
@@ -334,11 +393,193 @@
     box-shadow: 0px 3px 15px #000000;
 }
 
-.StoreItemImage {
+#Case_overvodka_daily_roulette,
+.StoreItem.DailyRouletteAvailable {
+    border: 1px solid #e5c57a;
+    box-shadow: 0px 0px 14px #d7aa3c66;
+    animation-name: daily_roulette_case_pulse;
+    animation-duration: 2.8s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes 'daily_roulette_case_pulse' {
+    0% {
+        border-brush: gradient(linear, 0% 0%, 100% 0%, from(#b98d32), color-stop(0.5, #e5c57a), to(#b98d32));
+        box-shadow: 0px 0px 10px #d7aa3c55;
+        brightness: 1;
+    }
+
+    50% {
+        border-brush: gradient(linear, 0% 0%, 100% 0%, from(#d7aa3c), color-stop(0.5, #fff0b8), to(#d7aa3c));
+        box-shadow: 0px 0px 20px #f0ca6799;
+        brightness: 1.035;
+    }
+
+    100% {
+        border-brush: gradient(linear, 0% 0%, 100% 0%, from(#b98d32), color-stop(0.5, #e5c57a), to(#b98d32));
+        box-shadow: 0px 0px 10px #d7aa3c55;
+        brightness: 1;
+    }
+}
+
+.StoreItemVisual {
     width: 100%;
     height: 140px;
     background-color: #111;
     border-bottom: 1px solid #5a482b;
+    overflow: clip;
+}
+
+.StoreItemImage {
+    width: 100%;
+    height: 134px;
+    horizontal-align: center;
+    vertical-align: top;
+}
+
+.SkinRarityStrip {
+    width: 100%;
+    height: 6px;
+    vertical-align: bottom;
+    visibility: collapse;
+    overflow: clip;
+    z-index: 8;
+}
+
+.SkinRarityStrip.HasSkinRarity {
+    visibility: visible;
+}
+
+.SkinRarityStrip.SkinRarityCommon {
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#667985), color-stop(0.5, #a9bbc4), to(#667985));
+    box-shadow: 0px 0px 2px #b8cad477;
+}
+
+.SkinRarityStrip.SkinRarityRare {
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#1555bf), color-stop(0.5, #53b8ff), to(#1555bf));
+    box-shadow: 0px 0px 5px #3a9dff99;
+}
+
+.SkinRarityStrip.SkinRarityEpic {
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#6b24c9), color-stop(0.5, #e05cff), to(#7a2be2));
+    box-shadow: 0px 0px 7px #c842ffbb;
+}
+
+.SkinRarityStrip.SkinRarityLegendary {
+    height: 7px;
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#16b8e8), color-stop(0.33, #8d4fff), color-stop(0.66, #ff5ea8), to(#ffd86a));
+    box-shadow: 0px 0px 9px #ab6bffdd;
+    animation-name: skin_rarity_legendary_pulse;
+    animation-duration: 2.4s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.SkinRarityStrip.SkinRarityChampion {
+    height: 8px;
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#9d4714), color-stop(0.25, #ff9d24), color-stop(0.5, #fff0a3), color-stop(0.75, #ff6a2a), to(#8e2718));
+    box-shadow: 0px 0px 12px #ffb438ee;
+    animation-name: skin_rarity_champion_pulse;
+    animation-duration: 1.8s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.SkinRarityStrip.SkinRarityPrime {
+    height: 8px;
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#37d9ff), color-stop(0.2, #6d5cff), color-stop(0.4, #e34dff), color-stop(0.6, #ff5b73), color-stop(0.8, #ffd45c), to(#58f5b1));
+    box-shadow: 0px 0px 13px #bd70ffff;
+    animation-name: skin_rarity_prime_pulse;
+    animation-duration: 1.7s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.StoreItem.PrimeSkinStoreItem .StoreItemVisual {
+    border: 2px solid #ffd86a;
+    border-brush: gradient(linear, 0% 0%, 100% 100%, from(#8e2718), color-stop(0.25, #ff9d24), color-stop(0.5, #fff0a3), color-stop(0.75, #ffb438), to(#9d4714));
+    box-shadow: inset 0px 0px 10px #ffb43888, 0px 0px 11px #ffd86acc;
+    animation-name: prime_skin_store_frame;
+    animation-duration: 2.1s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.SkinRarityShine {
+    width: 32%;
+    height: 100%;
+    opacity: 0;
+    background-color: gradient(linear, 0% 0%, 100% 0%, from(#ffffff00), color-stop(0.5, #ffffffff), to(#ffffff00));
+    transform: translateX(-80px);
+}
+
+.SkinRarityLegendary .SkinRarityShine,
+.SkinRarityChampion .SkinRarityShine,
+.SkinRarityPrime .SkinRarityShine {
+    opacity: 0.72;
+    animation-name: skin_rarity_shine;
+    animation-duration: 2.2s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.SkinRarityChampion .SkinRarityShine {
+    animation-duration: 1.6s;
+}
+
+.SkinRarityPrime .SkinRarityShine {
+    animation-duration: 1.35s;
+}
+
+.RewardSkinRarityStrip {
+    margin-bottom: 20px;
+}
+
+.DropSkinRarityStrip {
+    margin-bottom: 0px;
+}
+
+@keyframes 'skin_rarity_legendary_pulse' {
+    0% { brightness: 0.9; box-shadow: 0px 0px 6px #8059ccaa; }
+    50% { brightness: 1.35; box-shadow: 0px 0px 12px #df8affff; }
+    100% { brightness: 0.9; box-shadow: 0px 0px 6px #8059ccaa; }
+}
+
+@keyframes 'skin_rarity_champion_pulse' {
+    0% { brightness: 1; box-shadow: 0px 0px 8px #ff7d24cc; }
+    50% { brightness: 1.45; box-shadow: 0px 0px 15px #ffe45fff; }
+    100% { brightness: 1; box-shadow: 0px 0px 8px #ff7d24cc; }
+}
+
+@keyframes 'skin_rarity_prime_pulse' {
+    0% { brightness: 1; box-shadow: 0px 0px 8px #54dffff0; }
+    50% { brightness: 1.45; box-shadow: 0px 0px 16px #f06cffff; }
+    100% { brightness: 1; box-shadow: 0px 0px 8px #ffe16cf0; }
+}
+
+@keyframes 'prime_skin_store_frame' {
+    0% {
+        brightness: 1;
+        box-shadow: inset 0px 0px 8px #ff8f2477, 0px 0px 8px #ff9d24aa;
+    }
+
+    50% {
+        brightness: 1.18;
+        box-shadow: inset 0px 0px 12px #fff0a399, 0px 0px 15px #ffd86aee;
+    }
+
+    100% {
+        brightness: 1;
+        box-shadow: inset 0px 0px 8px #ff8f2477, 0px 0px 8px #ff9d24aa;
+    }
+}
+
+@keyframes 'skin_rarity_shine' {
+    0% { transform: translateX(-80px); opacity: 0; }
+    25% { opacity: 0.8; }
+    70% { opacity: 0.55; }
+    100% { transform: translateX(230px); opacity: 0; }
 }
 
 .StoreItemFooter {
@@ -365,6 +606,7 @@
     font-size: 20px;
     margin-right: 4px;
     vertical-align: center;
+    text-overflow: shrink;
 }
 
 .StoreItemCoinIcon {
@@ -429,143 +671,289 @@
 }
 
 
-#Content_Vote {
+#Content_Donate {
     flow-children: down;
-    margin-top: 60px;
+    height: 550px;
+    margin-top: 50px;
     padding: 0px;
 }
 
-.VoteTitle {
-    font-size: 36px;
-    color: #f0e0b4;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    horizontal-align: center;
-    margin-bottom: 5px;
-    font-family: Radiance;
-    font-weight: bold;
-}
-
-.VoteDescription {
-    font-size: 16px;
-    color: #cccccc;
-    horizontal-align: center;
-    text-align: center;
-    margin-bottom: 20px;
-    font-family: Radiance;
-}
-.VoteEndDate {
-    font-size: 16px;
-    color: #cccccc;
-    horizontal-align: center;
-    text-align: center;
-    font-family: Radiance;
-    padding: 20px;
-}
-.VoteCandidatesContainer {
+#DonateHeader {
     width: 100%;
+    height: 45px;
+    flow-children: right;
+    background-color: #00000044;
+    border-bottom: 1px solid #a4864f66;
+    padding: 0px 16px;
+}
+
+#DonateCategoryButtons {
+    flow-children: right;
+    vertical-align: center;
+}
+
+.DonateCategoryButton {
+    padding: 8px 16px;
+    margin-right: 6px;
+    border-bottom: 3px solid transparent;
+}
+
+.DonateCategoryButton Label {
+    color: #ccccccaa;
+    font-size: 16px;
+    text-transform: uppercase;
+}
+
+.DonateCategoryButton:hover Label,
+.DonateCategoryButton.Selected Label {
+    color: #f4e5bd;
+}
+
+.DonateCategoryButton.Selected {
+    border-bottom: 3px solid #e5c57a;
+}
+
+.DonateNotice {
+    horizontal-align: right;
+    vertical-align: center;
+    color: #aaa38e;
+    font-size: 14px;
+}
+
+.DonateItemGrid {
+    width: 100%;
+    height: fill-parent-flow(1.0);
     flow-children: right-wrap;
-    horizontal-align: center;
-    visibility: collapse;
-    margin-right: 0px;
+    overflow: squish scroll;
+    padding: 5px 14px;
 }
 
-.VoteCandidatesContainer.Visible {
-    visibility: visible;
+.DonateItemGrid #VerticalScrollBar {
+    width: 4px;
+    height: 100%;
+    horizontal-align: right;
+    layout-position: fixed;
+    background-color: #050505dd;
 }
 
-.HeroVoteCard {
-    width: 159px;
-    height: 110px;
-    margin-left: 80px;
-    margin-top: 3px;
-    margin-bottom: 16px;
-    background-color: #00000088;
-    border: 2px solid #5a482b;
-    border-radius: 16px;
-	transition-duration: 0.2s;
-	transition-timing-function: ease-in-out;
+.DonateItemGrid #ScrollThumb {
+    min-height: 34px;
+    background-color: #79653a;
+    border-top: 1px solid #b59f6644;
+    border-right: 1px solid #000000aa;
 }
 
-.HeroVoteCard:hover {
-    border-color: #e5c57a;
+.DonateItem {
+    width: 170px;
+    height: 220px;
+    margin: 6px 8px;
+    flow-children: down;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#30291a), to(#17140e));
+    border: 1px solid #5a482b;
+    border-radius: 10px;
+    transition-property: transform, border, box-shadow;
+    transition-duration: 0.2s;
+}
+
+.DonateItem:hover {
     transform: translateY(-3px);
+    border-color: #e5c57a;
     box-shadow: 0px 3px 15px #000000;
 }
 
-.HeroVoteImage {
+.DonateBenefit {
+    ignore-parent-flow: true;
+    horizontal-align: right;
+    vertical-align: top;
+    z-index: 3;
+    margin: 8px;
+    padding: 4px 7px;
+    color: #1b1305;
+    background-color: #edcb72;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.DonateBenefit.Hidden { visibility: collapse; }
+
+.DonateItemImage {
+    width: 100%;
+    height: 120px;
+}
+
+.DonateItemFooter {
+    width: 100%;
+    height: 68px;
+    flow-children: down;
+    padding: 4px 10px;
+}
+
+.DonateItemType {
+    color: #b49b61;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.DonateItemName {
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.DonateItemPrice {
+    color: #f1d58c;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.DonateItemButton {
+    width: 100%;
+    height: 32px;
+    vertical-align: bottom;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#b9984a), to(#79622d));
+    border-radius: 0px 0px 9px 9px;
+}
+
+.DonateItemButton Label {
+    horizontal-align: center;
+    vertical-align: center;
+    color: #201604;
+    font-size: 14px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.DonatePreviewOverlay {
     width: 100%;
     height: 100%;
-}
-
-.HeroVoteName {
-    horizontal-align: center;
-    vertical-align: bottom;
-    margin-bottom: 5px;
-    color: white;
-    font-size: 16px;
-    font-weight: bold;
-    text-shadow: 1px 1px 3px black;
-}
-
-.VoteResultsContainer {
-    width: 100%;
-    flow-children: down;
+    ignore-parent-flow: true;
+    z-index: 80;
+    opacity: 0;
     visibility: collapse;
+    transition-property: opacity;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
 }
 
-.VoteResultsContainer.Visible {
+.DonatePreviewOverlay.Visible {
+    opacity: 1;
     visibility: visible;
 }
 
-.VoteResultsTitle {
-    font-size: 32px;
-    font-weight: bold;
-    color: #f0e0b4;
-    text-transform: uppercase;
-    horizontal-align: center;
-    margin-bottom: 15px;
-    font-family: Radiance;
-}
-
-.HistogramContainer {
-    width: 80%;
-    horizontal-align: center;
-    flow-children: down;
-}
-
-.HistogramBar {
+.DonatePreviewBackdrop {
     width: 100%;
-    height: 30px;
-    margin-bottom: 8px;
-    background-color: #1c1811;
-    border: 1px solid #5a482b;
-    border-radius: 16px;
-}
-
-.BarFill {
     height: 100%;
-    background-color: gradient( linear, 0% 0%, 100% 0%, from(#a98336), to(#cda758) );
-    transition-property: width;
-	transition-duration: 0.5s;
-	transition-timing-function: ease-in-out;
+    ignore-parent-flow: true;
+    background-color: #000000dd;
+    border: 0px;
+    padding: 0px;
+    z-index: 0;
 }
 
-.BarHeroName {
-    horizontal-align: left;
+.DonatePreview {
+    width: 680px;
+    height: 390px;
+    horizontal-align: center;
     vertical-align: center;
-    margin-left: 10px;
-    color: white;
-    font-weight: bold;
+    flow-children: right;
+    background-color: #17140e;
+    border: 1px solid #e5c57a;
+    border-radius: 16px;
+    box-shadow: 0px 18px 50px #000000;
+    opacity: 0;
+    pre-transform-scale2d: 0.92;
+    transform: translateY(24px);
+    transition-property: opacity, pre-transform-scale2d, transform;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+    z-index: 1;
 }
 
-.BarPercentage {
+.DonatePreviewOverlay.Visible .DonatePreview {
+    opacity: 1;
+    pre-transform-scale2d: 1;
+    transform: translateY(0px);
+}
+
+.DonatePreviewClose {
+    width: 38px;
+    height: 38px;
     horizontal-align: right;
-    vertical-align: center;
-    margin-right: 10px;
-    color: white;
-    font-weight: bold;
+    margin: 10px;
+    z-index: 4;
+    background-color: #00000099;
+    border-radius: 19px;
 }
+
+.DonatePreviewClose Label {
+    horizontal-align: center;
+    vertical-align: center;
+    color: white;
+    font-size: 28px;
+}
+
+.DonatePreviewVisual {
+    width: 300px;
+    height: 100%;
+    overflow: noclip;
+    background-color: gradient(radial, 50% 50%, 0% 0%, 50% 50%, from(#6e562855), to(#00000000));
+}
+
+.DonatePreviewScene {
+    width: 100%;
+    height: 100%;
+    horizontal-align: center;
+    vertical-align: center;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+}
+
+.DonatePreviewOverlay.Visible .DonatePreviewScene { opacity: 1; }
+
+.DonatePreviewScene.hamster_coin_preview {
+    pre-transform-scale2d: 1.0;
+    transform: translateY(-25px) translateX(-10px);
+}
+
+.DonatePreviewScene.macan_arcana_loadout {
+    pre-transform-scale2d: 1.0;
+    transform: translateX(-10px);
+}
+
+.DonatePreviewBody {
+    width: fill-parent-flow(1.0);
+    height: 100%;
+    flow-children: down;
+    padding: 50px 28px 24px 18px;
+}
+
+.DonatePreviewEyebrow { color: #b99e60; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; }
+.DonatePreviewName { color: #fff2cc; font-size: 30px; font-weight: bold; margin-top: 6px; }
+.DonatePreviewDescription { color: #aaa38e; font-size: 16px; margin-top: 12px; }
+.DonatePreviewPrice { color: #f1d58c; font-size: 34px; font-weight: bold; margin-top: 16px; }
+.DonatePreviewUrl { color: #8d887a; font-size: 14px; margin-top: 8px; }
+
+.DonatePreviewOpen {
+    width: 100%;
+    height: 46px;
+    margin-top: 18px;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#f0d17d), to(#b48c35));
+    border-radius: 8px;
+}
+
+.DonatePreviewOpen Label {
+    horizontal-align: center;
+    vertical-align: center;
+    color: #211605;
+    font-size: 17px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.DonatePreviewChargeNotice { color: #777268; font-size: 12px; margin-top: 10px; }
 
 .ChestHudMainPanel {
     width: 100%;
@@ -789,11 +1177,14 @@
 }
 
 .OpenChestButtonLabel {
+    width: 100%;
     font-weight: semi-bold;
     color: #2b1c05;
     text-transform: uppercase;
     align: center center;
     font-size: 18px;
+    text-align: center;
+    text-overflow: shrink;
     text-shadow: 0px 1px 2px #f8e7b0;
 }
 
@@ -991,3 +1382,37 @@
     wash-color: #777;
     saturation: 0;
 }
+
+/* Daily roulette notification badges. Edit these id rules for manual tuning. */
+#MenuOpenDailyBadge {
+    width: 20px;
+    height: 20px;
+    margin-top: -9px;
+    margin-right: -16px;
+    border-radius: 10px;
+}
+
+#MenuOpenDailyBadge Label {
+    color: #ffffff;
+    font-size: 16px;
+    margin-left: -1px;
+    margin-top: -0.5px;
+    letter-spacing: 0px;
+    text-transform: none;
+    horizontal-align: center;
+    vertical-align: center;
+}
+
+#MenuStoreDailyBadge,
+#StoreCasesDailyBadge {
+    width: 11px;
+    height: 11px;
+    margin-top: -4px;
+    margin-right: -8px;
+    border-radius: 6px;
+}
+
+#StoreCasesDailyBadge {
+    margin-right: -10px;
+}
+

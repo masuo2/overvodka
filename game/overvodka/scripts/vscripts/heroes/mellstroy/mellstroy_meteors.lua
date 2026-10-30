@@ -5,13 +5,12 @@ LinkLuaModifier("modifier_mellstroy_meteor_fired_debuff", "heroes/mellstroy/mell
 mellstroy_meteors = class({})
 
 function mellstroy_meteors:Precache(context)
-	PrecacheResource("particle", "particles/invoker_chaos_meteor_mell_1.vpcf", context)
-	PrecacheResource("particle", "particles/invoker_chaos_meteor_mell_2.vpcf", context)
-	PrecacheResource("particle", "particles/invoker_chaos_meteor_mell_3.vpcf", context)
-	PrecacheResource("particle", "particles/invoker_chaos_meteor_mell_4.vpcf", context)
-	PrecacheResource("particle", "particles/invoker_chaos_meteor_mell_5.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/mellstroy/shared/mellstroy_meteors_projectile_1.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/mellstroy/shared/mellstroy_meteors_projectile_2.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/mellstroy/shared/mellstroy_meteors_projectile_3.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/mellstroy/shared/mellstroy_meteors_projectile_4.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/mellstroy/shared/mellstroy_meteors_projectile_5.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_invoker/invoker_chaos_meteor_burn_debuff.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/fruits.vsndevts", context)
 end
 
 function mellstroy_meteors:GetAbilityTextureName()
@@ -78,7 +77,7 @@ function modifier_mellstroy_meteors:OnIntervalThink()
     if not IsServer() then return end
 	local caster = self:GetParent()
     self.k = self.k + 1
-    local eff = "particles/invoker_chaos_meteor_mell_" .. self.k .. ".vpcf"
+    local eff = "particles/heroes/mellstroy/shared/mellstroy_meteors_projectile_" .. self.k .. ".vpcf"
     local forward_dir = caster:GetForwardVector()
     forward_dir.z = 0
     local angle_step = math.rad(45)

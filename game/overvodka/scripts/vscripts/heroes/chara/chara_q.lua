@@ -10,9 +10,9 @@ function chara_q:GetIntrinsicModifierName()
 end
 
 function chara_q:Precache(ctx)
-    PrecacheResource("soundfile", "soundevents/chara_sounds.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/chara_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_bloodseeker/bloodseeker_rupture.vpcf", ctx)
-    PrecacheResource("particle", "particles/chara_q.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/chara/chara_q_slash.vpcf", ctx)
 end
 
 function chara_q:DoSlash(caster, target, is_repeat)
@@ -55,7 +55,7 @@ function chara_q:DoSlash(caster, target, is_repeat)
         end
     end
     local attachEnt = is_repeat and target or caster
-    local p = ParticleManager:CreateParticle("particles/chara_q.vpcf", PATTACH_ABSORIGIN_FOLLOW, attachEnt)
+    local p = ParticleManager:CreateParticle("particles/heroes/chara/chara_q_slash.vpcf", PATTACH_ABSORIGIN_FOLLOW, attachEnt)
     if attachEnt == target then
         ParticleManager:SetParticleControlEnt(p, 0, attachEnt, PATTACH_POINT_FOLLOW, "attach_hitloc", attachEnt:GetAbsOrigin(), true)
     end

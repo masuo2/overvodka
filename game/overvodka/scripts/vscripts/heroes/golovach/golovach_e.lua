@@ -5,12 +5,12 @@ LinkLuaModifier( "modifier_golovach_run", "heroes/golovach/modifier_golovach_run
 function golovach_e:Precache( context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_invoker/invoker_cold_snap.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_invoker/invoker_cold_snap_status.vpcf", context )
-	PrecacheResource( "particle", "particles/muerta_ultimate_form_screen_effect_new.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/golovach/golovach_e_screen_overlay.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_spirit_breaker/spirit_breaker_greater_bash.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/antimage/antimage_weapon_basher_ti5_gold/am_basher_c_gold.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/golovach_e_start.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/golovach_e.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/golovach_e_fail.vsndevts", context )
+	PrecacheResource("soundfile", "soundevents/heroes/golovach_sounds.vsndevts", context)
+	PrecacheResource("particle", "particles/status_fx/status_effect_marci_sidekick.vpcf", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_marci/marci_sidekick_self_buff.vpcf", context)
 end
 
 function golovach_e:OnSpellStart()

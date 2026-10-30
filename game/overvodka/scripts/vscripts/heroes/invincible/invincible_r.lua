@@ -4,18 +4,17 @@ LinkLuaModifier( "modifier_invincible_r_debuff", "heroes/invincible/invincible_r
 invincible_r = class({})
 
 function invincible_r:Precache(context)
-    PrecacheResource("soundfile", "soundevents/invincible_r.vsndevts", context)
-    PrecacheResource("particle", "particles/invincible_r_cast.vpcf", context)
-    PrecacheResource("particle", "particles/invincible_r_cast_arcana.vpcf", context)
-    PrecacheResource("particle", "particles/invincible_r_cast_self.vpcf", context)
-    PrecacheResource("particle", "particles/invincible_r_cast_chain.vpcf", context)
-    PrecacheResource("particle", "particles/invincible_r_cast_chain_arcana.vpcf", context)
-    PrecacheResource("particle", "particles/invincible_r_marker.vpcf", context)
-    PrecacheResource("particle", "particles/grimstroke_soulchain_rope_new.vpcf", context)
-    PrecacheResource("particle", "particles/grimstroke_soulchain_rope_new_arcana.vpcf", context)
-    PrecacheResource("particle", "particles/invincible_r_debuff.vpcf", context)
-    PrecacheResource("particle", "particles/invincible_r_debuff_arcana.vpcf", context)
-    PrecacheResource("particle", "particles/whatsapp.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/invincible_r_cast.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/skins/arcana/invincible_r_cast.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/invincible_r_cast_self.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/invincible_r_cast_chain.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/skins/arcana/invincible_r_cast_chain.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/invincible_r_marker.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/invincible_r_tether.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/skins/arcana/invincible_r_tether.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/invincible_r_debuff.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/skins/arcana/invincible_r_debuff.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/invincible/skins/arcana/invincible_r_cast_self.vpcf", context)
 end
 
 function invincible_r:GetAbilityTextureName()
@@ -28,14 +27,14 @@ end
 function invincible_r:OnSpellStart()
     local caster = self:GetCaster()
     local sound = "invincible_r"
-    local self_particle = "particles/invincible_r_cast_self.vpcf"
-    local cast_particle = "particles/invincible_r_cast.vpcf"
-    local cast_chain = "particles/invincible_r_cast_chain.vpcf"
+    local self_particle = "particles/heroes/invincible/invincible_r_cast_self.vpcf"
+    local cast_particle = "particles/heroes/invincible/invincible_r_cast.vpcf"
+    local cast_chain = "particles/heroes/invincible/invincible_r_cast_chain.vpcf"
     if caster:HasArcana() then
         sound = "invincible_r_arcana"
-        self_particle = "particles/whatsapp.vpcf"
-        cast_particle = "particles/invincible_r_cast_arcana.vpcf"
-        cast_chain = "particles/invincible_r_cast_chain_arcana.vpcf"
+        self_particle = "particles/heroes/invincible/skins/arcana/invincible_r_cast_self.vpcf"
+        cast_particle = "particles/heroes/invincible/skins/arcana/invincible_r_cast.vpcf"
+        cast_chain = "particles/heroes/invincible/skins/arcana/invincible_r_cast_chain.vpcf"
     end
     EmitSoundOn(sound, caster)
     local effect_cast = ParticleManager:CreateParticle( self_particle, PATTACH_ABSORIGIN_FOLLOW, caster )
@@ -198,23 +197,23 @@ function modifier_invincible_r_debuff:GetModifierMoveSpeed_Limit()
 end
 
 function modifier_invincible_r_debuff:PlayEffects1()
-    local debuff = "particles/invincible_r_debuff.vpcf"
+    local debuff = "particles/heroes/invincible/invincible_r_debuff.vpcf"
     if self:GetCaster():HasArcana() then
-        debuff = "particles/invincible_r_debuff_arcana.vpcf"
+        debuff = "particles/heroes/invincible/skins/arcana/invincible_r_debuff.vpcf"
     end
 	local effect_cast1 = ParticleManager:CreateParticle( debuff, PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
 	ParticleManager:SetParticleControlEnt( effect_cast1, 2, self:GetParent(), PATTACH_ABSORIGIN_FOLLOW, nil, self:GetParent():GetOrigin(), true )
 	self:AddParticle( effect_cast1, false, false, -1, false, false )
     if not self:GetCaster():HasArcana() then
-        local effect_cast2 = ParticleManager:CreateParticle( "particles/invincible_r_marker.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent() )
+        local effect_cast2 = ParticleManager:CreateParticle( "particles/heroes/invincible/invincible_r_marker.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent() )
         self:AddParticle( effect_cast2, false, false, -1, false, true )
     end
 end
 
 function modifier_invincible_r_debuff:PlayEffects2(connect)
-    local rope = "particles/grimstroke_soulchain_rope_new.vpcf"
+    local rope = "particles/heroes/invincible/invincible_r_tether.vpcf"
     if self:GetCaster():HasArcana() then
-        rope = "particles/grimstroke_soulchain_rope_new_arcana.vpcf"
+        rope = "particles/heroes/invincible/skins/arcana/invincible_r_tether.vpcf"
     end
 	if connect then
 		self.effect_cast = ParticleManager:CreateParticle( rope, PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )

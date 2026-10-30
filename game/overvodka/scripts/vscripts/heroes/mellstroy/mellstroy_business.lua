@@ -3,9 +3,8 @@ LinkLuaModifier("modifier_mellstroy_business", "heroes/mellstroy/mellstroy_busin
 mellstroy_business = class({})
 
 function mellstroy_business:Precache(context)
-    PrecacheResource("particle", "particles/mellstroy_business.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/mellstroy/mellstroy_business_buff.vpcf", context)
     PrecacheResource("particle", "particles/mellstroy_arcana/mellstroy_business_arcana.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/biznes.vsndevts", context ) 
 end
 
 function mellstroy_business:GetAbilityTextureName()
@@ -57,7 +56,7 @@ function modifier_mellstroy_business:OnCreated()
         if caster:HasScepter() then
             gold = gold * 1.5
         end
-        local particle = "particles/mellstroy_business.vpcf"
+        local particle = "particles/heroes/mellstroy/mellstroy_business_buff.vpcf"
         if caster:HasMellstroyArcanaSkin() then
             particle = "particles/mellstroy_arcana/mellstroy_business_arcana.vpcf"
         end

@@ -7,11 +7,10 @@ function peterka_w_dota:GetIntrinsicModifierName()
 end
 
 function peterka_w_dota:Precache(context)
-    PrecacheResource("soundfile", "soundevents/peterka_w.vsndevts", context)
-    PrecacheResource("particle", "particles/centaur_ti6_warstomp_gold_ring_glow_new.vpcf", context)
-    PrecacheResource("particle", "particles/peterka_money_ring.vpcf", context)
-    PrecacheResource("particle", "particles/5opka_money_hit.vpcf", context)
-    PrecacheResource("particle", "particles/5opka_coins.vpcf", content)
+    PrecacheResource("particle", "particles/common/impacts/gold_stomp_ring_glow.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/5opka/peterka_w_ring.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/5opka/peterka_w_impact.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/5opka/peterka_w_coins.vpcf", content)
     PrecacheResource("particle", "particles/items3_fx/fish_bones_active.vpcf", context)
 end
 
@@ -66,7 +65,7 @@ function modifier_peterka_w_dota:OnDeath(params)
         damage_type = self.ability:GetAbilityDamageType(),
         ability = self.ability,
     })
-    ParticleManager:CreateParticle("particles/centaur_ti6_warstomp_gold_ring_glow_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, attacker)
+    ParticleManager:CreateParticle("particles/common/impacts/gold_stomp_ring_glow.vpcf", PATTACH_ABSORIGIN_FOLLOW, attacker)
     local heal_pct = self.ability:GetSpecialValueFor("heal")
     local heal_amount = bounty * heal_pct * 0.01
     self.parent:HealWithParams(heal_amount, self.ability, false, true, self.parent, false)
@@ -131,7 +130,7 @@ function modifier_peterka_w_dota:OnIntervalThink()
                     ability = ability
                 }
                 for _, enemy in pairs(enemies) do
-                    local d = ParticleManager:CreateParticle("particles/5opka_money_hit.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy)
+                    local d = ParticleManager:CreateParticle("particles/heroes/5opka/peterka_w_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy)
                     ParticleManager:SetParticleControlEnt(d, 0, enemy, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
                     ParticleManager:ReleaseParticleIndex(d)
                     damage_table.victim = enemy
@@ -145,10 +144,10 @@ function modifier_peterka_w_dota:OnIntervalThink()
                     ParticleManager:ReleaseParticleIndex(particle)
                 end
                 ability:UseResources(false, false, false, true)
-                local p = ParticleManager:CreateParticle("particles/peterka_money_ring.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+                local p = ParticleManager:CreateParticle("particles/heroes/5opka/peterka_w_ring.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
                 ParticleManager:SetParticleControl(p, 1, Vector(self.radius, 0, 0))
                 ParticleManager:ReleaseParticleIndex(p)
-                local c = ParticleManager:CreateParticle("particles/5opka_coins.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+                local c = ParticleManager:CreateParticle("particles/heroes/5opka/peterka_w_coins.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
                 ParticleManager:ReleaseParticleIndex(c)
                 EmitSoundOn("peterka_w", parent)
             end

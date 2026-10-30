@@ -4,14 +4,12 @@ LinkLuaModifier( "modifier_macan_q", "heroes/macan/macan_q", LUA_MODIFIER_MOTION
 LinkLuaModifier( "modifier_macan_q_attack", "heroes/macan/macan_q", LUA_MODIFIER_MOTION_NONE )
 
 function macan_q:Precache( context )
-	PrecacheResource( "soundfile", "soundevents/privik.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/zanovo.vsndevts", context )
+    PrecacheResource("soundfile", "soundevents/heroes/macan_sounds.vsndevts", context)
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_dark_willow.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/brat.vsndevts", context )
-	PrecacheResource( "particle", "particles/dark_willow_willowisp_ambient_new.vpcf", context)
-	PrecacheResource( "particle", "particles/dark_willow_wisp_aoe_cast_new.vpcf", context)
-	PrecacheResource( "particle", "particles/dark_willow_wisp_aoe_new.vpcf", context)
-	PrecacheResource( "particle", "particles/dark_willow_willowisp_base_attack_new.vpcf", context)
+	PrecacheResource( "particle", "particles/heroes/macan/macan_q_wisp_ambient.vpcf", context)
+	PrecacheResource( "particle", "particles/heroes/macan/macan_q_cast.vpcf", context)
+	PrecacheResource( "particle", "particles/heroes/macan/macan_q_attack_aura.vpcf", context)
+	PrecacheResource( "particle", "particles/heroes/macan/macan_q_projectile.vpcf", context)
 end
 
 function macan_q:OnSpellStart()
@@ -189,8 +187,8 @@ function modifier_macan_q:OnIntervalThink()
 end
 
 function modifier_macan_q:PlayEffects()
-	local particle_cast = "particles/dark_willow_wisp_aoe_cast_new.vpcf"
-	local effect_cast = assert(loadfile("rubick_spell_steal_lua/rubick_spell_steal_lua_arcana"))(self, particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+	local particle_cast = "particles/heroes/macan/macan_q_cast.vpcf"
+	local effect_cast = ParticleManager:CreateParticle(particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		1,
@@ -284,7 +282,7 @@ function modifier_macan_q_attack:OnIntervalThink()
 end
 
 function modifier_macan_q_attack:PlayEffects()
-	local particle_cast = "particles/dark_willow_wisp_aoe_new.vpcf"
+	local particle_cast = "particles/heroes/macan/macan_q_attack_aura.vpcf"
 	local random_chance = RandomInt(1, 3)
 	if random_chance == 1 then
 		music = "privik"
@@ -295,7 +293,7 @@ function modifier_macan_q_attack:PlayEffects()
 	if random_chance == 3 then
 		music = "brat"
 	end
-	local effect_cast = assert(loadfile("rubick_spell_steal_lua/rubick_spell_steal_lua_arcana"))(self, particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+	local effect_cast = ParticleManager:CreateParticle(particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( self.radius, self.radius, self.radius ) )
 
 	self:AddParticle(
@@ -314,8 +312,8 @@ function modifier_macan_q_attack:PlayEffects()
 end
 
 function modifier_macan_q_attack:PlayEffects1( target, speed )
-	local particle_cast = "particles/dark_willow_willowisp_base_attack_new.vpcf"
-	local effect_cast = assert(loadfile("rubick_spell_steal_lua/rubick_spell_steal_lua_arcana"))(self, particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
+	local particle_cast = "particles/heroes/macan/macan_q_projectile.vpcf"
+	local effect_cast = ParticleManager:CreateParticle(particle_cast, PATTACH_ABSORIGIN_FOLLOW, target)
 
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
@@ -350,12 +348,6 @@ function modifier_wisp_ambient:OnCreated( kv )
 	if not IsServer() then return end
 	self:GetParent():SetModel( "models/heroes/dark_willow/dark_willow_wisp.vmdl" )
 	self:PlayEffects()
-	local spell_steal = self:GetCaster():FindAbilityByName("rubick_spell_steal_lua")
-	local stolen = (self:GetAbility():IsStolen() and spell_steal)
-	if stolen then
-		self:GetParent():SetModelScale( 0.01 )
-	end
-
 end
 
 function modifier_wisp_ambient:DeclareFunctions()
@@ -382,8 +374,8 @@ function modifier_wisp_ambient:CheckState()
 end
 
 function modifier_wisp_ambient:PlayEffects()
-	local particle_cast = "particles/dark_willow_willowisp_ambient_new.vpcf"
-	self.effect_cast = assert(loadfile("rubick_spell_steal_lua/rubick_spell_steal_lua_arcana"))(self, particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+	local particle_cast = "particles/heroes/macan/macan_q_wisp_ambient.vpcf"
+	self.effect_cast = ParticleManager:CreateParticle(particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
 	ParticleManager:SetParticleControlEnt(
 		self.effect_cast,
 		0,

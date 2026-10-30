@@ -8,7 +8,6 @@ pistol_e = class({})
 function pistol_e:Precache(ctx)
     PrecacheResource("model", "models/heroes/pangolier/pangolier_gyroshell2.vmdl", ctx)
     PrecacheResource("particle_folder", "particles/units/heroes/hero_pangolier", ctx)
-	PrecacheResource("soundfile", "soundevents/pistol_sounds.vsndevts", ctx)
 end
 
 function pistol_e:GetIntrinsicModifierName()
@@ -47,6 +46,8 @@ end
 
 
 pistol_e_stop = class({})
+
+
 
 function pistol_e_stop:OnSpellStart()
 	if not IsServer() then return end

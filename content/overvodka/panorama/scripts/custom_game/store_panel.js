@@ -2,6 +2,48 @@
 
 var Store = {};
 const StoreBody = $("#StoreBody");
+const SKIN_RARITY_CLASS_BY_VALUE = {
+    common: "SkinRarityCommon",
+    rare: "SkinRarityRare",
+    epic: "SkinRarityEpic",
+    legendary: "SkinRarityLegendary",
+    champion: "SkinRarityChampion",
+    prime: "SkinRarityPrime",
+};
+
+function ApplySkinRarityStrip(ownerPanel, itemInfo, stripId, contextClass) {
+    if (!ownerPanel) return;
+
+    const rarity = itemInfo && SKIN_RARITY_CLASS_BY_VALUE[itemInfo.rarity]
+        ? itemInfo.rarity
+        : null;
+    ownerPanel.SetHasClass("PrimeSkinStoreItem", rarity === "prime" && contextClass === "StoreSkinRarityStrip");
+    let strip = stripId ? ownerPanel.FindChildTraverse(stripId) : ownerPanel.FindChildTraverse("SkinRarityStrip");
+
+    if (!strip && rarity) {
+        strip = $.CreatePanel("Panel", ownerPanel, "SkinRarityStrip");
+        strip.AddClass("SkinRarityStrip");
+    }
+    if (!strip) return;
+
+    for (const rarityClass of Object.values(SKIN_RARITY_CLASS_BY_VALUE)) {
+        strip.SetHasClass(rarityClass, false);
+    }
+    strip.SetHasClass("HasSkinRarity", !!rarity);
+    if (contextClass) {
+        strip.AddClass(contextClass);
+    }
+
+    if (!rarity) return;
+
+    strip.AddClass(SKIN_RARITY_CLASS_BY_VALUE[rarity]);
+    if (!strip.FindChildTraverse("SkinRarityShine")) {
+        const shine = $.CreatePanel("Panel", strip, "SkinRarityShine");
+        shine.AddClass("SkinRarityShine");
+        shine.hittest = false;
+    }
+}
+
 (function() {
     const coinBalanceLabel = $("#CoinBalanceLabel");
     const coinBalanceTooltip = $("#CoinBalanceTooltip");
@@ -52,7 +94,7 @@ const StoreBody = $("#StoreBody");
         "skin_14",
         "skin_10",
         "sans_arcana",
-        "skin_15",
+        //"skin_15",
         "skin_11",
         "skin_12",
         "invincible_arcana",
@@ -182,6 +224,7 @@ const StoreBody = $("#StoreBody");
         itemPanel.BLoadLayoutSnippet("StoreItem");
 
         itemPanel.FindChildTraverse("ItemImage").SetImage(itemData.image);
+        ApplySkinRarityStrip(itemPanel, itemData, "SkinRarityStrip", "StoreSkinRarityStrip");
         itemPanel.FindChildTraverse("ItemName").text = $.Localize(itemData.name);
 
         const priceLabel = itemPanel.FindChildTraverse("ItemPrice");
@@ -416,11 +459,144 @@ const StoreBody = $("#StoreBody");
         let casesList = [];
         let isLoaded = false;
         let isOpening = false;
+        let isWaitingForClaim = false;
 
         let previewCase = null;
+        let dailyRouletteStatus = null;
+        let dailyRouletteTimerActive = false;
+        const DAILY_ROULETTE_CASE_ICON = "file://{images}/custom_game/store/cases/daily_roulette_preview.png";
+
+        function IsDailyRouletteCase(caseInfo) {
+            return !!caseInfo && (caseInfo.is_daily_roulette || caseInfo.case_id === "overvodka_daily_roulette");
+        }
+
+        function FormatCooldown(seconds) {
+            let total = Math.max(0, Math.floor(Number(seconds || 0)));
+            const hours = Math.floor(total / 3600);
+            total -= hours * 3600;
+            const minutes = Math.floor(total / 60);
+            const secs = total - minutes * 60;
+            const pad = (value) => value < 10 ? "0" + value : "" + value;
+            return pad(hours) + ":" + pad(minutes) + ":" + pad(secs);
+        }
+
+        function GetDailyStatus(caseInfo) {
+            return dailyRouletteStatus || (caseInfo && caseInfo.daily_status) || null;
+        }
+
+        function IsDailyRouletteAvailable(caseInfo) {
+            const status = GetDailyStatus(caseInfo);
+            return !status || !!status.available;
+        }
+
+        function SetDailyRouletteCardHighlight(card, isAvailable) {
+            if (!card) return;
+
+            card.SetHasClass("DailyRouletteAvailable", isAvailable);
+
+            const button = card.FindChildTraverse("ItemButton");
+            const visualCard = button && button.GetParent ? button.GetParent() : null;
+            if (visualCard) {
+                visualCard.SetHasClass("DailyRouletteAvailable", isAvailable);
+            }
+        }
+
+        function SetDailyStatus(status) {
+            if (!status) return;
+            dailyRouletteStatus = status;
+
+            for (const caseInfo of casesList) {
+                if (IsDailyRouletteCase(caseInfo)) {
+                    caseInfo.daily_status = dailyRouletteStatus;
+                }
+            }
+
+            UpdateDailyCaseCard();
+            UpdatePreviewOpenButton();
+            EnsureDailyRouletteTimer();
+        }
+
+        function GetDailyStatusText(status) {
+            if (!status || status.available) {
+                return $.Localize("#Daily_Roulette_Available") || $.Localize("#Store_Free");
+            }
+
+            const prefix = $.Localize("#Daily_Roulette_Available_In") || "";
+            return prefix + " " + FormatCooldown(status.remaining_seconds);
+        }
+
+        function UpdateDailyCaseCard() {
+            const card = $("#Case_overvodka_daily_roulette");
+            if (!card) return;
+
+            SetDailyRouletteCardHighlight(card, true);
+
+            const priceLabel = card.FindChildTraverse("ItemPrice");
+            if (priceLabel) {
+                priceLabel.text = GetDailyStatusText(GetDailyStatus());
+                priceLabel.style.fontSize = "14px";
+            }
+        }
+
+        function EnsureDailyRouletteTimer() {
+            if (dailyRouletteTimerActive) return;
+
+            const status = GetDailyStatus();
+            if (!status || status.available || Number(status.remaining_seconds || 0) <= 0) return;
+
+            dailyRouletteTimerActive = true;
+            $.Schedule(1, function () {
+                dailyRouletteTimerActive = false;
+
+                const currentStatus = GetDailyStatus();
+                if (!currentStatus || currentStatus.available) return;
+
+                currentStatus.remaining_seconds = Math.max(0, Number(currentStatus.remaining_seconds || 0) - 1);
+                if (currentStatus.remaining_seconds <= 0) {
+                    currentStatus.available = true;
+                }
+
+                SetDailyStatus(currentStatus);
+            });
+        }
+
+        function UpdatePreviewOpenButton() {
+            const openBtn = $("#ChestOpenButton");
+            const openLabel = $("#ChestOpenButtonLabel");
+            if (!openBtn || !openLabel || !previewCase) return;
+
+            openBtn.RemoveClass("Disabled");
+            openBtn.enabled = true;
+            openBtn.hittest = true;
+            openBtn.hittestchildren = true;
+
+            if (isOpening || isWaitingForClaim) {
+                openBtn.AddClass("Disabled");
+                openLabel.text = $.Localize("#Store_Case_Opening") || $.Localize("#Store_Case_Open") || "Open";
+                return;
+            }
+
+            if (!IsDailyRouletteCase(previewCase)) {
+                openLabel.text = $.Localize("#Store_Case_Open") || "Open";
+                return;
+            }
+
+            const status = GetDailyStatus(previewCase);
+            if (status && !status.available) {
+                openBtn.AddClass("Disabled");
+                openLabel.text = GetDailyStatusText(status);
+                EnsureDailyRouletteTimer();
+                return;
+            }
+
+            openLabel.text = $.Localize("#Daily_Roulette_Open") || $.Localize("#Store_Case_Open");
+        }
 
         GameEvents.Subscribe("cases_info", function (data) {
             const raw = data && data.cases ? data.cases : [];
+            if (data && data.daily_roulette_status) {
+                dailyRouletteStatus = data.daily_roulette_status;
+            }
 
             if (Array.isArray(raw)) {
                 casesList = raw;
@@ -429,17 +605,48 @@ const StoreBody = $("#StoreBody");
             }
 
             $.Msg("[Cases] received cases:", casesList.length);
+            if (dailyRouletteStatus) {
+                for (const caseInfo of casesList) {
+                    if (IsDailyRouletteCase(caseInfo)) {
+                        caseInfo.daily_status = dailyRouletteStatus;
+                    }
+                }
+            }
             BuildCasesUI();
             isLoaded = true;
+            EnsureDailyRouletteTimer();
         });
 
-        GameEvents.Subscribe("cases_open_result", function (data) {
-            isOpening = false;
+        CustomNetTables.SubscribeNetTableListener("daily_roulette", function (tableName, key, data) {
+            if (key === localSteamID) {
+                SetDailyStatus(data);
+            }
+        });
 
+        const initialDailyStatus = CustomNetTables.GetTableValue("daily_roulette", localSteamID);
+        if (initialDailyStatus) {
+            SetDailyStatus(initialDailyStatus);
+        }
+
+        GameEvents.Subscribe("cases_open_result", function (data) {
             if (!data || !data.success) {
+                isOpening = false;
+                isWaitingForClaim = false;
+                UpdatePreviewOpenButton();
+
+                if (data && data.remaining_seconds) {
+                    SetDailyStatus({
+                        available: false,
+                        remaining_seconds: data.remaining_seconds,
+                    });
+                }
                 Game.EmitSound("UUI_SOUNDS.NoMoney");
                 $.Msg("[Cases] failed to open case:", data && data.error);
                 return;
+            }
+
+            if (data.daily_roulette_status) {
+                SetDailyStatus(data.daily_roulette_status);
             }
 
             if (typeof data.new_balance !== "undefined") {
@@ -457,11 +664,16 @@ const StoreBody = $("#StoreBody");
             }
 
             if (data.items && data.drop_id) {
+                isWaitingForClaim = true;
+                UpdatePreviewOpenButton();
                 CasesChestAnimation.StartRoll(data.items, data.drop_id);
+            } else {
+                FinishOpening();
             }
         });
 
         function RequestCasesInfo() {
+            GameEvents.SendCustomGameEventToServer("daily_roulette_request_status", {});
             if (isLoaded) return;
             GameEvents.SendCustomGameEventToServer("cases_request_info", {});
         }
@@ -487,26 +699,49 @@ const StoreBody = $("#StoreBody");
         }
 
         function ShowPreview(caseInfo) {
+            if (isOpening || isWaitingForClaim) return;
+
             previewCase = caseInfo || null;
             if (!previewCase) return;
 
             CasesChestAnimation.OpenChestHudForPreview(previewCase.name, previewCase.items);
+            UpdatePreviewOpenButton();
         }
 
         function OpenCurrentCase() {
             if (!previewCase) return;
-            if (isOpening) return;
+            if (isOpening || isWaitingForClaim) {
+                UpdatePreviewOpenButton();
+                return;
+            }
+            if (IsDailyRouletteCase(previewCase)) {
+                const status = GetDailyStatus(previewCase);
+                if (status && !status.available) {
+                    UpdatePreviewOpenButton();
+                    return;
+                }
+            }
 
             isOpening = true;
+            UpdatePreviewOpenButton();
 
             GameEvents.SendCustomGameEventToServer("cases_open_case", {
                 case_id: previewCase.case_id,
             });
         }
 
+        function FinishOpening() {
+            if (!isOpening && !isWaitingForClaim) return;
+
+            isOpening = false;
+            isWaitingForClaim = false;
+            UpdatePreviewOpenButton();
+        }
+
         function CreateCaseCard(caseInfo) {
             const card = $.CreatePanel("Panel", casesPanel, `Case_${caseInfo.case_id}`);
             card.BLoadLayoutSnippet("StoreItem");
+            SetDailyRouletteCardHighlight(card, IsDailyRouletteCase(caseInfo));
 
             const imgPanel = card.FindChildTraverse("ItemImage");
             const nameLabel = card.FindChildTraverse("ItemName");
@@ -514,20 +749,29 @@ const StoreBody = $("#StoreBody");
             const button = card.FindChildTraverse("ItemButton");
             const buttonLabel = card.FindChildTraverse("ItemButtonLabel");
 
-            if (imgPanel && caseInfo.icon) {
-                imgPanel.SetImage(caseInfo.icon);
+            if (imgPanel) {
+                const caseIcon = IsDailyRouletteCase(caseInfo) ? DAILY_ROULETTE_CASE_ICON : caseInfo.icon;
+                if (caseIcon) {
+                    imgPanel.SetImage(caseIcon);
+                }
             }
             if (nameLabel) {
                 nameLabel.text = $.Localize(caseInfo.name || "") || caseInfo.name || "Case";
             }
             if (priceLabel) {
-                priceLabel.text = caseInfo.cost || 0;
+                if (IsDailyRouletteCase(caseInfo)) {
+                    priceLabel.text = GetDailyStatusText(GetDailyStatus(caseInfo));
+                    priceLabel.style.fontSize = "14px";
+                } else {
+                    priceLabel.text = caseInfo.cost || 0;
+                }
             }
             if (buttonLabel) {
                 buttonLabel.text = $.Localize("#Store_Case_View") || "ПОСМОТРЕТЬ";
             }
 
             button.SetPanelEvent("onactivate", function () {
+                if (isOpening || isWaitingForClaim) return;
                 ShowPreview(caseInfo);
             });
         }
@@ -538,6 +782,11 @@ const StoreBody = $("#StoreBody");
             },
             ShowPreview: ShowPreview,
             OpenCurrentCase: OpenCurrentCase,
+            UpdatePreviewOpenButton: UpdatePreviewOpenButton,
+            FinishOpening: FinishOpening,
+            IsBusy: function () {
+                return isOpening || isWaitingForClaim;
+            },
         };
     })();
 
@@ -552,6 +801,7 @@ var CasesChestAnimation = (function () {
     
     const DROP_SLOT_INDEX = 70;
     const ITEM_WIDTH = 132.5;
+    const VISUAL_REAL_CHANCE_BLEND = 0.35;
     let VIEWPORT_CENTER_X = 0;
     
     const rarity_color = {
@@ -563,11 +813,84 @@ var CasesChestAnimation = (function () {
         immortal:  "#e4ae39",
     };
 
+    const case_rarity_weight = {
+        immortal: 2,
+        legendary: 5,
+        mythical: 15,
+        rare: 30,
+        uncommon: 60,
+        common: 90,
+    };
+
+    const DAILY_ROULETTE_COIN_ICON_BY_ITEM_ID = {
+        daily_coins_15: "file://{images}/custom_game/daily_roulette/coins_15.png",
+        daily_coins_30: "file://{images}/custom_game/daily_roulette/coins_30.png",
+        daily_coins_50: "file://{images}/custom_game/daily_roulette/coins_50.png",
+        daily_coins_100: "file://{images}/custom_game/daily_roulette/coins_100.png",
+    };
+
     let isRolling = false;
     let sound_tick_width = ITEM_WIDTH; 
     let animProgress = 0;
     let lastSoundStep = -1; 
 
+    function SetRewardItemIcon(iconPanel, itemInfo) {
+        if (!iconPanel || !itemInfo) return;
+
+        const iconPath = DAILY_ROULETTE_COIN_ICON_BY_ITEM_ID[itemInfo.item_id] || itemInfo.item_icon;
+        if (!iconPath) return;
+
+        iconPanel.style.backgroundImage = 'url("' + iconPath + '")';
+        iconPanel.style.backgroundSize = "100% 100%";
+        iconPanel.style.backgroundRepeat = "no-repeat";
+        iconPanel.style.backgroundPosition = "center";
+    }
+
+    function GetVisualSourceWeight(itemInfo) {
+        if (!itemInfo) return 0;
+
+        if (Object.prototype.hasOwnProperty.call(itemInfo, "weight")) {
+            const explicitWeight = Number(itemInfo.weight);
+            return Number.isFinite(explicitWeight) && explicitWeight > 0 ? explicitWeight : 0;
+        }
+
+        return case_rarity_weight[itemInfo.rare] || 1;
+    }
+
+    function BuildVisualRollPicker(items, keys) {
+        const rows = [];
+        let realWeightTotal = 0;
+
+        for (const key of keys) {
+            const itemInfo = items[key];
+            if (!itemInfo) continue;
+
+            const realWeight = GetVisualSourceWeight(itemInfo);
+            rows.push({ item: itemInfo, realWeight: realWeight, cumulative: 0 });
+            realWeightTotal += realWeight;
+        }
+
+        if (!rows.length) return null;
+
+        let visualWeightTotal = 0;
+        const uniformProbability = 1 / rows.length;
+        for (const row of rows) {
+            const realProbability = realWeightTotal > 0 ? row.realWeight / realWeightTotal : uniformProbability;
+            const visualProbability =
+                uniformProbability * (1 - VISUAL_REAL_CHANCE_BLEND) +
+                realProbability * VISUAL_REAL_CHANCE_BLEND;
+            visualWeightTotal += visualProbability;
+            row.cumulative = visualWeightTotal;
+        }
+
+        return function PickVisualRollItem() {
+            const roll = Math.random() * visualWeightTotal;
+            for (const row of rows) {
+                if (roll < row.cumulative) return row.item;
+            }
+            return rows[rows.length - 1].item;
+        };
+    }
 
     function FillChestContents(items) {
         const container = $("#ItemsInChestBlock");
@@ -615,10 +938,8 @@ var CasesChestAnimation = (function () {
 
             const item_icon = $.CreatePanel("Panel", item_panel, "");
             item_icon.AddClass("item_icon");
-            if (info.item_icon) {
-                item_icon.style.backgroundImage = 'url("' + info.item_icon + '")';
-                item_icon.style.backgroundSize = "100%";
-            }
+            SetRewardItemIcon(item_icon, info);
+            ApplySkinRarityStrip(item_panel, info, null, "RewardSkinRarityStrip");
 
             const item_panel_name = $.CreatePanel("Panel", item_panel, "");
             item_panel_name.AddClass("item_panel_name");
@@ -645,11 +966,17 @@ var CasesChestAnimation = (function () {
 
         if (!hud || !rollList || !rollContainer) {
             $.Msg("[CasesChestAnimation] Required panels not found, skipping animation");
+            if (Store && Store.Cases && Store.Cases.FinishOpening) {
+                Store.Cases.FinishOpening();
+            }
             return;
         }
 
         if (!items) {
             $.Msg("[CasesChestAnimation] StartRoll called with no items");
+            if (Store && Store.Cases && Store.Cases.FinishOpening) {
+                Store.Cases.FinishOpening();
+            }
             return;
         }
 
@@ -661,6 +988,9 @@ var CasesChestAnimation = (function () {
         CURRENT_DROP_ID = GetItemPositionInDropList(dropItemId, items);
         if (CURRENT_DROP_ID === null) {
             $.Msg("[CasesChestAnimation] drop item not found in items list, abort");
+            if (Store && Store.Cases && Store.Cases.FinishOpening) {
+                Store.Cases.FinishOpening();
+            }
             return;
         }
 
@@ -684,7 +1014,9 @@ var CasesChestAnimation = (function () {
 
         const openBtn = $("#ChestOpenButton");
         if (openBtn) {
-            openBtn.enabled = false;
+            openBtn.enabled = true;
+            openBtn.hittest = true;
+            openBtn.hittestchildren = true;
             openBtn.AddClass("Disabled");
         }
 
@@ -714,6 +1046,7 @@ var CasesChestAnimation = (function () {
         if (!len) return;
 
         const drop_info = items[CURRENT_DROP_ID];
+        const pickVisualRollItem = BuildVisualRollPicker(items, keys);
 
         for (let i = 0; i <= 160; i++) { 
             let item_data;
@@ -725,8 +1058,9 @@ var CasesChestAnimation = (function () {
                 panel_id = "dropped_item";
                 is_drop_slot = true;
             } else {
-                const randomKey = keys[Math.floor(Math.random() * len)];
-                item_data = items[randomKey];
+                item_data = pickVisualRollItem
+                    ? pickVisualRollItem()
+                    : items[keys[Math.floor(Math.random() * len)]];
             }
 
             CreateItemInfo(rollList, item_data, 0, true, is_drop_slot, panel_id);
@@ -748,10 +1082,8 @@ var CasesChestAnimation = (function () {
 
         const item_icon = $.CreatePanel("Panel", item_panel, "item_icon");
         item_icon.AddClass("item_icon");
-        if (item_info.item_icon) {
-            item_icon.style.backgroundImage = 'url("' + item_info.item_icon + '")';
-            item_icon.style.backgroundSize = "100%";
-        }
+        SetRewardItemIcon(item_icon, item_info);
+        ApplySkinRarityStrip(item_panel, item_info, null, "RewardSkinRarityStrip");
 
         const item_panel_name = $.CreatePanel("Panel", item_panel, "item_panel_name");
         item_panel_name.AddClass("item_panel_name");
@@ -780,6 +1112,9 @@ var CasesChestAnimation = (function () {
         const keys = Object.keys(items);
         if (!keys.length || CURRENT_DROP_ID === null) {
             isRolling = false;
+            if (Store && Store.Cases && Store.Cases.FinishOpening) {
+                Store.Cases.FinishOpening();
+            }
             return;
         }
 
@@ -792,9 +1127,8 @@ var CasesChestAnimation = (function () {
         const slot_drop = $("#RollItemsListMain") && $("#RollItemsListMain").FindChildTraverse("dropped_item");
         if (slot_drop && drop_info) {
              const item_icon = slot_drop.FindChildTraverse("item_icon");
-             if (item_icon && drop_info.item_icon) {
-                 item_icon.style.backgroundImage = 'url("' + drop_info.item_icon + '")';
-             }
+             SetRewardItemIcon(item_icon, drop_info);
+             ApplySkinRarityStrip(slot_drop, drop_info, "SkinRarityStrip", "RewardSkinRarityStrip");
 
              const item_panel_name = slot_drop.FindChildTraverse("item_panel_name");
              if (item_panel_name) {
@@ -828,9 +1162,9 @@ var CasesChestAnimation = (function () {
 
     (function () {
         const closeIcon = $("#CloseChestHudIcon");
-            if (closeIcon) {
-                closeIcon.SetPanelEvent("onactivate", function () {
-                CloseDropPanel();
+        if (closeIcon) {
+            closeIcon.SetPanelEvent("onactivate", function () {
+                CloseDropPanel(false);
             });
         }
     })();
@@ -890,14 +1224,14 @@ var CasesChestAnimation = (function () {
         if (!hud) {
             isRolling = false;
             CURRENT_DROP_ID = null;
-            CloseDropPanel();
+            CloseDropPanel(true);
             return;
         }
 
         if (hud.BHasClass("ChestHudAnimClose")) {
             isRolling = false;
             CURRENT_DROP_ID = null;
-            CloseDropPanel();
+            CloseDropPanel(true);
             return;
         }
 
@@ -905,7 +1239,7 @@ var CasesChestAnimation = (function () {
         if (!rollList) {
             isRolling = false;
             CURRENT_DROP_ID = null;
-            CloseDropPanel();
+            CloseDropPanel(true);
             return;
         }
 
@@ -943,7 +1277,12 @@ var CasesChestAnimation = (function () {
         isRolling = false;
 
         const dropPanel = $("#DropItemPanel");
-        if (!dropPanel) return;
+        if (!dropPanel) {
+            if (Store && Store.Cases && Store.Cases.FinishOpening) {
+                Store.Cases.FinishOpening();
+            }
+            return;
+        }
 
         dropPanel.SetHasClass("DropItemPanelVisible", true);
 
@@ -953,12 +1292,8 @@ var CasesChestAnimation = (function () {
         }
 
         const iconPanel = $("#ItemDropIcon");
-        if (iconPanel) {
-            if (item_drop_info.item_icon) {
-                iconPanel.style.backgroundImage = 'url("' + item_drop_info.item_icon + '")';
-                iconPanel.style.backgroundSize = "100%";
-            }
-        }
+        SetRewardItemIcon(iconPanel, item_drop_info);
+        ApplySkinRarityStrip(dropPanel, item_drop_info, "ItemDropRarityStrip", "DropSkinRarityStrip");
 
         const rareColor = rarity_color[item_drop_info.rare] || "#ffffff";
 
@@ -983,20 +1318,29 @@ var CasesChestAnimation = (function () {
         const claimBtn = $("#ItemDropClaimButton");
         if (claimBtn) {
             claimBtn.SetPanelEvent("onactivate", function () {
-                CloseDropPanel();
+                CloseDropPanel(true);
             });
         }
 
         const openBtn = $("#ChestOpenButton");
         if (openBtn) {
             openBtn.enabled = true;
-            openBtn.RemoveClass("Disabled");
+            openBtn.hittest = true;
+            openBtn.hittestchildren = true;
+            openBtn.AddClass("Disabled");
+        }
+
+        if (Store && Store.Cases && Store.Cases.UpdatePreviewOpenButton) {
+            Store.Cases.UpdatePreviewOpenButton();
         }
 
         CURRENT_DROP_ID = null;
     }
 
-    function CloseDropPanel() {
+    function CloseDropPanel(allowBusyClose) {
+        if (isRolling) return;
+        if (!allowBusyClose && Store && Store.Cases && Store.Cases.IsBusy && Store.Cases.IsBusy()) return;
+
         const rollList = $("#RollItemsListMain");
         if (rollList) {
             rollList.style.position = "0px 0px 0px";
@@ -1022,7 +1366,13 @@ var CasesChestAnimation = (function () {
         const openBtn = $("#ChestOpenButton");
         if (openBtn) {
             openBtn.enabled = true;
+            openBtn.hittest = true;
+            openBtn.hittestchildren = true;
             openBtn.RemoveClass("Disabled");
+        }
+
+        if (Store && Store.Cases && Store.Cases.FinishOpening) {
+            Store.Cases.FinishOpening();
         }
     }
 

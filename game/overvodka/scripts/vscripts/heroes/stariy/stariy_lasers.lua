@@ -15,13 +15,11 @@ function stariy_lasers:Precache( context )
 	PrecacheResource( "particle", "particles/creatures/aghanim/staff_beam_linger.vpcf", context )
 	PrecacheResource( "particle", "particles/creatures/aghanim/staff_beam_tgt_ring.vpcf", context )
 	PrecacheResource( "particle", "particles/creatures/aghanim/aghanim_debug_ring.vpcf", context )
-	PrecacheResource( "particle", "particles/stariy_lasers_facet.vpcf", context)
-	PrecacheResource( "particle", "particles/stariy_lasers_wings.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/stariy/stariy_lasers_pull_zone.vpcf", context)
+	PrecacheResource( "particle", "particles/heroes/stariy/stariy_lasers_wings.vpcf", context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_phoenix.vsndevts", context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_huskar.vsndevts", context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_jakiro.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/stariy_ult.vsndevts", context )
-	PrecacheResource( "soundfile", "soundevents/stariy_ult_start.vsndevts", context )
 end
 
 function stariy_lasers:GetCastAnimation()
@@ -54,7 +52,7 @@ function stariy_lasers:OnAbilityPhaseStart()
 			)
 			local radius = self:GetSpecialValueFor( "pull_radius" )
 
-			self.effect_radius = ParticleManager:CreateParticle( "particles/stariy_lasers_facet.vpcf", PATTACH_ABSORIGIN, caster )
+			self.effect_radius = ParticleManager:CreateParticle( "particles/heroes/stariy/stariy_lasers_pull_zone.vpcf", PATTACH_ABSORIGIN, caster )
 			ParticleManager:SetParticleControl( self.effect_radius, 0, caster:GetOrigin() )
 			ParticleManager:SetParticleControl( self.effect_radius, 1, Vector(radius,radius, 0) )
 		end
@@ -169,7 +167,7 @@ function stariy_lasers:OnSpellStart()
 end
 
 function stariy_lasers:PlayEffects1()
-	local particle_precast = "particles/stariy_lasers_wings.vpcf"
+	local particle_precast = "particles/heroes/stariy/stariy_lasers_wings.vpcf"
 	self.effect_precast = ParticleManager:CreateParticle( particle_precast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
 end
 function stariy_lasers:StopEffects1( success )

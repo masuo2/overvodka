@@ -5,8 +5,7 @@ LinkLuaModifier("modifier_stint_q_nelya",   "heroes/stint/stint_q", LUA_MODIFIER
 stint_q = class({})
 
 function stint_q:Precache(context)
-    PrecacheResource("soundfile", "soundevents/stint_q.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/stint_q_appear.vsndevts", context)
+    PrecacheResource("soundfile", "soundevents/heroes/stint_sounds.vsndevts", context)
     PrecacheResource("model", "models/heroes/marci/marci_base.vmdl", context)
     PrecacheResource("particle", "particles/econ/events/ti10/mjollnir_shield_ti10.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/crystal_maiden/ti9_immortal_staff/cm_ti9_golden_staff_lvlup_globe_spawn.vpcf", context)

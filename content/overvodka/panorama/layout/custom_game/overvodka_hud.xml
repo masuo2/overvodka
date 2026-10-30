@@ -1,12 +1,22 @@
 <root>
     <styles>
         <include src="file://{resources}/styles/custom_game/player_hud.css" />
+        <include src="file://{resources}/styles/custom_game/hero_pick_hint.css" />
     </styles>
     <scripts>
         <include src="file://{resources}/scripts/custom_game/overvodka_hud.js" />
         <include src="file://{resources}/scripts/custom_game/utils.js" />
     </scripts>
     <snippets />
-    <Panel class="PlayerHUD" hittest="false">
+    <Panel class="PlayerHUD" hittest="false" hittestchildren="true">
+        <Panel id="HeroPickHintOverlay" class="HeroPickHintOverlay" hittest="true" hittestchildren="true" acceptsfocus="true" onactivate="CloseHeroPickHint()" oncancel="CloseHeroPickHint()">
+            <Panel id="HeroPickHintBackdrop" class="HeroPickHintBackdrop" hittest="true" onactivate="CloseHeroPickHint()" />
+            <Panel id="HeroPickHintDialog" class="HeroPickHintDialog" hittest="true" hittestchildren="true" onactivate="CloseHeroPickHint()">
+                <Label class="HeroPickHintText" text="#Hero_Pick_Hint_Text" hittest="false" />
+                <Button id="HeroPickHintOkButton" class="HeroPickHintOkButton" onactivate="CloseHeroPickHint()">
+                    <Label text="#Hero_Pick_Hint_OK" hittest="false" />
+                </Button>
+            </Panel>
+        </Panel>
     </Panel>
 </root>

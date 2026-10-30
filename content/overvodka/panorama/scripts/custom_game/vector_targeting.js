@@ -44,7 +44,8 @@ function CheckAbilityVectorTargeting(panel){
 		const netTable = CustomNetTables.GetTableValue("vector_targeting", abilityIndex);
 		if (netTable == undefined) {
 			let behavior = Abilities.GetBehavior(abilityIndex);
-			if ((behavior & DOTA_ABILITY_BEHAVIOR.DOTA_ABILITY_BEHAVIOR_VECTOR_TARGETING) !== 0) {
+			if (Abilities.GetAbilityName(abilityIndex) === 'mazellov_w'
+				|| (behavior & DOTA_ABILITY_BEHAVIOR.DOTA_ABILITY_BEHAVIOR_VECTOR_TARGETING) !== 0) {
 				GameEvents.SendCustomGameEventToServer("check_ability", {"abilityIndex" : abilityIndex} );
 			}
 			return;
@@ -90,6 +91,8 @@ function GetAbilityFromPanel(panel) {
 // Start the vector targeting
 function OnVectorTargetingStart(fStartWidth, fEndWidth, fCastLength, bDual, bIgnoreArrow)
 {
+	const isMazellov = Abilities.GetAbilityName(currentlyActiveVectorTargetAbility) === 'mazellov_w';
+	if (isMazellov && CustomNetTables.GetTableValue('vector_targeting', String(currentlyActiveVectorTargetAbility))?.altCast === 1) return CONTINUE_PROCESSING_EVENT;
 	if (vectorTargetParticle) {
 		Particles.DestroyParticleEffect(vectorTargetParticle, true)
 		vectorTargetParticle = undefined;

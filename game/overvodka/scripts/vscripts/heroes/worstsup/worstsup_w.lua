@@ -5,9 +5,9 @@ LinkLuaModifier("modifier_worstsup_w_buff", "heroes/worstsup/worstsup_w.lua", LU
 function worstsup_w:Precache(context)
     PrecacheResource("particle", "particles/econ/items/wisp/wisp_tether_ti7.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_demonartist/demonartist_soulchain_debuff.vpcf", context)
-    PrecacheResource("particle", "particles/worstsup_buff.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/worstsup/worstsup_w_buff.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_abaddon/abaddon_death_cdr.vpcf", context)
-    PrecacheResource( "soundfile", "soundevents/cheza.vsndevts", context )
+    PrecacheResource("soundfile", "soundevents/heroes/worstsup_sounds.vsndevts", context)
 end
 
 function worstsup_w:OnSpellStart()
@@ -63,8 +63,7 @@ function modifier_worstsup_w_debuff:DeclareFunctions()
     return {
         MODIFIER_PROPERTY_MAGICAL_RESISTANCE_BONUS,
         MODIFIER_PROPERTY_PHYSICAL_ARMOR_BONUS,
-        MODIFIER_PROPERTY_BONUS_DAY_VISION,
-        MODIFIER_PROPERTY_BONUS_NIGHT_VISION,
+        MODIFIER_PROPERTY_BONUS_VISION_PERCENTAGE,
         MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE,
         MODIFIER_PROPERTY_STATS_STRENGTH_BONUS,
         MODIFIER_PROPERTY_STATS_AGILITY_BONUS,
@@ -88,12 +87,8 @@ function modifier_worstsup_w_debuff:GetModifierPhysicalArmorBonus()
     return -self:GetAbility():GetSpecialValueFor("armor")
 end
 
-function modifier_worstsup_w_debuff:GetBonusDayVision()
-    return -self:GetParent():GetBaseDayTimeVisionRange() * self:GetAbility():GetSpecialValueFor("vision") / 100
-end
-
-function modifier_worstsup_w_debuff:GetBonusNightVision()
-    return -self:GetParent():GetBaseNightTimeVisionRange() * self:GetAbility():GetSpecialValueFor("vision") / 100
+function modifier_worstsup_w_debuff:GetBonusVisionPercentage()
+    return -self:GetAbility():GetSpecialValueFor("vision")
 end
 
 function modifier_worstsup_w_debuff:GetModifierMoveSpeedBonus_Percentage()
@@ -125,8 +120,7 @@ function modifier_worstsup_w_buff:DeclareFunctions()
     return {
         MODIFIER_PROPERTY_MAGICAL_RESISTANCE_BONUS,
         MODIFIER_PROPERTY_PHYSICAL_ARMOR_BONUS,
-        MODIFIER_PROPERTY_BONUS_DAY_VISION,
-        MODIFIER_PROPERTY_BONUS_NIGHT_VISION,
+        MODIFIER_PROPERTY_BONUS_VISION_PERCENTAGE,
         MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE,
         MODIFIER_PROPERTY_STATS_STRENGTH_BONUS,
         MODIFIER_PROPERTY_STATS_AGILITY_BONUS,
@@ -135,7 +129,7 @@ function modifier_worstsup_w_buff:DeclareFunctions()
 end
 
 function modifier_worstsup_w_buff:GetEffectName()
-    return "particles/worstsup_buff.vpcf"
+    return "particles/heroes/worstsup/worstsup_w_buff.vpcf"
 end
 
 function modifier_worstsup_w_buff:GetEffectAttachType()
@@ -150,12 +144,8 @@ function modifier_worstsup_w_buff:GetModifierPhysicalArmorBonus()
     return self:GetAbility():GetSpecialValueFor("armor")
 end
 
-function modifier_worstsup_w_buff:GetBonusDayVision()
-    return self:GetAbility():GetSpecialValueFor("vision") * self:GetParent():GetBaseDayTimeVisionRange() / 100
-end
-
-function modifier_worstsup_w_buff:GetBonusNightVision()
-    return self:GetAbility():GetSpecialValueFor("vision") * self:GetParent():GetBaseNightTimeVisionRange() / 100
+function modifier_worstsup_w_buff:GetBonusVisionPercentage()
+    return self:GetAbility():GetSpecialValueFor("vision")
 end
 
 function modifier_worstsup_w_buff:GetModifierMoveSpeedBonus_Percentage()

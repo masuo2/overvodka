@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_custom_passive_disarm", "heroes/cheater/modifier_custo
 
 custom_passive_disarm = class({})
 
+
+
 function custom_passive_disarm:GetIntrinsicModifierName()
     return "modifier_custom_passive_disarm"
 end

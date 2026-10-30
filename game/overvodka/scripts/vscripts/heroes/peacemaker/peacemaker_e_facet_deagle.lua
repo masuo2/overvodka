@@ -4,9 +4,8 @@ LinkLuaModifier("modifier_peacemaker_e_facet_deagle_bleed",  "heroes/peacemaker/
 peacemaker_e_facet_deagle = class({})
 
 function peacemaker_e_facet_deagle:Precache(ctx)
-    PrecacheResource( "particle", "particles/peacemaker_e_facet1.vpcf", ctx )
+    PrecacheResource( "particle", "particles/heroes/peacemaker/peacemaker_e_facet_deagle_impact.vpcf", ctx )
     PrecacheResource( "particle", "particles/bloodseeker_rupture_new.vpcf", ctx )
-    PrecacheResource( "soundfile", "soundevents/peacemaker_sounds.vsndevts", ctx )
 end
 
 function peacemaker_e_facet_deagle:GetIntrinsicModifierName()
@@ -190,7 +189,7 @@ function modifier_peacemaker_e_facet_deagle:OnAttackLanded(params)
         target:EmitSound("Peacemaker.Deagle.Crit")
         target:AddNewModifier(parent, ability, "modifier_peacemaker_e_facet_deagle_bleed", {duration = duration})
 
-        local p = ParticleManager:CreateParticle("particles/peacemaker_e_facet1.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
+        local p = ParticleManager:CreateParticle("particles/heroes/peacemaker/peacemaker_e_facet_deagle_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
         ParticleManager:SetParticleControl(p, 0, target:GetAbsOrigin())
         ParticleManager:ReleaseParticleIndex(p)
     end

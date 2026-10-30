@@ -3,8 +3,11 @@ LinkLuaModifier("modifier_lev_smeh_debuff_2", "heroes/lev/lev_smeh", LUA_MODIFIE
 
 lev_smeh = class({})
 
+function lev_smeh:Spawn()
+    CustomIndicator:RegisterLinear(self, { range = "distance", radius = "width_initial", end_radius = "width_end" })
+end
+
 function lev_smeh:Precache(context)
-    PrecacheResource("soundfile", "soundevents/smeh.vsndevts", context)
     PrecacheResource("particle", "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6_knockback_debuff.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6_debuff_feet.vpcf", context)
@@ -38,8 +41,8 @@ function lev_smeh:OnSpellStart()
         EffectName = "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6.vpcf",
         vSpawnOrigin = spawn_origin,
         fDistance = self:GetSpecialValueFor("distance"),
-        fStartRadius = 175,
-        fEndRadius = 225,
+        fStartRadius = self:GetSpecialValueFor("width_initial"),
+        fEndRadius = self:GetSpecialValueFor("width_end"),
         Source = caster,
         bHasFrontalCone = false,
         bReplaceExisting = false,

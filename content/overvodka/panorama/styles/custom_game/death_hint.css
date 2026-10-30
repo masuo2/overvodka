@@ -1,0 +1,85 @@
+#DeathHintDialog
+{
+    width: 276px;
+    min-height: 130px;
+    horizontal-align: center;
+    vertical-align: bottom;
+    margin-left: -430px;
+    margin-bottom: 205px;
+    flow-children: down;
+    padding: 17px 18px 14px 18px;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#3a3122f5), color-stop(0.45, #282219f5), to(#1c1712f5));
+    border: 3px solid #a4864f;
+    border-brush: gradient(linear, 0% 0%, 100% 100%, from(#f0d58c), color-stop(0.35, #a4864f), to(#6d5229));
+    border-radius: 11px;
+    box-shadow: 0px 0px 14px #d7aa3c66;
+    opacity: 0;
+    visibility: collapse;
+    transform: translateY(13px) scale3d(0.96, 0.96, 1);
+    transition-property: opacity, transform;
+    transition-duration: 0.28s, 0.28s;
+    transition-timing-function: ease-out;
+    z-index: 950;
+}
+
+#DeathHintDialog.Visible
+{
+    opacity: 0.8;
+    visibility: visible;
+    transform: translateY(0px) scale3d(1, 1, 1);
+}
+
+#DeathHintText
+{
+    width: 100%;
+    min-height: 48px;
+    color: #ead8ad;
+    font-size: 17px;
+    font-weight: semi-bold;
+    text-align: center;
+    vertical-align: center;
+    white-space: normal;
+    text-shadow: 0px 2px 4px 2 #000000cc;
+}
+
+#DeathHintOkButton
+{
+    width: 118px;
+    height: 35px;
+    horizontal-align: center;
+    flow-children: none;
+    margin-top: 11px;
+    background-color: gradient(linear, 0% 0%, 0% 100%, from(#d0a84f), color-stop(0.5, #ad8135), to(#76501f));
+    border: 2px solid #e5c57a;
+    border-radius: 6px;
+    box-shadow: 0px 0px 7px #d7aa3c55;
+    transition-property: brightness, border, box-shadow;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-in-out;
+}
+
+#DeathHintOkButton:hover
+{
+    brightness: 1.2;
+    border-color: #fff0b8;
+    box-shadow: 0px 0px 9px #f0ca6777;
+}
+
+#DeathHintOkButton:active
+{
+    brightness: 0.85;
+}
+
+#DeathHintOkButton Label
+{
+    width: fit-children;
+    height: fit-children;
+    align: center center;
+    margin: 0px;
+    padding: 0px;
+    color: #fff0c2;
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    text-shadow: 0px 1px 3px 2 #000000aa;
+}

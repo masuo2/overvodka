@@ -3,9 +3,8 @@ LinkLuaModifier("modifier_frisk_q_alt_charm", "heroes/frisk/frisk_q_alt", LUA_MO
 frisk_q_alt = class({})
 
 function frisk_q_alt:Precache(ctx)
-    PrecacheResource("soundfile", "soundevents/frisk_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_dazzle/dazzle_lucky_charm.vpcf", ctx)
-    PrecacheResource("particle", "particles/frisk_q_alt.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/frisk/frisk_q_alt_charm.vpcf", ctx)
 end
 
 function frisk_q_alt:GetBehavior()
@@ -71,7 +70,7 @@ modifier_frisk_q_alt_charm = class({})
 function modifier_frisk_q_alt_charm:IsHidden() return false end
 function modifier_frisk_q_alt_charm:IsPurgable() return not (self.undispellable == 1) end
 function modifier_frisk_q_alt_charm:IsDebuff() return true end
-function modifier_frisk_q_alt_charm:GetEffectName() return "particles/frisk_q_alt.vpcf" end
+function modifier_frisk_q_alt_charm:GetEffectName() return "particles/heroes/frisk/frisk_q_alt_charm.vpcf" end
 function modifier_frisk_q_alt_charm:GetEffectAttachType() return PATTACH_ABSORIGIN_FOLLOW end
 
 function modifier_frisk_q_alt_charm:OnCreated(kv)

@@ -7,9 +7,6 @@ function stray_w_facet:Precache(context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_lion.vsndevts", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_rubick/rubick_finger_of_death.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/venomancer/veno_2021_immortal_arms/veno_2021_immortal_poison_debuff.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/stray_w_1.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/stray_w_2.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/stray_w_3.vsndevts", context)
 end
 
 function stray_w_facet:OnSpellStart()

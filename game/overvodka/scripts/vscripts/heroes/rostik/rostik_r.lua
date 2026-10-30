@@ -1,15 +1,35 @@
 rostik_r = class({})
+
+function rostik_r:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_earth_spirit.vsndevts", context)
+	PrecacheResource("particle", "particles/rostik_r_fire.vpcf", context)
+	PrecacheResource("particle", "particles/rostik_r.vpcf", context)
+	PrecacheResource("particle", "particles/rostik_r_fire_debuff.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_rostik_r", "heroes/rostik/rostik_r", LUA_MODIFIER_MOTION_HORIZONTAL )
 LinkLuaModifier( "modifier_rostik_r_slow", "heroes/rostik/rostik_r", LUA_MODIFIER_MOTION_HORIZONTAL )
 LinkLuaModifier( "modifier_rostik_r_thinker", "heroes/rostik/rostik_r", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_rostik_r_fire", "heroes/rostik/rostik_r", LUA_MODIFIER_MOTION_NONE )
 
+function rostik_r:Spawn()
+	CustomIndicator:RegisterLinear(self, { range = "distance", radius = "collision_radius" })
+end
+
+function rostik_r:GetRollDirection(point)
+	local direction = point - self:GetCaster():GetAbsOrigin()
+	if direction:Length2D() <= 0.1 then
+		direction = self:GetCaster():GetForwardVector()
+	end
+	direction.z = 0
+	return direction:Normalized()
+end
+
 function rostik_r:OnSpellStart()
 	local caster = self:GetCaster()
 	local point = self:GetCursorPosition()
-	local direction = point - caster:GetAbsOrigin() + Vector(3,3,0)
-	direction.z = 0
-	direction = direction:Normalized()
+	local direction = self:GetRollDirection(point)
 	self.direction = direction
 	self.hit_targets = {}
 	self.modifier = caster:AddNewModifier(
@@ -185,8 +205,8 @@ function modifier_rostik_r:OnIntervalThink()
 	    
 	    EffectName = "",
 	    fDistance = self.distance,
-	    fStartRadius = 150,
-	    fEndRadius = 150,
+	    fStartRadius = self:GetAbility():GetSpecialValueFor("collision_radius"),
+	    fEndRadius = self:GetAbility():GetSpecialValueFor("collision_radius"),
 		vVelocity = self.direction * self.speed,
 	
 		bHasFrontalCone = false,

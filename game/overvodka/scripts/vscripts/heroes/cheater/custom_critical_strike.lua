@@ -2,6 +2,10 @@ LinkLuaModifier("modifier_custom_critical_strike", "heroes/cheater/modifier_cust
 
 custom_critical_strike = class({})
 
+function custom_critical_strike:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/cheater_sounds.vsndevts", context)
+end
+
 function custom_critical_strike:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()

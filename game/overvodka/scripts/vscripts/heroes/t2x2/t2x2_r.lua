@@ -3,13 +3,12 @@ LinkLuaModifier("modifier_t2x2_r_buff", "heroes/t2x2/t2x2_r", LUA_MODIFIER_MOTIO
 t2x2_r = class({})
 
 function t2x2_r:Precache(context)
-    PrecacheResource("particle", "particles/t2x2_r_cast.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/t2x2/t2x2_r_precast.vpcf", context)
     PrecacheResource("model", "models/items/lycan/ultimate/thegreatcalamityti4/thegreatcalamityti4.vmdl", context)
-    PrecacheResource("soundfile", "soundevents/t2x2_sounds.vsndevts", context)
 end
 
 function t2x2_r:OnAbilityPhaseStart()
-    self.particle = ParticleManager:CreateParticle( "particles/t2x2_r_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+    self.particle = ParticleManager:CreateParticle( "particles/heroes/t2x2/t2x2_r_precast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
     ParticleManager:SetParticleControl( self.particle, 0, self:GetCaster():GetAbsOrigin() )
 	ParticleManager:SetParticleControl( self.particle, 3, self:GetCaster():GetAbsOrigin() )
     EmitSoundOn("t2x2_r_cast", self:GetCaster())

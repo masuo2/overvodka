@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_custom_vision_aura", "heroes/cheater/modifier_custom_v
 LinkLuaModifier("modifier_custom_vision_aura_lol", "heroes/cheater/modifier_custom_vision_aura_lol.lua", LUA_MODIFIER_MOTION_NONE)
 custom_vision_aura = class({})
 
+
+
 function custom_vision_aura:GetCooldown( level )
     local base_cd = self.BaseClass.GetCooldown( self, level )
     if GetMapName() == "overvodka_5x5" then

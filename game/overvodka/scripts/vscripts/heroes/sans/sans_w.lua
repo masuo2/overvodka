@@ -1,8 +1,59 @@
 sans_w = class({})
 
+function sans_w:Precache(context)
+	PrecacheResource("particle", "particles/rubick_fissure.vpcf", context)
+	PrecacheResource("particle", "particles/sans_wall.vpcf", context)
+	PrecacheResource("particle", "particles/sans_wall_arcana.vpcf", context)
+	PrecacheResource("particle", "particles/sans_wall_w.vpcf", context)
+	PrecacheResource("particle", "particles/sans_wall_w_arcana.vpcf", context)
+	PrecacheResource("particle", "particles/ui_mouseactions/custom_range_finder_cone_dual.vpcf", context)
+end
+
 LinkLuaModifier( "modifier_sans_w_thinker", "heroes/sans/sans_w", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_sans_w_bone_thinker", "heroes/sans/sans_w", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier( "modifier_sans_w_walk", "heroes/sans/sans_w", LUA_MODIFIER_MOTION_NONE )
+
+local function GetWallBounceDirection(position, start_pos, end_pos, fallback_origin)
+	local wall = end_pos - start_pos
+	wall.z = 0
+	local wall_length_squared = wall:Dot(wall)
+	if wall_length_squared < 0.001 then
+		return (position - fallback_origin):Normalized()
+	end
+
+	local to_position = position - start_pos
+	to_position.z = 0
+	local progress = math.max(0, math.min(1, to_position:Dot(wall) / wall_length_squared))
+	local direction = position - (start_pos + wall * progress)
+	direction.z = 0
+
+	if direction:Length2D() < 0.001 then
+		direction = Vector(-wall.y, wall.x, 0)
+		local away_from_caster = position - fallback_origin
+		away_from_caster.z = 0
+		if direction:Dot(away_from_caster) < 0 then
+			direction = -direction
+		end
+	end
+
+	return direction:Normalized()
+end
+
+local function ApplyWallKnockback(caster, ability, unit, start_pos, end_pos, distance)
+	local direction = GetWallBounceDirection(unit:GetAbsOrigin(), start_pos, end_pos, caster:GetAbsOrigin())
+	FindClearSpaceForUnit(unit, unit:GetAbsOrigin(), true)
+	local center = unit:GetAbsOrigin() - direction
+
+	unit:AddNewModifier(caster, ability, "modifier_knockback", {
+		center_x = center.x,
+		center_y = center.y,
+		center_z = center.z,
+		duration = 0.3,
+		knockback_duration = 0.3,
+		knockback_distance = distance,
+		knockback_height = 50,
+	})
+end
 
 function sans_w:IsDualVectorDirection()
 	local facet_square = self:GetSpecialValueFor("facet_square") or 0
@@ -100,8 +151,6 @@ function sans_w:CreateWallLine( start_pos, end_pos, damage, duration, radius, st
         if unit and not unit:IsNull() then
             local entid = unit:entindex()
             if not damagedUnits[entid] then
-                FindClearSpaceForUnit( unit, unit:GetAbsOrigin(), true )
-
                 if unit:GetTeamNumber() ~= team then
                     damageTable.victim = unit
 
@@ -112,23 +161,12 @@ function sans_w:CreateWallLine( start_pos, end_pos, damage, duration, radius, st
                         { duration = stun_duration }
                     )
 
-                    unit:AddNewModifier(
-                        caster,
-                        self,
-                        "modifier_knockback",
-                        {
-                            center_x = caster:GetAbsOrigin().x,
-                            center_y = caster:GetAbsOrigin().y,
-                            center_z = caster:GetAbsOrigin().z,
-                            duration = 0.3,
-                            knockback_duration = 0.3,
-                            knockback_distance = 50,
-                            knockback_height = 50
-                        }
-                    )
+                    ApplyWallKnockback(caster, self, unit, start_pos, end_pos, 50)
 
                     EmitSoundOn("sans_damage", unit)
                     ApplyDamage(damageTable)
+                else
+                    FindClearSpaceForUnit(unit, unit:GetAbsOrigin(), true)
                 end
 
                 damagedUnits[entid] = true
@@ -254,6 +292,9 @@ function sans_w:OnVectorCastStart(vStartLocation, direction_new)
 	local block_delta = 8.25
 	local block_spacing = (block_delta + 2*block_width)
 	local startingOffset = (block_delta + block_width) * 0.5
+	local wall_extent = half_distance + startingOffset
+	local wall_start = center - direction * wall_extent
+	local wall_end = center + direction * wall_extent
 	local damagedUnits = {}
 	local directions = { direction, -direction }
 	for _, currDirection in ipairs(directions) do
@@ -296,7 +337,6 @@ function sans_w:OnVectorCastStart(vStartLocation, direction_new)
 
 		for _, unit in pairs(units) do
 			if not damagedUnits[unit:entindex()] then
-				FindClearSpaceForUnit( unit, unit:GetOrigin(), true )
 				if unit:GetTeamNumber() ~= caster:GetTeamNumber() then
 					damageTable.victim = unit
 					unit:AddNewModifier(
@@ -305,22 +345,11 @@ function sans_w:OnVectorCastStart(vStartLocation, direction_new)
 						"modifier_generic_stunned_lua",
 						{ duration = stun_duration }
 					)
-					unit:AddNewModifier(
-						caster,
-						self,
-						"modifier_knockback",
-						{
-							center_x = caster:GetAbsOrigin().x,
-							center_y = caster:GetAbsOrigin().y,
-							center_z = caster:GetAbsOrigin().z,
-							duration = 0.3,
-							knockback_duration = 0.3,
-							knockback_distance = 150,
-							knockback_height = 50
-						}
-					)
+					ApplyWallKnockback(caster, self, unit, wall_start, wall_end, 150)
 					EmitSoundOn("sans_damage", unit)
 					ApplyDamage(damageTable)
+				else
+					FindClearSpaceForUnit(unit, unit:GetAbsOrigin(), true)
 				end
 				if unit and not unit:IsNull() then
 					damagedUnits[unit:entindex()] = true
@@ -481,7 +510,7 @@ function modifier_sans_w_bone_thinker:OnIntervalThink()
 		if self:GetCaster():HasArcana() then
 			particle_cast = "particles/sans_wall_w_arcana.vpcf"
 		end
-		local effect_cast = assert(loadfile("rubick_spell_steal_lua/rubick_spell_steal_lua_arcana"))(self, particle_cast, PATTACH_WORLDORIGIN, self:GetCaster() )
+		local effect_cast = ParticleManager:CreateParticle(particle_cast, PATTACH_WORLDORIGIN, self:GetCaster())
 		ParticleManager:SetParticleControl( effect_cast, 0, spawn_pos + Vector(20,20,0) )
 		ParticleManager:SetParticleControl( effect_cast, 1, spawn_pos + Vector(-20,-20,0) )
 		ParticleManager:SetParticleControl( effect_cast, 2, Vector( 1, 0, 0 ) )

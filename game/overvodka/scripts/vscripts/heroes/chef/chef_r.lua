@@ -3,17 +3,12 @@ LinkLuaModifier( "modifier_chef_r", "heroes/chef/chef_r", LUA_MODIFIER_MOTION_NO
 LinkLuaModifier( "modifier_chef_r_slow", "heroes/chef/chef_r", LUA_MODIFIER_MOTION_NONE )
 
 function chef_r:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/chef_r.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/chef_r_start.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/chef_r_hit_1.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/chef_r_hit_2.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/chef_r_throw.vsndevts", context )
-    PrecacheResource( "particle", "particles/chef_r_proj_1.vpcf", context )
-    PrecacheResource( "particle", "particles/chef_r_proj_2.vpcf", context )
-    PrecacheResource( "particle", "particles/chef_r_proj_3.vpcf", context )
-    PrecacheResource( "particle", "particles/chef_r_proj_4.vpcf", context )
-    PrecacheResource( "particle", "particles/chef_r.vpcf", context )
-    PrecacheResource( "particle", "particles/chef_r_aoe.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/chef/chef_r_projectile_1.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/chef/chef_r_projectile_2.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/chef/chef_r_projectile_3.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/chef/chef_r_projectile_4.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/chef/chef_r_buff.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/chef/chef_r_impact.vpcf", context )
 end
 
 function chef_r:OnAbilityPhaseStart()
@@ -52,7 +47,7 @@ function chef_r:OnProjectileHitHandle(target, location, projectileHandle)
         FIND_ANY_ORDER,
         false
     )
-    local effect_cast = ParticleManager:CreateParticle("particles/chef_r_aoe.vpcf", PATTACH_WORLDORIGIN, target)
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/chef/chef_r_impact.vpcf", PATTACH_WORLDORIGIN, target)
     ParticleManager:SetParticleControl(effect_cast, 0, impact_point)
     ParticleManager:ReleaseParticleIndex(effect_cast)
     EmitSoundOn("chef_r_hit_" .. RandomInt(1,2), target)
@@ -80,7 +75,7 @@ function modifier_chef_r:OnCreated(kv)
     if not IsServer() then return end
     self.radius     = self:GetAbility():GetSpecialValueFor("radius")
     self.interval   = self:GetAbility():GetSpecialValueFor("interval")
-    local effect_cast = ParticleManager:CreateParticle( "particles/chef_r.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+    local effect_cast = ParticleManager:CreateParticle( "particles/heroes/chef/chef_r_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		0,
@@ -149,10 +144,10 @@ function modifier_chef_r:OnIntervalThink()
             iVisionTeamNumber    = caster:GetTeamNumber(),
         }
         local effects = {
-            "particles/chef_r_proj_1.vpcf",
-            "particles/chef_r_proj_2.vpcf",
-            "particles/chef_r_proj_3.vpcf",
-            "particles/chef_r_proj_4.vpcf"
+            "particles/heroes/chef/chef_r_projectile_1.vpcf",
+            "particles/heroes/chef/chef_r_projectile_2.vpcf",
+            "particles/heroes/chef/chef_r_projectile_3.vpcf",
+            "particles/heroes/chef/chef_r_projectile_4.vpcf"
         }
         proj_info.EffectName = effects[RandomInt(1, 4)]
         ProjectileManager:CreateTrackingProjectile(proj_info)

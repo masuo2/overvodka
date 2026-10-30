@@ -53,7 +53,7 @@ Layer0
 	TextureSelfIllumMask ""
 
 	//---- Normal Map ----
-	TextureNormal "cheater/materials/models/heroes/cheat/molotov_bottle_normal.png"
+	TextureNormal "models/cheater/molotov_bottle_Normal.png"
 
 	//---- Rim ----
 	g_flRimLightScale "1.000"

@@ -1,0 +1,48 @@
+<root>
+    <styles>
+        <include src="file://{resources}/styles/custom_game/update_preview.css" />
+        <include src="s2r://panorama/styles/dotastyles.css" />
+    </styles>
+    <scripts>
+        <include src="file://{resources}/scripts/custom_game/update_preview.js" />
+    </scripts>
+
+    <Panel class="UpdatePreviewRoot" hittest="false">
+        <Panel id="UpdatePreviewPanel" hittest="true">
+            <Panel id="UpdatePreviewImageArea" hittest="false">
+                <Image id="UpdatePreviewImage"
+                    src="file://{images}/custom_game/update_preview/update_preview_bg.jpg"
+                    scaling="stretch-to-fit-x-preserve-aspect" />
+                <Panel id="UpdatePreviewHeader" hittest="false">
+                    <Label id="UpdatePreviewTitle" text="#UpdatePreview_Title" />
+                </Panel>
+                <Button id="UpdatePreviewCloseButton" onactivate="UpdatePreview.Close()" />
+            </Panel>
+
+            <Panel id="UpdatePreviewBody">
+                <Panel id="UpdatePreviewBulletList">
+                    <Panel class="UpdatePreviewBulletRow">
+                        <Label class="UpdatePreviewBullet" text="&#9656;" />
+                        <Label class="UpdatePreviewBulletText" text="#UpdatePreview_Line1" />
+                    </Panel>
+                    <Panel class="UpdatePreviewBulletRow">
+                        <Label class="UpdatePreviewBullet" text="&#9656;" />
+                        <Label class="UpdatePreviewBulletText" text="#UpdatePreview_Line2" />
+                    </Panel>
+                    <Panel class="UpdatePreviewBulletRow">
+                        <Label class="UpdatePreviewBullet" text="&#9656;" />
+                        <Label class="UpdatePreviewBulletText" text="#UpdatePreview_Line3" />
+                    </Panel>
+                    <Panel class="UpdatePreviewBulletRow">
+                        <Label class="UpdatePreviewBullet" text="&#9656;" />
+                        <Label class="UpdatePreviewBulletText" text="#UpdatePreview_Line4" />
+                    </Panel>
+                </Panel>
+
+                <Button id="UpdatePreviewClaimButton" onactivate="UpdatePreview.Claim()">
+                    <Label text="#UpdatePreview_Claim" />
+                </Button>
+            </Panel>
+        </Panel>
+    </Panel>
+</root>

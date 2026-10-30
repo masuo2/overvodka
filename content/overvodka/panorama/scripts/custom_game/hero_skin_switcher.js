@@ -9,7 +9,6 @@ let HeroSkinWarningPanel = null;
 let HeroSkinWarningLabel = null;
 let HeroSkinSubscribeButton = null;
 let HeroSkinSubscribeButtonLabel = null;
-let HeroSkinSubscribeButtonIcon = null;
 let HeroSkinSubscribeButtonPrice = null;
 let HeroSkinSwitcherUpdateToken = 0;
 let HeroSkinSwitcherPulseToken = 0;
@@ -17,67 +16,176 @@ let HeroSkinSwitcherWarningToken = 0;
 let HeroSkinPendingPurchaseItemId = null;
 let HeroSkinPendingEquipItemId = null;
 let HeroSkinPendingEquipRequestItemId = null;
+let OvervodkaFacetSwitcherPanel = null;
+let OvervodkaFacetSwitcherButtons = null;
+let OvervodkaFacetButtonPanels = {};
+let OvervodkaFacetSignature = "";
+let OvervodkaFacetHeroName = "";
+let OvervodkaFacetPendingName = "";
+let OvervodkaFacetPendingToken = 0;
 
-const HEROES_WITH_NO_FACET = {
-    necrolyte: true,
-    skeleton_king: true,
-    bloodseeker: true,
-    ursa: true,
-    zuus: true,
-    tidehunter: true,
-    beastmaster: true,
-    abaddon: true,
-    bounty_hunter: true,
-    warlock: true,
-    antimage: true,
-    morphling: true,
-    faceless_void: true,
-    bristleback: true,
-    nyx_assassin: true,
-    kunkka: true,
-    axe: true,
-    tusk: true,
-    primal_beast: true,
-    mars: true,
-    slardar: true,
-    lion: true,
-    omniknight: true,
-    ogre_magi: true,
-    earthshaker: true,
-    meepo: true,
-    hoodwink: true,
-    phantom_lancer: true,
-    terrorblade: true,
-    ringmaster: true,
-    void_spirit: true,
-    slark: true,
-    spectre: true,
-    puck: true,
-    templar_assassin: true,
-    brewmaster: true,
-    juggernaut: true,
-    tinker: true,
-    winter_wyvern: true,
-    ancient_apparition: true,
-    storm_spirit: true,
-    sniper: true,
-    rattletrap: true,
-    riki: true,
-    rubick: true,
+const OVERVODKA_FACET_COLOR_CLASSES = {
+    red: "FacetColorRed",
+    green: "FacetColorGreen",
+    blue: "FacetColorBlue",
+    purple: "FacetColorPurple",
+    yellow: "FacetColorYellow",
 };
-
-function GetFacetHeroShortName(heroName) {
-    return String(heroName || "").replace(/^npc_dota_hero_/, "");
-}
-
-function HasHeroFacet(heroName) {
-    const heroShortName = GetFacetHeroShortName(heroName);
-    return !!heroShortName && !HEROES_WITH_NO_FACET[heroShortName];
-}
 
 function IsHeroSkinSwitcherGameState() {
     return Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_HERO_SELECTION) ||
         Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_STRATEGY_TIME);
+}
+
+function GetOvervodkaFacetCatalog(heroName) {
+    return heroName ? CustomNetTables.GetTableValue("overvodka_facets", heroName) : null;
+}
+
+function GetOvervodkaFacetPlayerState(playerId) {
+    return CustomNetTables.GetTableValue("overvodka_facets", "player_" + playerId);
+}
+
+function GetOvervodkaFacetEntry(catalog, index) {
+    return catalog ? (catalog[String(index)] || catalog[index]) : null;
+}
+
+function GetOvervodkaFacetSignature(catalog) {
+    const parts = [];
+    const count = Number(catalog && catalog.count) || 0;
+    for (let index = 1; index <= count; index++) {
+        const facet = GetOvervodkaFacetEntry(catalog, index);
+        if (facet) {
+            parts.push([facet.name, facet.icon, facet.color, facet.gradient_id].join(":"));
+        }
+    }
+    return parts.join("|");
+}
+
+function GetOvervodkaFacetColorClass(color) {
+    return OVERVODKA_FACET_COLOR_CLASSES[String(color || "").toLowerCase()] || "FacetColorGray";
+}
+
+function GetOvervodkaFacetGradientClass(gradientId) {
+    const id = Math.max(0, Math.min(3, Number(gradientId) || 0));
+    return "FacetGradient" + id;
+}
+
+function SetOvervodkaFacetButtonState(selectedFacet, locked) {
+    for (const facetName in OvervodkaFacetButtonPanels) {
+        const button = OvervodkaFacetButtonPanels[facetName];
+        if (!button || (button.IsValid && !button.IsValid())) {
+            continue;
+        }
+        button.SetHasClass("IsSelected", facetName === selectedFacet);
+        button.SetHasClass("IsLocked", locked);
+        button.enabled = !locked;
+    }
+}
+
+function SelectOvervodkaFacet(heroName, facetName, button) {
+    const playerId = GetOvervodkaLocalPlayerID();
+    const state = GetOvervodkaFacetPlayerState(playerId);
+    const locked = !IsHeroSkinSwitcherGameState() || !state || state.locked === 1 || state.locked === true;
+    if (locked || state.hero_name !== heroName || (OvervodkaFacetPendingName || state.facet_name) === facetName) {
+        return;
+    }
+
+    OvervodkaFacetPendingName = facetName;
+    const sharedState = GetOvervodkaUiSharedState();
+    const token = Math.max(OvervodkaFacetPendingToken, Number(state.request_id) || 0, sharedState.facetRequestID || 0) + 1;
+    sharedState.facetRequestID = OvervodkaFacetPendingToken = token;
+    SetOvervodkaFacetButtonState(facetName, false);
+    PlayHeroSkinSwitcherButtonFeedback(button);
+    GameEvents.SendCustomGameEventToServer("overvodka_facet_select", { facet_name: facetName, request_id: token });
+
+    $.Schedule(3, function () {
+        if (token !== OvervodkaFacetPendingToken) {
+            return;
+        }
+        OvervodkaFacetPendingName = "";
+        RefreshHeroSkinSwitcherState();
+    });
+}
+
+function RebuildOvervodkaFacetButtons(heroName, catalog) {
+    OvervodkaFacetSwitcherButtons.RemoveAndDeleteChildren();
+    OvervodkaFacetButtonPanels = {};
+
+    const count = Number(catalog && catalog.count) || 0;
+    for (let index = 1; index <= count; index++) {
+        const facet = GetOvervodkaFacetEntry(catalog, index);
+        if (!facet || !facet.name) {
+            continue;
+        }
+
+        const button = $.CreatePanel("Button", OvervodkaFacetSwitcherButtons, "");
+        button.AddClass("OvervodkaFacetButton");
+        button.AddClass(GetOvervodkaFacetColorClass(facet.color));
+        button.AddClass(GetOvervodkaFacetGradientClass(facet.gradient_id));
+
+        const gradient = $.CreatePanel("Panel", button, "");
+        gradient.AddClass("OvervodkaFacetGradient");
+        gradient.hittest = false;
+
+        const content = $.CreatePanel("Panel", button, "");
+        content.AddClass("OvervodkaFacetButtonContent");
+        content.hittest = false;
+
+        if (facet.icon) {
+            const icon = $.CreatePanel("Image", content, "");
+            icon.AddClass("OvervodkaFacetIcon");
+            icon.SetImage("s2r://panorama/images/hud/facets/icons/" + facet.icon + "_png.vtex");
+            icon.hittest = false;
+        }
+
+        const label = $.CreatePanel("Label", content, "");
+        label.AddClass("OvervodkaFacetLabel");
+        label.text = $.Localize("#DOTA_Tooltip_Facet_" + facet.name);
+        label.hittest = false;
+
+        button.SetPanelEvent("onactivate", function () {
+            SelectOvervodkaFacet(heroName, facet.name, button);
+        });
+        button.SetPanelEvent("onmouseover", function () {
+            $.DispatchEvent("DOTAShowTextTooltip", button, $.Localize("#DOTA_Tooltip_Facet_" + facet.name + "_Description"));
+        });
+        button.SetPanelEvent("onmouseout", function () {
+            $.DispatchEvent("DOTAHideTextTooltip");
+        });
+        OvervodkaFacetButtonPanels[facet.name] = button;
+    }
+}
+
+function RefreshOvervodkaFacetSwitcher(heroName, playerId) {
+    const catalog = GetOvervodkaFacetCatalog(heroName);
+    const state = GetOvervodkaFacetPlayerState(playerId);
+    const facetCount = Number(catalog && catalog.count) || 0;
+    const shouldShow = IsHeroSkinSwitcherGameState() && facetCount > 0;
+    HeroSkinSwitcherRoot.SetHasClass("HasManyFacets", shouldShow && facetCount > 2);
+    OvervodkaFacetSwitcherPanel.visible = shouldShow;
+    if (!shouldShow) {
+        OvervodkaFacetPendingName = "";
+        OvervodkaFacetPendingToken++;
+        return false;
+    }
+
+    const signature = GetOvervodkaFacetSignature(catalog);
+    if (OvervodkaFacetHeroName !== heroName || OvervodkaFacetSignature !== signature) {
+        OvervodkaFacetHeroName = heroName;
+        OvervodkaFacetSignature = signature;
+        OvervodkaFacetPendingName = "";
+        OvervodkaFacetPendingToken++;
+        RebuildOvervodkaFacetButtons(heroName, catalog);
+    }
+
+    if (state && state.hero_name === heroName && Number(state.request_id) === OvervodkaFacetPendingToken) {
+        OvervodkaFacetPendingName = "";
+        OvervodkaFacetPendingToken++;
+    }
+    const locked = !state || state.hero_name !== heroName || state.locked === 1 || state.locked === true;
+    const selectedFacet = OvervodkaFacetPendingName || (state && state.hero_name === heroName ? state.facet_name : "");
+    SetOvervodkaFacetButtonState(selectedFacet, locked);
+    return true;
 }
 
 function EnsureHeroSkinSwitcherOriginalParent() {
@@ -151,12 +259,15 @@ function EnsureHeroSkinSwitcherPanels() {
         HeroSkinSubscribeButtonLabel &&
         HeroSkinSubscribeButtonLabel.IsValid &&
         HeroSkinSubscribeButtonLabel.IsValid() &&
-        HeroSkinSubscribeButtonIcon &&
-        HeroSkinSubscribeButtonIcon.IsValid &&
-        HeroSkinSubscribeButtonIcon.IsValid() &&
         HeroSkinSubscribeButtonPrice &&
         HeroSkinSubscribeButtonPrice.IsValid &&
-        HeroSkinSubscribeButtonPrice.IsValid()
+        HeroSkinSubscribeButtonPrice.IsValid() &&
+        OvervodkaFacetSwitcherPanel &&
+        OvervodkaFacetSwitcherPanel.IsValid &&
+        OvervodkaFacetSwitcherPanel.IsValid() &&
+        OvervodkaFacetSwitcherButtons &&
+        OvervodkaFacetSwitcherButtons.IsValid &&
+        OvervodkaFacetSwitcherButtons.IsValid()
     ) {
         return true;
     }
@@ -170,8 +281,9 @@ function EnsureHeroSkinSwitcherPanels() {
     HeroSkinWarningLabel = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinSwitcherWarningLabel");
     HeroSkinSubscribeButton = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinSubscribeButton");
     HeroSkinSubscribeButtonLabel = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinSubscribeButtonLabel");
-    HeroSkinSubscribeButtonIcon = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinSubscribeButtonIcon");
     HeroSkinSubscribeButtonPrice = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinSubscribeButtonPrice");
+    OvervodkaFacetSwitcherPanel = HeroSkinSwitcherRoot.FindChildTraverse("OvervodkaFacetSwitcher");
+    OvervodkaFacetSwitcherButtons = HeroSkinSwitcherRoot.FindChildTraverse("OvervodkaFacetSwitcherButtons");
 
     return !!(
         HeroSkinSwitcherPanel &&
@@ -183,8 +295,9 @@ function EnsureHeroSkinSwitcherPanels() {
         HeroSkinWarningLabel &&
         HeroSkinSubscribeButton &&
         HeroSkinSubscribeButtonLabel &&
-        HeroSkinSubscribeButtonIcon &&
-        HeroSkinSubscribeButtonPrice
+        HeroSkinSubscribeButtonPrice &&
+        OvervodkaFacetSwitcherPanel &&
+        OvervodkaFacetSwitcherButtons
     );
 }
 
@@ -255,8 +368,8 @@ function RefreshHeroSkinSwitcherPreviewModel(heroName) {
         unit: desiredUnit,
         particleonly: "false",
         renderdeferred: "false",
-        antialias: "true",
-        renderwaterreflections: "true",
+        antialias: "false",
+        renderwaterreflections: "false",
         allowrotation: "true"
     });
     customModelPanel.SetAttributeString("overvodka_unit", desiredUnit);
@@ -303,7 +416,8 @@ function ApplyHeroSkinSwitcherSelection(heroName, equipSpecialSkin) {
 }
 
 function RequestHeroSkinSwitcherPreviewSound(heroName, equipSpecialSkin) {
-    if (heroName !== "npc_dota_hero_morphling" && heroName !== "npc_dota_hero_bounty_hunter") {
+    const config = GetHeroSkinConfig(heroName);
+    if (!config || !config.pickSoundBase) {
         return;
     }
 
@@ -366,7 +480,7 @@ function PlayHeroSkinSwitcherButtonFeedback(buttonPanel) {
 }
 
 function OpenHeroSkinPrimeSubscribe() {
-    $.DispatchEvent("ExternalBrowserGoToURL", "https://t.me/overvodka_bot");
+    $.DispatchEvent("ExternalBrowserGoToURL", "https://overvodka.com/donate?category=prime");
 }
 
 function GetHeroSkinActionState(heroName, playerId) {
@@ -380,7 +494,6 @@ function GetHeroSkinActionState(heroName, playerId) {
             kind: "prime",
             warningTextToken: "#HeroSkinToggle_PrimeOnly",
             buttonTextToken: "#Store_Need_Prime_Button",
-            iconSrc: "file://{images}/custom_game/tg_icon.png",
             priceText: "",
         };
     }
@@ -391,7 +504,6 @@ function GetHeroSkinActionState(heroName, playerId) {
         kind: "purchase",
         warningTextToken: "#HeroSkinToggle_NotOwned",
         buttonTextToken: "#Store_Buy_Item",
-        iconSrc: "file://{images}/custom_game/subscribe_button.png",
         priceText: typeof priceValue !== "undefined" && priceValue !== null ? String(priceValue) : "",
     };
 }
@@ -419,6 +531,9 @@ function OnHeroSkinActionButtonClick(heroName, playerId) {
 
 function RefreshHeroSkinSwitcherState() {
     UpdateHeroSkinSwitcherDock();
+    if (typeof RefreshSelectedHeroSkinName === "function") {
+        RefreshSelectedHeroSkinName();
+    }
     if (!EnsureHeroSkinSwitcherPanels()) {
         return;
     }
@@ -426,14 +541,16 @@ function RefreshHeroSkinSwitcherState() {
     const heroName = GetHeroSkinSwitcherLocalHeroName();
     const localPlayerId = GetOvervodkaLocalPlayerID();
     const config = GetHeroSkinConfig(heroName);
-    const shouldShow = IsHeroSkinSwitcherGameState() && !!config;
-    const heroHasFacet = HasHeroFacet(heroName);
+    const shouldShowSkin = IsHeroSkinSwitcherGameState() && !!config;
+    const shouldShowFacets = RefreshOvervodkaFacetSwitcher(heroName, localPlayerId);
+    const shouldShowRoot = shouldShowSkin || shouldShowFacets;
 
-    HeroSkinSwitcherRoot.SetHasClass("Visible", shouldShow);
-    HeroSkinSwitcherRoot.SetHasClass("HasFacet", heroHasFacet);
-    HeroSkinSwitcherRoot.visible = shouldShow;
+    HeroSkinSwitcherPanel.visible = shouldShowSkin;
+    HeroSkinSwitcherRoot.SetHasClass("Visible", shouldShowRoot);
+    HeroSkinSwitcherRoot.SetHasClass("HasFacetsOnly", shouldShowFacets && !shouldShowSkin);
+    HeroSkinSwitcherRoot.visible = shouldShowRoot;
 
-    if (!shouldShow) {
+    if (!shouldShowSkin) {
         ClearHeroSkinSwitcherPreviewModel();
         HideHeroSkinPrimeWarning();
         HeroSkinSubscribeButton.SetHasClass("Visible", false);
@@ -468,7 +585,6 @@ function RefreshHeroSkinSwitcherState() {
     HeroSkinSubscribeButton.hittest = shouldShowSubscribeButton;
     HeroSkinSubscribeButtonLabel.text = $.Localize(actionState ? actionState.buttonTextToken : "#Store_Need_Prime_Button");
     HeroSkinSubscribeButtonPrice.text = actionState ? actionState.priceText : "";
-    HeroSkinSubscribeButtonIcon.SetImage(actionState ? actionState.iconSrc : "file://{images}/custom_game/tg_icon.png");
     HeroSkinSubscribeButton.SetPanelEvent("onactivate", function () {
         OnHeroSkinActionButtonClick(heroName, localPlayerId);
     });
@@ -509,7 +625,9 @@ function RunHeroSkinSwitcherUpdateLoop() {
         }
 
         RefreshHeroSkinSwitcherState();
-        $.Schedule(0.1, Tick);
+        if (Game.GameStateIsBefore(DOTA_GameState.DOTA_GAMERULES_STATE_PRE_GAME)) {
+            $.Schedule(0.25, Tick);
+        }
     }
 
     Tick();
@@ -518,6 +636,9 @@ function RunHeroSkinSwitcherUpdateLoop() {
 (function () {
     GameEvents.Subscribe("dota_player_hero_selection_dirty", RefreshHeroSkinSwitcherState);
     GameEvents.Subscribe("dota_player_update_hero_selection", RefreshHeroSkinSwitcherState);
+    CustomNetTables.SubscribeNetTableListener("overvodka_facets", function () {
+        RefreshHeroSkinSwitcherState();
+    });
     GameEvents.Subscribe("store_buy_response", function (data) {
         const itemId = data && data.item_id ? data.item_id : HeroSkinPendingPurchaseItemId;
         if (!itemId || itemId !== HeroSkinPendingPurchaseItemId) {

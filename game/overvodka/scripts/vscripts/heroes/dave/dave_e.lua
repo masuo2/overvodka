@@ -7,7 +7,7 @@ function dave_e:Precache(context)
     PrecacheResource( "particle", "particles/units/heroes/hero_medusa/medusa_mana_shield_impact.vpcf", context )
     PrecacheResource( "particle", "particles/units/heroes/hero_medusa/medusa_mana_shield.vpcf", context )
     PrecacheResource( "particle", "particles/units/heroes/hero_medusa/medusa_mana_shield_buff.vpcf", context )
-    PrecacheResource( "particle", "particles/dave_e_scepter.vpcf", context)
+    PrecacheResource( "particle", "particles/heroes/dave/dave_e_scepter_impact.vpcf", context)
     PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_medusa.vsndevts", context )
 end
 
@@ -69,7 +69,7 @@ function dave_e:OnSpellStart()
     for _,ally in ipairs(allies) do
         ally:AddNewModifier( caster, self, "modifier_dave_e_barrier", barrier_kv )
     end
-    local effect_cast = ParticleManager:CreateParticle( "particles/dave_e_scepter.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
+    local effect_cast = ParticleManager:CreateParticle( "particles/heroes/dave/dave_e_scepter_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
     ParticleManager:SetParticleControl( effect_cast, 0, caster:GetAbsOrigin() )
     ParticleManager:SetParticleControl( effect_cast, 1, caster:GetAbsOrigin() )
     ParticleManager:ReleaseParticleIndex( effect_cast )

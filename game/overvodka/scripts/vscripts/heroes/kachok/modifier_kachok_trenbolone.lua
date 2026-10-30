@@ -24,7 +24,7 @@ function modifier_kachok_trenbolone:OnCreated( kv )
     ParticleManager:SetParticleControl(transformParticle, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(transformParticle)
 
-    local p = ParticleManager:CreateParticle("particles/kachok_trenbolone.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local p = ParticleManager:CreateParticle("particles/heroes/kachok/kachok_trenbolone_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     self:AddParticle(p, false, false, -1, false, false)
 end
 

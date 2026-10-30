@@ -5,7 +5,7 @@ bikov_q = class({})
 
 function bikov_q:Precache(ctx)
     PrecacheUnitByNameSync("npc_igor", ctx)
-    PrecacheResource("soundfile", "soundevents/bikov_sounds.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/bikov_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_viper/viper_nose_dive_aoe.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_furion/furion_curse_of_forest_debuff_magic.vpcf", ctx)
 end

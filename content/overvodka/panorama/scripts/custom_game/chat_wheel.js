@@ -279,51 +279,18 @@ function SetCursorToCenter(){
 
 function OnSayLine(event){
     if(IsPlayerMuted(event.caller_player)){return}
-    
-    let ItemInfo = ItemsList[event.item_id]
-    if(ItemInfo){
-        let Info = Game.GetPlayerInfo(event.caller_player)
-        let HeroName = Info.player_selected_hero
-        let playerColor = GetHEXPlayerColor(event.caller_player)
-        let OvervodkaName = GetOvervodkaHeroName(HeroName)
+    const ItemInfo = ItemsList[event.item_id];
+    if (!ItemInfo || !Game.GetPlayerInfo(event.caller_player)) return;
 
-        let SoundIcon = ``
-
-        if(ItemInfo.Type == CHAT_WHEEL_TYPES.SOUND){
-            Game.EmitSound(ItemInfo.Sound)
-            SoundIcon = `<img class='SoundIconChat' src='s2r://panorama/images/hud/reborn/icon_scoreboard_mute_sound_psd.vtex'> `
-        }else{
-            SoundIcon = `<img class='SoundIconChat' src='s2r://panorama/images/control_icons/chat_wheel_icon_png.vtex'> `
-        }
-
-        let playerName = EscapeCustomChatHtml(Info.player_name)
-        let lineText = EscapeCustomChatHtml($.Localize(`#CUSTOM_CHAT_WHEEL_Item_${ItemInfo.Name}`))
-        let Text = `<font color='${playerColor}'>${playerName}</font>: ${SoundIcon}${lineText}`
-
-        let ChatLines = DotaHUD.FindChildTraverse("ChatLinesPanel")
-        if(ChatLines){
-            let msgPanel = $.CreatePanel("Panel", ChatLines, "", {class:"OvervodkaChatLine"})
-            msgPanel.BLoadLayout("file://{resources}/layout/custom_game/custom_chat_line.xml", false, false)
-            msgPanel.hittest = false
-            msgPanel.hittestchildren = false
-    
-            let HeroImage = msgPanel.FindChildTraverse("HeroImage")
-    
-            HeroImage.SetImage( "file://{images}/heroes/" + OvervodkaName + ".png" );
-    
-            msgPanel.SetDialogVariable("text", Text)
-            $.Schedule(5, function(){
-                if (!msgPanel || !msgPanel.IsValid()) return
-                msgPanel.AddClass("ExpireThisAfter")
-                msgPanel.DeleteAsync(0.35)
-            })
-        }
-    }
-    // let InfoTipped = Game.GetPlayerInfo(event.tipped_player)
-    // let playerColor = GetHEXPlayerColor(event.tips_player)
-    // let TippedPlayerColor = GetHEXPlayerColor(event.tipped_player)
-    // let OvervodkaName = GetOvervodkaHeroName(HeroName)
-    // let Text = `<font color='${playerColor}'>${Info.player_name}</font> ${$.Localize('#PLAYER_HUD_TIPPED')} <font color='${TippedPlayerColor}'>${InfoTipped.player_name}</font>. ${$.Localize('#PLAYER_HUD_TIPPED_Text')}`
+    const isSound = ItemInfo.Type == CHAT_WHEEL_TYPES.SOUND;
+    if (isSound) Game.EmitSound(ItemInfo.Sound);
+    const icon = isSound
+        ? "s2r://panorama/images/hud/reborn/icon_scoreboard_mute_sound_psd.vtex"
+        : "s2r://panorama/images/control_icons/chat_wheel_icon_png.vtex";
+    const text = EscapeCustomChatHtml($.Localize(`#CUSTOM_CHAT_WHEEL_Item_${ItemInfo.Name}`));
+    // Native chat flag 2 selects the all-chat header; recipients are still chosen by Lua.
+    $.DispatchEvent("DOTAChatMessagePrintf", `<img class='ChatWheelIcon' src='${icon}'> ${text}`,
+        event.caller_player, ItemInfo.ForAll == 1 ? 2 : 0);
 }
 
 function Updater(){

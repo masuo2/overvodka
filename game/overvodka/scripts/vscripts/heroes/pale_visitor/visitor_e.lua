@@ -14,7 +14,6 @@ end
 function visitor_e:Precache(ctx)
     PrecacheResource("particle", "particles/econ/items/venomancer/mechamancer/mechamancer_gale_impact.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_venomancer/venomancer_noxious_plague_slow.vpcf", ctx)
-    PrecacheResource("soundfile", "soundevents/visitor_sounds.vsndevts", ctx)
 end
 
 function visitor_e:OnOrbImpact(params)

@@ -2,6 +2,8 @@ LinkLuaModifier( "modifier_cheater_rage", "heroes/cheater/cheater_rage", LUA_MOD
 
 cheater_rage = class({})
 
+
+
 function cheater_rage:OnSpellStart()
 	local caster = self:GetCaster()
 	local duration = self:GetSpecialValueFor( "duration" )

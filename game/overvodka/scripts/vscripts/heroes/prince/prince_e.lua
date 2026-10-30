@@ -13,8 +13,7 @@ function prince_e:Precache(ctx)
     PrecacheResource("particle", "particles/neutral_fx/skeleton_spawn.vpcf", ctx)
     PrecacheResource("model", "models/prince/tron_shard.vmdl", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_undying.vsndevts", ctx)
-    PrecacheResource("soundfile", "soundevents/prince_sounds.vsndevts", ctx)
-    PrecacheResource("particle", "particles/prince_e.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/prince/prince_e_throne_ambient.vpcf", ctx)
 end
 
 function prince_e:GetCooldown(level)
@@ -39,7 +38,7 @@ function prince_e:OnSpellStart()
     if not global_sounds_muted then
         EmitSoundOnLocationWithCaster(cursor_point, "prince_e", self:GetCaster())
     end
-    local effect_cast = ParticleManager:CreateParticle("particles/prince_e_ping.vpcf", PATTACH_WORLDORIGIN, self:GetCaster())
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/prince/prince_e_spawn_warning.vpcf", PATTACH_WORLDORIGIN, self:GetCaster())
     ParticleManager:SetParticleControl(effect_cast, 0, cursor_point)
     ParticleManager:SetParticleControl(effect_cast, 7, Vector(255, 0, 0))
     ParticleManager:ReleaseParticleIndex(effect_cast)
@@ -372,7 +371,7 @@ function modifier_prince_e:OnIntervalThink()
 end
 
 function modifier_prince_e:GetEffectName()
-    return "particles/prince_e.vpcf"
+    return "particles/heroes/prince/prince_e_throne_ambient.vpcf"
 end
 
 function modifier_prince_e:GetEffectAttachType()

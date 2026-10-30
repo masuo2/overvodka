@@ -1,5 +1,4 @@
 LinkLuaModifier("modifier_visitor_r",           "heroes/pale_visitor/visitor_r", LUA_MODIFIER_MOTION_NONE)
-LinkLuaModifier("modifier_visitor_r_cooldown",  "heroes/pale_visitor/visitor_r", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_visitor_r_aura",      "heroes/pale_visitor/visitor_r", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_visitor_r_night_buff","heroes/pale_visitor/visitor_r", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_visitor_burn",        "heroes/pale_visitor/visitor_r", LUA_MODIFIER_MOTION_NONE)
@@ -8,7 +7,6 @@ LinkLuaModifier("modifier_visitor_r_permanent", "heroes/pale_visitor/visitor_r",
 visitor_r = class({})
 
 function visitor_r:Precache(ctx)
-    PrecacheResource("soundfile", "soundevents/visitor_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/econ/items/phoenix/phoenix_ti10_immortal/phoenix_ti10_fire_spirit_ground.vpcf", ctx)
 	PrecacheResource("particle", "particles/units/heroes/hero_phoenix/phoenix_supernova_radiance.vpcf", ctx)
 	PrecacheResource("particle", "particles/econ/items/batrider/crownfall_immortal/batrider_crownfall_immortal_stickynapalm_debuff.vpcf", ctx)
@@ -48,16 +46,9 @@ function visitor_r:OnToggle()
 			self.modifier:Destroy()
 		end
 		self.modifier = nil
-		caster:AddNewModifier(caster, self, "modifier_visitor_r_cooldown", {duration = self:GetEffectiveCooldown(self:GetLevel())}) -- needs checking
 		self:UseResources(false, false, false, true)
 	end
 end
-
-modifier_visitor_r_cooldown = class({})
-
-function modifier_visitor_r_cooldown:IsHidden() return true end
-function modifier_visitor_r_cooldown:IsPurgable() return false end
-function modifier_visitor_r_cooldown:RemoveOnDeath() return false end
 
 modifier_visitor_r = class({})
 
@@ -72,15 +63,6 @@ function modifier_visitor_r:OnCreated()
     self.hp_dmg_pct = self.ability:GetSpecialValueFor("hp_damage_pct")
 
     if not IsServer() then return end
-    local fountainEntities = Entities:FindAllByClassname("ent_dota_fountain")
-	for _,fountainEnt in pairs( fountainEntities ) do
-		if fountainEnt:GetTeamNumber() == self.parent:GetTeamNumber() then
-            self.fountain = fountainEnt
-            self.fountain:AddNewModifier(self.parent, self.ability, "modifier_generic_disarmed_lua", {duration = 999})
-			break
-		end
-    end
-
     self.aura = self.parent:AddNewModifier(self.parent, self.ability, "modifier_visitor_r_aura", {})
 	self.is_day = GameRules:IsDaytime()
 	if self.is_day then
@@ -126,10 +108,10 @@ function modifier_visitor_r:OnIntervalThink()
 
 		local units = FindUnitsInRadius(
 			caster:GetTeamNumber(),
-			Vector(0,0,0),
+			caster:GetAbsOrigin(),
 			nil,
-			FIND_UNITS_EVERYWHERE,
-			DOTA_UNIT_TARGET_TEAM_BOTH,
+			self.ability:GetSpecialValueFor("radius"),
+			DOTA_UNIT_TARGET_TEAM_ENEMY,
 			DOTA_UNIT_TARGET_HERO,
 			DOTA_UNIT_TARGET_FLAG_INVULNERABLE,
 			FIND_ANY_ORDER,
@@ -173,11 +155,6 @@ function modifier_visitor_r:OnDestroy()
 		self.aura:Destroy()
         self.aura = nil
 	end
-    Timers:CreateTimer(self.ability:GetEffectiveCooldown(self.ability:GetLevel()), function()
-        if self.fountain then
-            self.fountain:RemoveModifierByName("modifier_generic_disarmed_lua")
-        end
-    end)
 end
 
 
@@ -288,11 +265,11 @@ function modifier_visitor_r_aura:GetAuraRadius()
     if GameRules:IsDaytime() then
         return 0
     end
-    return 99999
+    return self:GetAbility():GetSpecialValueFor("radius")
 end
 
 function modifier_visitor_r_aura:GetAuraSearchTeam()
-    return DOTA_UNIT_TARGET_TEAM_BOTH
+    return DOTA_UNIT_TARGET_TEAM_ENEMY
 end
 
 function modifier_visitor_r_aura:GetAuraSearchType()

@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_flash_innate", "heroes/flash/flash_innate", LUA_MODIFI
 
 flash_innate = class({})
 
+
+
 function flash_innate:GetIntrinsicModifierName()
     return "modifier_flash_innate"
 end

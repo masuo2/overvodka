@@ -1233,7 +1233,7 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/riki_crownfall_immortal_tricks_burst_flash_new.vpcf"
+			m_ChildRef = resource:"particles/common/impacts/tricks_burst_flash.vpcf"
 			m_flDelay = 0.15
 		},
 	]

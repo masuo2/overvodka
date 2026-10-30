@@ -37,20 +37,6 @@
     text-shadow: 0px 0px 12px #978313;
 }
 
-#TimerBg
-{
-	wash-color: #222222;
-}
-
-#TimerBg,
-#TimerRing
-{
-	width: 70px;
-	height: 70px;
-	margin-top: 2px;
-	horizontal-align: center;
-}
-
 #TimerLabel
 {
 	margin-top: 70px;
@@ -256,18 +242,32 @@
     visibility: visible;
 }
 
-.HeroSkinSwitcherRoot.HasFacet #HeroSkinSwitcher
-{
-    margin-bottom: 255px;
-}
-
-#HeroSkinSwitcher
+#HeroCustomizationStack
 {
     width: fit-children;
     horizontal-align: left;
     vertical-align: bottom;
     margin-bottom: 45px;
     margin-left: 12.5%;
+    flow-children: down;
+    overflow: noclip;
+}
+
+.HeroSkinSwitcherRoot.HasFacetsOnly #HeroCustomizationStack
+{
+    margin-bottom: 10%;
+}
+
+.HeroSkinSwitcherRoot.HasManyFacets #HeroCustomizationStack
+{
+    margin-left: 8%;
+}
+
+#HeroSkinSwitcher
+{
+    width: fit-children;
+    horizontal-align: left;
+    margin-top: 60px;
     flow-children: down;
     padding: 0px;
     background-color: none;
@@ -313,7 +313,8 @@
     text-shadow: 0px 1px 2px #000000cc;
 }
 
-#HeroSkinSwitcherTitle
+#HeroSkinSwitcherTitle,
+#OvervodkaFacetSwitcherTitle
 {
     width: 100%;
     horizontal-align: left;
@@ -399,6 +400,152 @@
     pre-transform-scale2d: 0.95;
     brightness: 1.16;
     box-shadow: fill #f0cb7355 0px 0px 14px 0px;
+}
+
+#OvervodkaFacetSwitcher
+{
+    width: fit-children;
+    horizontal-align: left;
+    flow-children: down;
+    overflow: noclip;
+    visibility: collapse;
+}
+
+#OvervodkaFacetSwitcherButtons
+{
+    width: fit-children;
+    horizontal-align: left;
+    flow-children: right;
+    overflow: noclip;
+}
+
+.OvervodkaFacetButton
+{
+    min-width: 162px;
+    height: 48px;
+    margin-right: 10px;
+    flow-children: none;
+    border: 1px solid #9b8c70cc;
+    border-radius: 6px;
+    box-shadow: fill #00000077 0px 2px 8px 0px;
+    pre-transform-scale2d: 1;
+    transition-property: pre-transform-scale2d, brightness, border, box-shadow;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-in-out;
+    overflow: clip;
+}
+
+.OvervodkaFacetButton.FacetColorRed
+{
+    background-color: #4d1d1d;
+}
+
+.OvervodkaFacetButton.FacetColorGreen
+{
+    background-color: #183d2a;
+}
+
+.OvervodkaFacetButton.FacetColorBlue
+{
+    background-color: #172f4d;
+}
+
+.OvervodkaFacetButton.FacetColorPurple
+{
+    background-color: #392047;
+}
+
+.OvervodkaFacetButton.FacetColorYellow
+{
+    background-color: #4b3c17;
+}
+
+.OvervodkaFacetButton.FacetColorGray
+{
+    background-color: #30343a;
+}
+
+.OvervodkaFacetGradient
+{
+    width: 100%;
+    height: 100%;
+    opacity: 0.9;
+}
+
+.FacetGradient0 .OvervodkaFacetGradient
+{
+    background-color: gradient(linear, 0% 0%, 100% 100%, from(#ffffff1c), color-stop(0.52, #ffffff03), to(#00000055));
+}
+
+.FacetGradient1 .OvervodkaFacetGradient
+{
+    background-color: gradient(linear, 0% 100%, 100% 0%, from(#00000055), color-stop(0.48, #ffffff08), to(#ffffff22));
+}
+
+.FacetGradient2 .OvervodkaFacetGradient
+{
+    background-color: gradient(radial, 20% 50%, 0% 0%, 100% 100%, from(#ffffff2a), color-stop(0.45, #ffffff06), to(#00000066));
+}
+
+.FacetGradient3 .OvervodkaFacetGradient
+{
+    background-color: gradient(radial, 80% 20%, 0% 0%, 100% 100%, from(#ffffff24), color-stop(0.48, #ffffff04), to(#00000066));
+}
+
+.OvervodkaFacetButtonContent
+{
+    width: fit-children;
+    height: 100%;
+    align: center center;
+    flow-children: right;
+    padding: 0px 15px;
+}
+
+.OvervodkaFacetIcon
+{
+    width: 28px;
+    height: 28px;
+    vertical-align: center;
+    margin-right: 9px;
+    wash-color: #f2ead5;
+    img-shadow: 0px 1px 3px #000000aa;
+}
+
+.OvervodkaFacetLabel
+{
+    vertical-align: center;
+    color: #f5ecd8;
+    font-size: 14px;
+    font-weight: semi-bold;
+    text-shadow: 0px 1px 3px #000000dd;
+}
+
+.OvervodkaFacetButton:hover
+{
+    pre-transform-scale2d: 1.04;
+    brightness: 1.15;
+    border: 1px solid #dfc98add;
+    box-shadow: fill #e2c06a28 0px 0px 10px 0px;
+}
+
+.OvervodkaFacetButton:active,
+.OvervodkaFacetButton.ButtonPulse
+{
+    pre-transform-scale2d: 0.96;
+    brightness: 0.95;
+}
+
+.OvervodkaFacetButton.IsSelected
+{
+    border: 2px solid #f0d58f;
+    box-shadow: fill #f0cb7355 0px 0px 13px 0px;
+    brightness: 1.12;
+}
+
+.OvervodkaFacetButton.IsLocked
+{
+    saturation: 0.55;
+    brightness: 0.75;
 }
 
 #HeroSkinBaseButtonLabel,

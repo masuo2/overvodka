@@ -7,12 +7,26 @@ local function Rotate2D(vec, degrees)
     return Vector(vec.x * c - vec.y * s, vec.x * s + vec.y * c, 0)
 end
 
+function serega_sven:GetProjectileAngles()
+    return { 0, 30, -30 }
+end
+
+function serega_sven:Spawn()
+    CustomIndicator:RegisterLinear(self, { radius = "width", target = true,
+        angles = function(ability) return ability:GetProjectileAngles() end,
+        range = function(ability, position, target)
+            local caster = ability:GetCaster()
+            local distance = ability:GetCastRange(caster:GetAbsOrigin(), target) + caster:GetCastRangeBonus()
+            return distance > 0 and distance or 750
+        end })
+end
+
 function serega_sven:Precache(ctx)
 	PrecacheResource("particle", "particles/econ/items/nyx_assassin/nyx_assassin_ti6/nyx_assassin_impale_ti6.vpcf", ctx)
 	PrecacheResource("particle", "particles/econ/items/nyx_assassin/nyx_assassin_ti6/nyx_assassin_impale_hit_ti6.vpcf", ctx)
 	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_lion.vsndevts", ctx)
-	PrecacheResource("soundfile", "soundevents/serega_sven.vsndevts", ctx)
-	PrecacheResource("model", "litvin/models/heroes/lit/sven_new.vmdl", ctx)
+	PrecacheResource("soundfile", "soundevents/heroes/pirat_sounds.vsndevts", ctx)
+	PrecacheResource("model", "models/litvin/sven_new.vmdl", ctx)
 end
 
 function serega_sven:OnSpellStart()
@@ -65,9 +79,7 @@ function serega_sven:OnSpellStart()
         })
     end
 
-    Fire(dir)
-    Fire(Rotate2D(dir,  30))
-    Fire(Rotate2D(dir, -30))
+    for _, angle in ipairs(self:GetProjectileAngles()) do Fire(Rotate2D(dir, angle)) end
 
     EmitSoundOn("serega_sven", caster)
 end
@@ -130,5 +142,5 @@ function modifier_serega_sven:DeclareFunctions()
 end
 
 function modifier_serega_sven:GetModifierModelChange()
-    return "litvin/models/heroes/lit/sven_new.vmdl"
+    return "models/litvin/sven_new.vmdl"
 end

@@ -2,9 +2,15 @@ LinkLuaModifier( "modifier_chara_w", "heroes/chara/chara_w", LUA_MODIFIER_MOTION
 
 chara_w = class({})
 
+function chara_w:Spawn()
+    CustomIndicator:RegisterLinear(self, { range = "range", radius = "radius", angles = function(ability)
+        if ability:GetSpecialValueFor("more_waves") > 0 then return { 0, 45, -45 } end
+        return { 0 }
+    end })
+end
+
 function chara_w:Precache(ctx)
-    PrecacheResource( "soundfile", "soundevents/chara_sounds.vsndevts", ctx )
-    PrecacheResource( "particle", "particles/chara_w.vpcf", ctx )
+    PrecacheResource( "particle", "particles/heroes/chara/chara_w_projectile.vpcf", ctx )
 end
 
 function chara_w:OnSpellStart()
@@ -34,7 +40,7 @@ function chara_w:OnSpellStart()
             iUnitTargetType  = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
             iUnitTargetFlags = DOTA_UNIT_TARGET_FLAG_NONE,
 
-            EffectName   = "particles/chara_w.vpcf",
+            EffectName   = "particles/heroes/chara/chara_w_projectile.vpcf",
             fDistance    = distance,
             fStartRadius = width,
             fEndRadius   = width,

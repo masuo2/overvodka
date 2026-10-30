@@ -3,7 +3,6 @@ LinkLuaModifier( "modifier_bred", "heroes/stariy/modifier_bred", LUA_MODIFIER_MO
 
 function stariy_bred:Precache(context)
 	PrecacheResource( "particle", "particles/events/muerta_ofrenda/muerta_death_reckoning_flames_green.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/stariy_bred.vsndevts", context )
 end
 
 function stariy_bred:OnSpellStart()

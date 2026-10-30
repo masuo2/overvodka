@@ -1,4 +1,9 @@
 batya_radiance = class({})
+
+function batya_radiance:Precache(context)
+	PrecacheResource("particle", "particles/econ/items/pudge/pudge_immortal_arm/pudge_immortal_arm_rot_gold.vpcf", context)
+end
+
 LinkLuaModifier( "modifier_batya_radiance", "heroes/zolo/batya_radiance", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_batya_radiance_debuff", "heroes/zolo/batya_radiance", LUA_MODIFIER_MOTION_NONE )
 

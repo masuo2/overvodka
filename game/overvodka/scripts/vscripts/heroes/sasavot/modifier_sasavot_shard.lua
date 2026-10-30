@@ -55,9 +55,9 @@ function modifier_sasavot_shard:StatusEffectPriority()
 end
 
 function modifier_sasavot_shard:PlayEffects()
-	local particle_cast = "particles/doom_bringer_doom_sasavot.vpcf"
+	local particle_cast = "particles/heroes/sasavot/sasavot_shard_debuff.vpcf"
 	local sound_cast = "sasavot_shard"
-	local effect_cast = assert(loadfile("rubick_spell_steal_lua/rubick_spell_steal_lua_arcana"))(self, particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+	local effect_cast = ParticleManager:CreateParticle(particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
 	self:AddParticle(
 		effect_cast,
 		false,

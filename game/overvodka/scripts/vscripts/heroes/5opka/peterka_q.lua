@@ -4,11 +4,11 @@ LinkLuaModifier("modifier_telka", "heroes/5opka/peterka_q", LUA_MODIFIER_MOTION_
 peterka_q = class({})
 
 function peterka_q:Precache(context)
-	PrecacheResource("particle", "particles/peterka_q.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/5opka/peterka_q_blink_cast.vpcf", context)
 	PrecacheResource("particle", "particles/econ/events/ti10/fountain_regen_ti10_golden_sparkles.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/antimage/antimage_ti7_golden/antimage_blink_start_ti7_golden.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/tuskarr/tusk_ti9_immortal/tusk_ti9_golden_walruspunch_start.vpcf", context)
-	PrecacheResource("soundfile", "soundevents/peterka_q.vsndevts", context)
+	PrecacheResource("soundfile", "soundevents/heroes/5opka_sounds.vsndevts", context)
 end
 
 function peterka_q:OnSpellStart()
@@ -71,7 +71,7 @@ function modifier_peterka_q:OnDestroy()
 end
 
 function modifier_peterka_q:PlayEffects()
-	local effect_cast = ParticleManager:CreateParticle("particles/peterka_q.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+	local effect_cast = ParticleManager:CreateParticle("particles/heroes/5opka/peterka_q_blink_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
 end
 
 function modifier_peterka_q:GetEffectName()

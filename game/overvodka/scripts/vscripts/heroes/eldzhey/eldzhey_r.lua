@@ -3,9 +3,8 @@ LinkLuaModifier("modifier_eldzhey_r", "heroes/eldzhey/eldzhey_r.lua", LUA_MODIFI
 eldzhey_r = class({})
 
 function eldzhey_r:Precache(context)
-    PrecacheResource("particle", "particles/eldzhey_r.vpcf", context)
-    PrecacheResource("particle", "particles/leshrac_disco_tnt_new.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/jinsi.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/eldzhey/eldzhey_r_pulse.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/eldzhey/eldzhey_r_zone.vpcf", context)
 end
 
 function eldzhey_r:GetAOERadius()
@@ -47,7 +46,7 @@ function modifier_eldzhey_r:OnCreated(kv)
 
     self.center = self.parent:GetAbsOrigin()
 
-    local pfx = ParticleManager:CreateParticle("particles/leshrac_disco_tnt_new.vpcf", PATTACH_WORLDORIGIN, nil)
+    local pfx = ParticleManager:CreateParticle("particles/heroes/eldzhey/eldzhey_r_zone.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(pfx, 0, self.center)
     ParticleManager:SetParticleControl(pfx, 2, Vector(self.radius - 75, 0, 0))
     self:AddParticle(pfx, false, false, -1, false, false)
@@ -74,7 +73,7 @@ function modifier_eldzhey_r:Knock()
     local center = self.center or self.parent:GetAbsOrigin()
     local radius = self.radius
 
-    local particle = ParticleManager:CreateParticle("particles/eldzhey_r.vpcf", PATTACH_WORLDORIGIN, nil)
+    local particle = ParticleManager:CreateParticle("particles/heroes/eldzhey/eldzhey_r_pulse.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(particle, 0, center)
     ParticleManager:SetParticleControl(particle, 1, Vector(radius, radius, 1))
     ParticleManager:ReleaseParticleIndex(particle)

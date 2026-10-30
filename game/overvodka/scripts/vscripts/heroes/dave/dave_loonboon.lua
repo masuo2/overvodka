@@ -5,11 +5,9 @@ LinkLuaModifier( "modifier_dave_sunflower_passive", "heroes/dave/dave_sunflower"
 LinkLuaModifier( "modifier_dave_sunflower_passive_aura", "heroes/dave/dave_sunflower", LUA_MODIFIER_MOTION_NONE )
 
 function dave_loonboon:Precache(context)
-    PrecacheResource( "soundfile", "soundevents/dave_loonboon.vsndevts", context )
-    PrecacheResource( "particle", "particles/invoker_chaos_meteor_dave.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/dave/dave_loonboon_projectile.vpcf", context )
     PrecacheResource( "particle", "particles/econ/items/huskar/huskar_ti8/huskar_ti8_shoulder_heal.vpcf", context )
-    PrecacheResource("soundfile", "soundevents/gribochki.vsndevts", context )
-    PrecacheResource("model", "pvz/sunflower_defaultflower_mesh.vmdl", context )
+    PrecacheResource("model", "models/pvz/sunflower_defaultflower_mesh.vmdl", context )
     PrecacheResource("particle", "particles/units/heroes/hero_treant/treant_eyesintheforest.vpcf", context )
 end
 
@@ -55,7 +53,7 @@ function dave_loonboon:OnProjectileHitHandle(target, location, projectilehandle)
                 local projectile_direction = (enemy:GetAbsOrigin() - target:GetAbsOrigin()):Normalized()
                 local projectile_info = {
                     Ability = self,
-                    EffectName = "particles/invoker_chaos_meteor_dave.vpcf",
+                    EffectName = "particles/heroes/dave/dave_loonboon_projectile.vpcf",
                     vSpawnOrigin = target:GetAbsOrigin(),
                     fDistance = 900,
                     fStartRadius = 115,
@@ -137,7 +135,7 @@ function modifier_dave_loonboon:OnIntervalThink()
         self.radius,
         DOTA_UNIT_TARGET_TEAM_ENEMY,
         DOTA_UNIT_TARGET_HERO,
-        DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE + DOTA_UNIT_TARGET_FLAG_INVULNERABLE,
+        DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE,
         FIND_CLOSEST,
         false
     )
@@ -152,7 +150,7 @@ function modifier_dave_loonboon:OnIntervalThink()
         local distince = 900
         local arrow_projectile = {
             Ability             = ability,
-            EffectName          = "particles/invoker_chaos_meteor_dave.vpcf",
+            EffectName          = "particles/heroes/dave/dave_loonboon_projectile.vpcf",
             vSpawnOrigin        = parent_origin,
             fDistance           = distince,
             fStartRadius        = 115,

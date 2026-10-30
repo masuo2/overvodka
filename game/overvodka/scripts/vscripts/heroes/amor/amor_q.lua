@@ -4,9 +4,9 @@ LinkLuaModifier( "modifier_amor_q_trail_thinker", "heroes/amor/amor_q", LUA_MODI
 amor_q = class({})
 
 function amor_q:Precache( ctx )
-    PrecacheResource( "soundfile", "soundevents/amor_sounds.vsndevts", ctx )
+    PrecacheResource("soundfile", "soundevents/heroes/amor_sounds.vsndevts", ctx)
     PrecacheResource( "particle", "particles/units/heroes/hero_slardar/slardar_sprint.vpcf", ctx )
-    PrecacheResource( "particle", "particles/amor_q_trail.vpcf", ctx )
+    PrecacheResource( "particle", "particles/heroes/amor/amor_q_trail.vpcf", ctx )
 	PrecacheResource( "particle", "particles/units/heroes/hero_brewmaster/brewmaster_cinder_brew_self_attack.vpcf", ctx )
 end
 
@@ -147,7 +147,7 @@ function modifier_amor_q_trail_thinker:OnCreated()
     local parent = self:GetParent()
     if not parent or parent:IsNull() then return end
 
-    local p = ParticleManager:CreateParticle("particles/amor_q_trail.vpcf", PATTACH_ABSORIGIN, parent)
+    local p = ParticleManager:CreateParticle("particles/heroes/amor/amor_q_trail.vpcf", PATTACH_ABSORIGIN, parent)
     ParticleManager:SetParticleControl(p, 0, parent:GetAbsOrigin())
     ParticleManager:SetParticleControl(p, 1, Vector(200,200,200))
     self:AddParticle(p, false, false, -1, false, false)

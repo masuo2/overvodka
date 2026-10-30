@@ -1,4 +1,6 @@
 silvername_shard = class({})
+
+
 LinkLuaModifier( "modifier_silvername_shard", "heroes/silvername/silvername_shard", LUA_MODIFIER_MOTION_NONE )
 
 function silvername_shard:GetIntrinsicModifierName()
@@ -51,6 +53,7 @@ end
 
 function modifier_silvername_shard:OnDeath(params)
     if not IsServer() then return end
+    if not self:GetCaster():HasShard() then return end
     if params.attacker:GetTeamNumber() ~= self:GetParent():GetTeamNumber() then return end
     if params.unit:GetTeamNumber() == self:GetParent():GetTeamNumber() then return end
     if params.unit:IsRealHero() and not params.unit:IsIllusion() and RandomInt(1, 2) == 1 then

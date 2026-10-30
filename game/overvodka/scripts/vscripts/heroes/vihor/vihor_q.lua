@@ -8,8 +8,8 @@ function vihor_q:Precache(context)
     PrecacheResource("particle", "particles/units/heroes/hero_clinkz/clinkz_tar_bomb_debuff.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_clinkz/clinkz_tar_bomb_thinker.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/batrider/batrider_ti8_immortal_mount/batrider_ti8_immortal_firefly_mount_trail.vpcf", context)
-	PrecacheResource("particle", "particles/vihor_innate.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/vihor_q.vsndevts", context)
+	PrecacheResource("particle", "particles/heroes/vihor/vihor_innate_pool.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/vihor_sounds.vsndevts", context)
 end
 
 function vihor_q:OnSpellStart()

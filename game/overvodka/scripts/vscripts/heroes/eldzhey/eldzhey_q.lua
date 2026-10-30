@@ -4,8 +4,8 @@ LinkLuaModifier( "modifier_eldzhey_q", "heroes/eldzhey/eldzhey_q", LUA_MODIFIER_
 function eldzhey_q:Precache( context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_terrorblade.vsndevts", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_terrorblade/terrorblade_mirror_image.vpcf", context )
-	PrecacheResource( "particle", "particles/eldzhey_q_illusions.vpcf", context)
-	PrecacheResource( "soundfile", "soundevents/tima.vsndevts", context )
+	PrecacheResource( "particle", "particles/heroes/eldzhey/eldzhey_q_illusion_status.vpcf", context)
+	PrecacheResource("soundfile", "soundevents/heroes/eldzhey_sounds.vsndevts", context)
 end
 
 function eldzhey_q:OnSpellStart()
@@ -75,7 +75,7 @@ function modifier_eldzhey_q:GetEffectAttachType()
 end
 
 function modifier_eldzhey_q:GetStatusEffectName()
-	return "particles/eldzhey_q_illusions.vpcf"
+	return "particles/heroes/eldzhey/eldzhey_q_illusion_status.vpcf"
 end
 
 function modifier_eldzhey_q:StatusEffectPriority()

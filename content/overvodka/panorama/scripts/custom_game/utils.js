@@ -5,7 +5,9 @@ const GUIDE_SHARED_ABILITY_NAME_REMAP = {
     frisk_r: "frisk_ultimate",
     bikov_r: "bikov_ultimate",
     amor_r: "amor_ultimate",
-    epstein_q: "epstein_r", acer: "sahur_ultimate", redak: "sahur_e", abuse: "sahur_w", koleso: "sahur_q",
+    epstein_q: "epstein_r", epstein_r_pantera: "epstein_r", epstein_w_pantera: "epstein_w", epstein_e_pantera: "epstein_e",
+    epstein_innate_pantera: "epstein_innate", epstein_island_pantera: "epstein_island",
+    acer: "sahur_ultimate", redak: "sahur_e", abuse: "sahur_w", koleso: "sahur_q",
     materka: "dvoreckov_q", alko: "dvoreckov_w", wakas: "dvoreckov_e",
     adod: "kachok_pure_protein", tasty: "kachok_big_tasty", nosex: "kachok_abstention", churban: "kachok_trenbolone", soska: "kachok_test",
     vovacho: "ebanko_q", fofan: "ebanko_w", parit: "ebanko_e", minis: "ebanko_r",
@@ -41,6 +43,30 @@ function NormalizeGuideItemNameShared(itemName) {
     return GUIDE_SHARED_ITEM_NAME_REMAP[normalized] || normalized;
 }
 
+function AcceptGuideSelectionRevision(state, event) {
+    const revision = Number(event?.selection_revision || 0);
+    if (revision < (state.selectionRevision || 0)) return false;
+    state.selectionRevision = revision;
+    return true;
+}
+
+function GetGuideFacetName(guide) {
+    if (!guide || Number(guide.id) === 0 || guide.facet_index == null) return "";
+    const definition = CustomNetTables.GetTableValue("overvodka_facets", guide.hero_script_name);
+    return definition?.[String(Number(guide.facet_index) + 1)]?.name || "";
+}
+
+function GetGuideFacetLabel(guide) {
+    const name = GetGuideFacetName(guide);
+    return name ? $.Localize(`#DOTA_Tooltip_Facet_${name}`) : "";
+}
+
+function IsGuideFacetCompatible(guide) {
+    const name = GetGuideFacetName(guide);
+    const selection = CustomNetTables.GetTableValue("overvodka_facets", `player_${Players.GetLocalPlayer()}`);
+    return !name || !selection || selection.hero_name !== guide.hero_script_name || selection.facet_name === name;
+}
+
 function GetGuideAbilityDisplayNameShared(abilityName) {
     const normalized = NormalizeGuideAbilityNameShared(abilityName);
     const tokens = [
@@ -57,6 +83,129 @@ function GetGuideAbilityDisplayNameShared(abilityName) {
 
     return normalized;
 }
+
+const OVERVODKA_TALENT_LEVELS = [10, 15, 20, 25];
+const OVERVODKA_TALENTS_WITH_FACET_DESCRIPTIONS = {
+    npc_dota_hero_pudge: {
+        special_bonus_unique_kachok_4: true,
+        special_bonus_unique_kachok_7: true,
+    },
+    npc_dota_hero_phoenix: {
+        special_bonus_unique_silvername_1: true,
+        special_bonus_unique_silvername_2: true,
+        special_bonus_unique_silvername_3: true,
+        special_bonus_unique_silvername_4: true,
+        special_bonus_unique_silvername_5: true,
+        special_bonus_unique_silvername_6: true,
+        special_bonus_unique_silvername_7: true,
+        special_bonus_unique_silvername_8: true,
+    },
+    npc_dota_hero_clinkz: {
+        special_bonus_unique_cheater_4: true,
+    },
+    npc_dota_hero_spirit_breaker: {
+        special_bonus_unique_flash_5: true,
+        special_bonus_unique_flash_7: true,
+    },
+    npc_dota_hero_ember_spirit: {
+        special_bonus_unique_peacemaker_1: true,
+        special_bonus_unique_peacemaker_7: true,
+    },
+};
+
+function CollectOvervodkaTalentPanels(panel, panelType, result) {
+    if (!panel) {
+        return;
+    }
+    if (panel.paneltype === panelType) {
+        result.push(panel);
+    }
+
+    const childCount = panel.GetChildCount ? panel.GetChildCount() : 0;
+    for (let index = 0; index < childCount; index++) {
+        CollectOvervodkaTalentPanels(panel.GetChild(index), panelType, result);
+    }
+}
+
+function GetOvervodkaTalentDescriptionLabel(button) {
+    const labels = [];
+    CollectOvervodkaTalentPanels(button, "Label", labels);
+    return labels.find((label) => String(label.text || "").trim() !== "") || labels[0] || null;
+}
+
+function LocalizeOvervodkaTalent(abilityName, facetName, label) {
+    const facetToken = `#DOTA_Tooltip_ability_${abilityName}_facet_${facetName}`;
+    const facetText = $.Localize(facetToken, label);
+    if (facetText !== facetToken && facetText !== facetToken.substring(1)) {
+        return facetText;
+    }
+    return null;
+}
+
+function SyncOvervodkaFacetTalentDescriptions(talentRoot, heroEntity, playerID) {
+    if (!talentRoot || !heroEntity || heroEntity === -1 || !Entities.IsValidEntity(heroEntity)) {
+        return;
+    }
+
+    const heroName = String(Entities.GetUnitName(heroEntity) || "");
+    const playerState = CustomNetTables.GetTableValue("overvodka_facets", `player_${playerID}`);
+    const hasFacetState = !!playerState && playerState.hero_name === heroName && !!playerState.facet_name;
+    const talentsWithFacetDescriptions = OVERVODKA_TALENTS_WITH_FACET_DESCRIPTIONS[heroName];
+    const heroDefinition = CustomNetTables.GetTableValue("overvodka_facets", heroName);
+    const talentAbilities = heroDefinition && heroDefinition.talents;
+    if (!hasFacetState || !talentsWithFacetDescriptions || !talentAbilities) {
+        return;
+    }
+
+    const column = talentRoot.FindChildTraverse("StatBranchColumn");
+    if (!column) {
+        return;
+    }
+
+    for (let row = 0; row < OVERVODKA_TALENT_LEVELS.length; row++) {
+        const option = column.FindChildTraverse(`UpgradeOption${row + 1}`);
+        if (!option) {
+            continue;
+        }
+
+        const choices = [];
+        const collectChoices = function (panel) {
+            if (!panel) {
+                return;
+            }
+            if (panel.BHasClass && panel.BHasClass("BranchChoice")) {
+                choices.push(panel);
+            }
+            const childCount = panel.GetChildCount ? panel.GetChildCount() : 0;
+            for (let index = 0; index < childCount; index++) {
+                collectChoices(panel.GetChild(index));
+            }
+        };
+        collectChoices(option);
+
+        for (const choice of choices) {
+            const isRightBranch = choice.BHasClass && choice.BHasClass("RightBranch");
+            const sideOffset = isRightBranch ? 0 : 1;
+            const talentOffset = row * 2 + sideOffset;
+            const abilityName = String(talentAbilities[String(talentOffset)] || "");
+            const label = GetOvervodkaTalentDescriptionLabel(choice);
+            if (!label) {
+                continue;
+            }
+
+            let text = null;
+            if (talentsWithFacetDescriptions[abilityName]) {
+                text = LocalizeOvervodkaTalent(abilityName, String(playerState.facet_name), label);
+            }
+
+            if (text !== null && label.text !== text) {
+                label.text = text;
+            }
+        }
+    }
+}
+
+GameUI.CustomUIConfig().SyncOvervodkaFacetTalentDescriptions = SyncOvervodkaFacetTalentDescriptions;
 
 function GetDotaHud() {
 	var rootUI = $.GetContextPanel();
@@ -582,6 +731,18 @@ const HERO_SKIN_PICK_CONFIG = {
         pickSoundBase: "mell_start",
         pickSoundSpecial: "mell_start_arcana",
     },
+    "npc_dota_hero_beastmaster": {
+        itemId: "pantera_arcana",
+        accessType: "owned",
+        price: 5000,
+        specialPortrait: "file://{images}/heroes/npc_dota_hero_pantera.png",
+        previewUnit: "pantera_arcana_loadout_picks",
+        baseLabel: "#HeroSkinToggle_BaseEpstein",
+        specialLabel: "#Store_Item_pantera_arcana",
+        specialHeroName: "#npc_dota_hero_pantera",
+        pickSoundBase: "epstein_start",
+        pickSoundSpecial: "pantera_start",
+    },
     "npc_dota_hero_spirit_breaker": {
         itemId: "skin_6",
         accessType: "owned",
@@ -742,7 +903,41 @@ function GetHeroDefaultPortraitImage(heroName) {
         return "file://{images}/heroes/npc_dota_hero_mellstroy.png";
     }
 
+    if (heroName === "npc_dota_hero_beastmaster") {
+        return "file://{images}/heroes/npc_dota_hero_epstein.png";
+    }
+
     return "file://{images}/heroes/" + GetOvervodkaHeroName(heroName) + ".png";
+}
+
+function GetHeroSkinDisplayName(heroName, playerId) {
+    const config = GetHeroSkinConfig(heroName);
+    if (config && config.specialHeroName && IsSpecialHeroSkinEquippedForPlayer(playerId, heroName)) {
+        return $.Localize(config.specialHeroName);
+    }
+
+    return $.Localize("#" + heroName);
+}
+
+function RefreshSelectedHeroSkinName() {
+    const playerInfo = Game.GetLocalPlayerInfo();
+    const selectedHeroName = FindDotaHudElement("SelectedHeroName");
+    if (playerInfo && playerInfo.player_selected_hero && selectedHeroName) {
+        selectedHeroName.text = GetHeroSkinDisplayName(playerInfo.player_selected_hero, GetOvervodkaLocalPlayerID());
+    }
+
+    const portraitUnit = Players.GetLocalPlayerPortraitUnit();
+    const unitNameLabel = FindDotaHudElement("UnitNameLabel");
+    if (unitNameLabel && portraitUnit !== -1 && Entities.IsValidEntity(portraitUnit)) {
+        unitNameLabel.text = GetHeroSkinDisplayName(
+            Entities.GetUnitName(portraitUnit),
+            Entities.GetPlayerOwnerID(portraitUnit)
+        );
+    }
+}
+
+function ScheduleHeroSkinNameRefresh() {
+    $.Schedule(0.03, RefreshSelectedHeroSkinName);
 }
 
 function SetLocalHeroSkinSelectionOverride(heroName, equippedSkinId) {
@@ -804,7 +999,8 @@ function StopSansPickMusic() {
 }
 
 function RestartSansPickMusicForLocalHero(heroName) {
-    if (heroName !== "npc_dota_hero_morphling") {
+    const config = GetHeroSkinConfig(heroName);
+    if (!config || !config.pickSoundBase) {
         StopSansPickMusic();
         return;
     }
@@ -1137,4 +1333,8 @@ function OnMisoloRSelectedUnitChanged() {
     GameEvents.Subscribe("misolo_r_select_split_units", OnMisoloRSelectSplitUnits);
     GameEvents.Subscribe("misolo_r_select_return_unit", OnMisoloRSelectReturnUnit);
     GameEvents.Subscribe("dota_player_update_selected_unit", OnMisoloRSelectedUnitChanged);
+    GameEvents.Subscribe("dota_player_update_selected_unit", ScheduleHeroSkinNameRefresh);
+    GameEvents.Subscribe("dota_player_update_query_unit", ScheduleHeroSkinNameRefresh);
+    CustomNetTables.SubscribeNetTableListener("player_data", ScheduleHeroSkinNameRefresh);
+    ScheduleHeroSkinNameRefresh();
 })();

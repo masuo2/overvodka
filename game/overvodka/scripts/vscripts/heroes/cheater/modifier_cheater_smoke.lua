@@ -94,7 +94,7 @@ end
 --------------------------------------------------------------------------------
 
 function modifier_cheater_smoke:PlayEffects()
-	local particle_cast = "particles/riki_smokebomb_ti8_new.vpcf"
+	local particle_cast = "particles/heroes/cheater/cheater_granades_smoke_zone.vpcf"
 	local sound_cast = "smoke_explosion"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, nil )
 	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )

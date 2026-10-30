@@ -17,8 +17,8 @@ function frisk_q:Precache(context)
     PrecacheResource("particle", "particles/units/heroes/hero_mars/mars_arena_of_blood_heal.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_ursa/ursa_enrage_buff.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/treant_protector/ti7_shoulder/treant_ti7_crimson_livingarmor.vpcf", context)
-    PrecacheResource("particle", "particles/frisk_medallion.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/frisk_sounds.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/frisk/frisk_q_medallion.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/frisk_sounds.vsndevts", context)
     PrecacheResource("model", "models/items/ursa/hat_alpine.vmdl", context)
     PrecacheResource("model", "models/heroes/ringmaster/ringmaster_weighted_pie.vmdl", context)
 end
@@ -310,7 +310,7 @@ function modifier_frisk_q_medallion:GetModifierMagicalResistanceBonus()
 end
 
 function modifier_frisk_q_medallion:GetEffectName()
-    return "particles/frisk_medallion.vpcf"
+    return "particles/heroes/frisk/frisk_q_medallion.vpcf"
 end
 
 function modifier_frisk_q_medallion:GetEffectAttachType()

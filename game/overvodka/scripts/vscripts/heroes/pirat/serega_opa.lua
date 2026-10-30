@@ -1,4 +1,13 @@
 serega_opa = class({})
+
+function serega_opa:Precache(context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_antimage.vsndevts", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_antimage/antimage_spellshield.vpcf", context)
+	PrecacheResource("particle", "particles/units/heroes/hero_antimage/antimage_spellshield_reflect.vpcf", context)
+	PrecacheResource("particle", "particles/heroes/pirat/serega_opa_buff.vpcf", context)
+end
+
+
 LinkLuaModifier( "modifier_serega_opa", "heroes/pirat/serega_opa", LUA_MODIFIER_MOTION_NONE )
 
 function serega_opa:OnSpellStart()
@@ -53,7 +62,7 @@ function modifier_serega_opa:GetAbsorbSpell( params )
 end
 
 function modifier_serega_opa:GetEffectName()
-	return "particles/serega_opa.vpcf"
+	return "particles/heroes/pirat/serega_opa_buff.vpcf"
 end
 function modifier_serega_opa:GetEffectAttachType()
 	return PATTACH_ABSORIGIN_FOLLOW

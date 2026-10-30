@@ -6,7 +6,6 @@ LinkLuaModifier("modifier_overvodka_creep", "modifiers/modifier_overvodka_creep"
 royale_w = class({})
 
 function royale_w:Precache(context)
-    PrecacheResource("soundfile", "soundevents/royale_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/royale_die.vpcf", context)
     PrecacheResource("model", "models/royale/goblins/melee/g_sword.vmdl", context)
     PrecacheResource("model", "models/royale/goblins/ranged/spear.vmdl", context)

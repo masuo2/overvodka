@@ -3,8 +3,8 @@ LinkLuaModifier( "modifier_ejovik", "heroes/nix/ejovik", LUA_MODIFIER_MOTION_NON
 ejovik = class({})
 
 function ejovik:Precache( context )
-	PrecacheResource( "soundfile", "soundevents/ejovik.vsndevts", context ) 
-	PrecacheResource( "particle", "particles/pangolier_shard_rollup_magic_immune_nix.vpcf", context )
+	PrecacheResource("soundfile", "soundevents/heroes/nix_sounds.vsndevts", context)
+	PrecacheResource( "particle", "particles/heroes/nix/ejovik_roll.vpcf", context )
 end
 
 function ejovik:OnSpellStart()
@@ -84,12 +84,12 @@ function modifier_ejovik:GetModifierAttackSpeedBonus_Constant()
 	return self:GetAbility():GetSpecialValueFor( "bonus_as" )
 end
 function modifier_ejovik:GetModifierModelChange()
-	return "nix/pc_nightmare_mushroom.vmdl"
+	return "models/nix/pc_nightmare_mushroom.vmdl"
 end
 
 function modifier_ejovik:GetEffectName()
 	if not self:GetParent():HasShard() then return end
-	return "particles/pangolier_shard_rollup_magic_immune_nix.vpcf"
+	return "particles/heroes/nix/ejovik_roll.vpcf"
 end
 
 function modifier_ejovik:GetEffectAttachType()

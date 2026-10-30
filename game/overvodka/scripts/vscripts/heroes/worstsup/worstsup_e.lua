@@ -1,5 +1,7 @@
 worstsup_e = class({})
 
+
+
 function worstsup_e:GetBehavior()
     local caster = self:GetCaster()
     if caster and not caster:IsNull() and caster:HasShard() then

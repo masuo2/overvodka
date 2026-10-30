@@ -1,7 +1,44 @@
 require("server/server_settings")
 
+local NEWCOMER_EXPERIMENT_TEST_STEAM_ID = 1362960359
+
 if Server == nil then
 	Server = class({})
+end
+
+local function GetSystemDateTime()
+    local first, second, third = tostring(GetSystemDate()):match("^(%d+)[/%-](%d+)[/%-](%d+)$")
+    local hour, minute, secondOfMinute = tostring(GetSystemTime()):match("^(%d+):(%d+):(%d+)$")
+    if not first or not hour then return nil end
+
+    local year, month, day
+    if #first == 4 then
+        year, month, day = tonumber(first), tonumber(second), tonumber(third)
+    else
+        month, day, year = tonumber(first), tonumber(second), tonumber(third)
+        if year < 100 then year = year + 2000 end
+    end
+
+    return string.format("%04d-%02d-%02d %02d:%02d:%02d", year, month, day, hour, minute, secondOfMinute)
+end
+
+function Server:ApplyLocalPrimePrivilege(PlayerID, SteamID)
+    local player = self.Players[PlayerID]
+    if not player then return end
+
+    if table.contains(SERVER_PLAYERS_WITH_PERMANENT_PRIVILEGES, SteamID) then
+        player.ServerData.active = true
+        player.ServerData.permanent = true
+        return
+    end
+
+    local grant = SERVER_PLAYERS_WITH_TEMPORARY_PRIVILEGES[SteamID]
+    local now = grant and GetSystemDateTime()
+    if now and now >= grant.starts_at and now < grant.expires_at then
+        player.ServerData.active = true
+        player.ServerData.permanent = false
+        player.ServerData.end_date = grant.expires_at
+    end
 end
 
 function Server:Init()
@@ -11,6 +48,7 @@ function Server:Init()
     self.bGameEnded = false
 
     self.Players = {}
+    self:PublishHeroPickHintConfig()
 
     ListenToGameEvent('player_connect_full', Dynamic_Wrap(Server, 'OnPlayerConnected'), self)
     ListenToGameEvent('npc_spawned', Dynamic_Wrap(Server, 'OnNPCSpawned'), self)
@@ -28,8 +66,35 @@ function Server:Init()
     self.ThinkerEnt = SpawnEntityFromTableSynchronous("info_target", {targetname="server_thinker"})
 end
 
+function Server:PublishHeroPickHintConfig()
+    local HeroesKV = LoadKeyValues("scripts/npc/npc_heroes_custom.txt") or {}
+    local Heroes = HeroesKV.DOTAHeroes or HeroesKV
+    local EasyHeroIDs = {}
+    local EasyHeroCount = 0
+
+    for HeroName, HeroData in pairs(Heroes) do
+        if type(HeroData) == "table" then
+            local Complexity = tonumber(HeroData.Complexity or HeroData.complexity)
+            if Complexity == 1 then
+                local HeroID = DOTAGameManager:GetHeroIDByName(HeroName)
+                if HeroID and HeroID > 0 then
+                    EasyHeroIDs[tostring(HeroID)] = 1
+                    EasyHeroCount = EasyHeroCount + 1
+                end
+            end
+        end
+    end
+
+    CustomNetTables:SetTableValue("hero_pick_hint", "config", {
+        easy_hero_ids = EasyHeroIDs,
+        easy_hero_count = EasyHeroCount,
+    })
+end
+
 function Server:OnGameEnded(Teams, VictoryTeam)
-  if GameRules:IsCheatMode() then
+  local isToolsMode = IsInToolsMode()
+
+  if GameRules:IsCheatMode() and not isToolsMode then
     OvervodkaGameMode:FinalizeGameEnd(VictoryTeam)
     return
   end
@@ -37,33 +102,65 @@ function Server:OnGameEnded(Teams, VictoryTeam)
   if self.bGameEnded then return end
   self.bGameEnded = true
 
-  local shouldSave = (Teams ~= nil)
-  local category = GetCurrentCategory()
+  local pendingGameEndRequests = 0
+  local requestsDispatched = false
+  local gameFinalized = false
 
-  if category == GAME_CATEGORY_DEFINITIONS.NONE then
-    shouldSave = false
-  elseif category == GAME_CATEGORY_DEFINITIONS.SOLO then
-    if not Teams or #Teams < 3 then shouldSave = false end
-  elseif category == GAME_CATEGORY_DEFINITIONS.DUO or category == GAME_CATEGORY_DEFINITIONS.DOTA then
-    if not Teams or #Teams < 2 then shouldSave = false end
+  local function FinalizeGameEndOnce()
+    if gameFinalized then return end
+    gameFinalized = true
+    Timers:CreateTimer(0.03, function()
+      OvervodkaGameMode:FinalizeGameEnd(VictoryTeam)
+    end)
   end
 
-  if Is5v5() then
-    local ValidPlayers = OvervodkaGameMode:GetValidTeamPlayers() or {}
-    local fullTeams = 0
-    for _, list in pairs(ValidPlayers) do
-      if type(list) == "table" and #list >= 3 then
-        fullTeams = fullTeams + 1
-      end
+  local function CompleteGameEndRequest()
+    pendingGameEndRequests = math.max(0, pendingGameEndRequests - 1)
+    if requestsDispatched and pendingGameEndRequests == 0 then
+      FinalizeGameEndOnce()
     end
-    if fullTeams < 2 then
+  end
+
+  Teams = Teams or {}
+
+  local shouldSave = isToolsMode or (#Teams > 0)
+  local category = GetCurrentCategory()
+
+  if isToolsMode then
+    if category == GAME_CATEGORY_DEFINITIONS.NONE then
+      category = GAME_CATEGORY_DEFINITIONS.SOLO
+    end
+  else
+    if category == GAME_CATEGORY_DEFINITIONS.NONE then
       shouldSave = false
+    elseif category == GAME_CATEGORY_DEFINITIONS.SOLO then
+      if #Teams < 3 then shouldSave = false end
+    elseif category == GAME_CATEGORY_DEFINITIONS.DUO or category == GAME_CATEGORY_DEFINITIONS.DOTA then
+      if #Teams < 2 then shouldSave = false end
+    end
+
+    if Is5v5() then
+      local ValidPlayers = OvervodkaGameMode:GetValidTeamPlayers() or {}
+      local fullTeams = 0
+      for _, list in pairs(ValidPlayers) do
+        if type(list) == "table" and #list >= 3 then
+          fullTeams = fullTeams + 1
+        end
+      end
+      if fullTeams < 2 then
+        shouldSave = false
+      end
     end
   end
 
   if shouldSave then
     print("[Server] Saving data to server!")
     local MatchID = tostring(GameRules:Script_GetMatchID())
+    if isToolsMode then
+      -- Tools matches normally share MatchID=0. A fresh positive ID lets the
+      -- backend distinguish the first and second local test matches.
+      MatchID = "9000000000" .. string.format("%08d", RandomInt(0, 99999999))
+    end
 
     local CountNotLeaved = 0
     for PlayerID, _ in pairs(self.Players or {}) do
@@ -101,7 +198,7 @@ function Server:OnGameEnded(Teams, VictoryTeam)
 
         local coins_to_grant = 0
         if not bLeaved then
-          local enoughTeams =
+          local enoughTeams = isToolsMode or
             (category == GAME_CATEGORY_DEFINITIONS.SOLO and #Teams >= 3) or
             ((category == GAME_CATEGORY_DEFINITIONS.DUO or category == GAME_CATEGORY_DEFINITIONS.DOTA) and #Teams >= 2)
           if enoughTeams then
@@ -125,6 +222,18 @@ function Server:OnGameEnded(Teams, VictoryTeam)
         end
 
         if SteamID ~= 0 then
+          local RewardPlayerID = PlayerID
+          local RewardPlayer = PlayerResource:GetPlayer(RewardPlayerID)
+
+          if isToolsMode and SteamID == NEWCOMER_EXPERIMENT_TEST_STEAM_ID then
+            local TestRewardData = {
+              state = "teaser",
+              experiment_group = "hints_and_reward",
+              test_mode = true
+            }
+            CustomNetTables:SetTableValue("newcomer_reward", tostring(RewardPlayerID), TestRewardData)
+          end
+
           local PlayerData = {
             rating  = Rating,
             heroname= HeroName,
@@ -134,19 +243,50 @@ function Server:OnGameEnded(Teams, VictoryTeam)
             win     = bWin,
             leaved  = bLeaved
           }
+          pendingGameEndRequests = pendingGameEndRequests + 1
           self:SendRequest(
             SERVER_URL.."game_ended",
             { SteamID = SteamID, MatchID = MatchID, Category = category, PlayerData = PlayerData },
-            nil, true
+            function(ResultData)
+              local RewardData = ResultData and ResultData.newcomer_reward
+              if not RewardData or RewardData.state == nil or RewardData.state == "none" then
+                print("[NewcomerReward] No popup state for SteamID " .. tostring(SteamID))
+                CompleteGameEndRequest()
+                return
+              end
+
+              print("[NewcomerReward] Showing state " .. tostring(RewardData.state) .. " for SteamID " .. tostring(SteamID))
+              CustomNetTables:SetTableValue(
+                "newcomer_reward",
+                tostring(RewardPlayerID),
+                RewardData
+              )
+
+              if RewardPlayer then
+                CustomGameEventManager:Send_ServerToPlayer(
+                  RewardPlayer,
+                  "newcomer_reward_show",
+                  RewardData
+                )
+              end
+
+              if RewardData.state == "granted" and Store and Store.FetchPlayerData then
+                Store:FetchPlayerData(RewardPlayerID)
+              end
+
+              CompleteGameEndRequest()
+            end,
+            true
           )
         end
       end
     end
   end
 
-  Timers:CreateTimer(0.03, function()
-    OvervodkaGameMode:FinalizeGameEnd(VictoryTeam)
-  end)
+  requestsDispatched = true
+  if pendingGameEndRequests == 0 then
+    FinalizeGameEndOnce()
+  end
 end
 
 
@@ -444,10 +584,7 @@ function Server:OnPlayerConnected(event)
         ChatWheel:LoadPlayer(event.PlayerID, {})
         if SteamID ~= 0 then
 
-            if table.contains(SERVER_PLAYERS_WITH_PERMANENT_PRIVILEGES, SteamID) then
-                self.Players[event.PlayerID].ServerData.active = true
-                self.Players[event.PlayerID].ServerData.permanent = true
-            end
+            self:ApplyLocalPrimePrivilege(event.PlayerID, SteamID)
 
             self:UpdatePlayerNetTable(event.PlayerID)
             
@@ -503,17 +640,14 @@ function Server:ApplyPrimeBenefits(PlayerID)
 end
 
 function Server:CreatePlayerProfile(data, PlayerID, SteamID)
-    if not self.Players[PlayerID] then return end
+    if not self.Players[PlayerID] or not data or type(data.Profile) ~= "table" then return end
 
     cprint('[Server] Creating profile for PlayerID '..PlayerID..' and SteamID '..SteamID)
 
     self.Players[PlayerID].ServerData = data.Profile
     self.Players[PlayerID].ServerData.SteamID = SteamID
 
-    if table.contains(SERVER_PLAYERS_WITH_PERMANENT_PRIVILEGES, SteamID) then
-        self.Players[PlayerID].ServerData.active = true
-        self.Players[PlayerID].ServerData.permanent = true
-    end
+    self:ApplyLocalPrimePrivilege(PlayerID, SteamID)
 
     self.Players[PlayerID].loaded = true
 
@@ -563,6 +697,7 @@ function Server:OnAttemptGetLeaderboardInfo(event)
         table.insert(SteamIDs, SteamID)
     end
     self:SendRequest(SERVER_URL.."get_leaderboard_info", {category = event.category, players = SteamIDs}, function(ResultData)
+        if not ResultData then return end
         CustomNetTables:SetTableValue('globals', "leaderboard_category_"..event.category, ResultData)
 
         CustomGameEventManager:Send_ServerToAllClients("server_leaderboard_update", {category = event.category})
@@ -603,7 +738,10 @@ function Server:RecordChatWheelChanges(PlayerID, LineID, ItemID)
 end
 
 function Server:SendRequest(url, data, callback, debugEnabled, attempt)
-    if GameRules:IsCheatMode() and not IsInToolsMode() then return end
+    if GameRules:IsCheatMode() and not IsInToolsMode() then
+        if callback then callback(nil) end
+        return
+    end
 
     local current_attempt = attempt and attempt or 1
 
@@ -616,10 +754,12 @@ function Server:SendRequest(url, data, callback, debugEnabled, attempt)
     Request:SetHTTPRequestAbsoluteTimeoutMS(SERVER_ONE_TRY_WAIT_TIME)
     Request:SetHTTPRequestGetOrPostParameter('data', EncodedData)
     Request:Send(function(Result)
-        if Result.StatusCode ~= 200 then
+        local decoded, ResultData = pcall(json.decode, Result.Body or "")
+        if not decoded or type(ResultData) ~= "table" then ResultData = nil end
+        if Result.StatusCode ~= 200 or not ResultData then
             ifprint("Request error! Status code " .. tostring(Result.StatusCode) .. ". Trying next attempt", debugEnabled)
-            local ResultData = {json.decode(Result.Body)}
-            if ResultData and ResultData[1] and ResultData[1].dontTry == 1 then
+            if ResultData and ResultData.dontTry == 1 then
+                if callback then callback(nil) end
                 return
             end
             current_attempt = current_attempt + 1
@@ -634,31 +774,15 @@ function Server:SendRequest(url, data, callback, debugEnabled, attempt)
                     )
                     return -1
                 end, self, DoUniqueString("Attempt"), SERVER_ATTEMPT_INTERVAL)
-            end
-            return
-        end
-        local ResultData = {json.decode(Result.Body)}
-        if not ResultData or not ResultData[1] then
-            ifprint("Request error! Result data is nil! Trying next attempt", debugEnabled)
-            current_attempt = current_attempt + 1
-            if current_attempt <= SERVER_MAX_ATTEMPTS then
-                self.ThinkerEnt:SetThink(function()
-                    self:SendRequest(
-                        url,
-                        data,
-                        callback,
-                        debugEnabled,
-                        current_attempt
-                    )
-                    return -1
-                end, self, DoUniqueString("Attempt"), SERVER_ATTEMPT_INTERVAL)
+            elseif callback then
+                callback(nil)
             end
             return
         end
         ifprint("Request was returned completely!", debugEnabled)
         if callback then
             ifprint("Trying to call callback", debugEnabled)
-            callback(ResultData[1])
+            callback(ResultData)
         end
     end)
 end

@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_sahur_innate", "heroes/sahur/sahur_innate", LUA_MODIFI
 LinkLuaModifier("modifier_sahur_innate_checker", "heroes/sahur/sahur_innate", LUA_MODIFIER_MOTION_NONE)
 sahur_innate = class({})
 
+
+
 function sahur_innate:GetIntrinsicModifierName()
     return "modifier_sahur_innate_checker"
 end

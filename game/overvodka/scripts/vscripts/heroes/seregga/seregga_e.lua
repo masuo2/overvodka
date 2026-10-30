@@ -4,7 +4,6 @@ function seregga_e:Precache(ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_brewmaster/brewmaster_thunder_clap.vpcf", ctx)
     PrecacheResource("particle", "particles/ui_mouseactions/range_finder_tower_aoe.vpcf", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_brewmaster.vsndevts", ctx)
-    PrecacheResource("soundfile", "soundevents/seregga_sounds.vsndevts", ctx)
 end
 
 function seregga_e:GetBehavior()

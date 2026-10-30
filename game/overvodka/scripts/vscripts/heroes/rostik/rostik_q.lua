@@ -131,6 +131,14 @@ end
 
 rostik_q = class({})
 
+function rostik_q:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/rostik_sounds.vsndevts", context)
+    PrecacheResource("particle", "particles/rostik_q_exp.vpcf", context)
+    PrecacheResource("particle", "particles/rostik_q.vpcf", context)
+    PrecacheResource("particle", "particles/rostik_q_timer.vpcf", context)
+    PrecacheResource("particle", "particles/rostik_q_2.vpcf", context)
+end
+
 function rostik_q:OnOwnerSpawned()
     if not IsServer() then return end
     local caster = self:GetCaster()
@@ -164,6 +172,8 @@ function rostik_q:OnSpellStart()
 end
 
 rostik_q_throw = class({})
+
+
 
 function rostik_q_throw:GetAOERadius()
 	return self:GetSpecialValueFor( "midair_explosion_radius" )

@@ -3,10 +3,9 @@ LinkLuaModifier( "modifier_eldzhey_w_heal", "heroes/eldzhey/eldzhey_w", LUA_MODI
 eldzhey_w = class({})
 
 function eldzhey_w:Precache( context )
-	PrecacheResource( "particle", "particles/eldzhey_w_cast.vpcf", context )
-	PrecacheResource( "particle", "particles/eldzhey_w_heal.vpcf", context )
-	PrecacheResource( "particle", "particles/eldzhey_w_damage.vpcf", context )
-	PrecacheResource( "soundfile", "soundevents/nepar.vsndevts", context )
+	PrecacheResource( "particle", "particles/heroes/eldzhey/eldzhey_w_cast.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/eldzhey/eldzhey_w_heal.vpcf", context )
+	PrecacheResource( "particle", "particles/heroes/eldzhey/eldzhey_w_damage_beam.vpcf", context )
 end
 
 function eldzhey_w:GetAOERadius()
@@ -84,11 +83,11 @@ end
 
 
 function eldzhey_w:PlayEffects1( target, radius )
-	local effect_target = ParticleManager:CreateParticle( "particles/eldzhey_w_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, target )
+	local effect_target = ParticleManager:CreateParticle( "particles/heroes/eldzhey/eldzhey_w_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, target )
 	ParticleManager:SetParticleControl( effect_target, 0, target:GetAbsOrigin() )
 	ParticleManager:SetParticleControl( effect_target, 1, Vector( radius, radius, radius ) )
 	ParticleManager:ReleaseParticleIndex( effect_target )
-	local effect_cast = ParticleManager:CreateParticle( "particles/eldzhey_w_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/eldzhey/eldzhey_w_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		0,
@@ -102,7 +101,7 @@ function eldzhey_w:PlayEffects1( target, radius )
 end
 
 function eldzhey_w:PlayEffects2( origin, target )
-	local particle_target = "particles/eldzhey_w_damage.vpcf"
+	local particle_target = "particles/heroes/eldzhey/eldzhey_w_damage_beam.vpcf"
 	local effect_target = ParticleManager:CreateParticle( particle_target, PATTACH_ABSORIGIN_FOLLOW, target )
 	ParticleManager:SetParticleControlEnt(
 		effect_target,

@@ -7,8 +7,7 @@ zhenya_w = class({})
 
 function zhenya_w:Precache(context)
     PrecacheResource("model", "models/burgers/burgers.vmdl", context)
-    PrecacheResource("particle", "particles/zhenya_w.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/zhenya_w.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/zhenya/shared/zhenya_w_buff.vpcf", context)
 end
 
 function zhenya_w:GetAOERadius()
@@ -38,7 +37,7 @@ function modifier_zhenya_w:IsPurgable() return false end
 function modifier_zhenya_w:OnCreated()
     if not IsServer() then return end
     EmitSoundOn("zhenya_w_loop", self:GetParent())
-    local fx = ParticleManager:CreateParticle("particles/zhenya_w.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local fx = ParticleManager:CreateParticle("particles/heroes/zhenya/shared/zhenya_w_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(fx, 1, Vector(self:GetAbility():GetSpecialValueFor("radius"), 0, 0))
     self:AddParticle(fx, false, false, -1, false, false)
 end

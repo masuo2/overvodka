@@ -122,7 +122,7 @@
 			m_ChildRef = resource:"particles/jugg_fall20_immortal_healing_ward_death_dust_flash.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/jugg_fall20_immortal_healing_ward_death_sparks_flash.vpcf"
+			m_ChildRef = resource:"particles/common/impacts/healing_ward_death_sparks.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/econ/items/juggernaut/jugg_fall20_immortal/jugg_fall20_immortal_healing_ward_death_light.vpcf"

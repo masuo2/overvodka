@@ -5,19 +5,20 @@ LinkLuaModifier("modifier_evelone_q_shard", "heroes/evelone/evelone_q", LUA_MODI
 
 evelone_q = class({})
 
+function evelone_q:Spawn()
+    CustomIndicator:RegisterLinear(self, { range = "range", radius = "hit_radius", clamp_to_cursor = true })
+end
+
 num = 0
 
 function evelone_q:Precache(context)
-    PrecacheResource( "particle", "particles/evelone_q_run.vpcf", context )
-    PrecacheResource( "particle", "particles/evelone_q.vpcf", context )
-    PrecacheResource( "particle", "particles/evelone_q_hit.vpcf", context )
-    PrecacheResource( "particle", "particles/evelone_q_ulti.vpcf", context )
-    PrecacheResource( "particle", "particles/evelone_q_run_ulti.vpcf", context )
-    PrecacheResource( "particle", "particles/evelone_q_hit_ulti.vpcf", context )
-    PrecacheResource( "soundfile", "soundevents/evelone_q_knife.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/evelone_q_1.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/evelone_q_2.vsndevts", context )
-    PrecacheResource( "soundfile", "soundevents/evelone_q_3.vsndevts", context )
+    PrecacheResource( "particle", "particles/heroes/evelone/evelone_q_movement.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/evelone/evelone_q_impact.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/evelone/evelone_q_cast.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/evelone/evelone_q_cast_ultimate.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/evelone/evelone_q_movement_ultimate.vpcf", context )
+    PrecacheResource( "particle", "particles/heroes/evelone/evelone_q_impact_ultimate.vpcf", context )
+    PrecacheResource("soundfile", "soundevents/heroes/evelone_sounds.vsndevts", context)
 end
 
 function evelone_q:GetCooldown(level)
@@ -131,7 +132,7 @@ function modifier_evelone_q:GetAuraSearchTeam() return DOTA_UNIT_TARGET_TEAM_ENE
 function modifier_evelone_q:GetAuraSearchType() return DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO end
 function modifier_evelone_q:GetAuraSearchFlags() return DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES end
 function modifier_evelone_q:GetModifierAura() return "modifier_evelone_q_damage" end
-function modifier_evelone_q:GetAuraRadius() return 100 end
+function modifier_evelone_q:GetAuraRadius() return self:GetAbility():GetSpecialValueFor("hit_radius") end
 function modifier_evelone_q:OnCreated()
     if not IsServer() then return end
     local base_damage = self:GetAbility():GetSpecialValueFor("base_damage")
@@ -139,9 +140,9 @@ function modifier_evelone_q:OnCreated()
     self.damage = base_damage
     local effect
     if self:GetParent():HasModifier("modifier_evelone_r") then
-        effect = ParticleManager:CreateParticle("particles/evelone_q_ulti.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+        effect = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_cast_ultimate.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     else
-        effect = ParticleManager:CreateParticle("particles/evelone_q_hit.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+        effect = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     end
     ParticleManager:SetParticleControl(effect, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(effect)
@@ -170,9 +171,9 @@ end
 
 function modifier_evelone_q:GetEffectName()
     if self:GetParent():HasModifier("modifier_evelone_r") then
-        return "particles/evelone_q_run_ulti.vpcf"
+        return "particles/heroes/evelone/evelone_q_movement_ultimate.vpcf"
     end
-    return "particles/evelone_q_run.vpcf"
+    return "particles/heroes/evelone/evelone_q_movement.vpcf"
 end
 
 function modifier_evelone_q:OnDestroy()
@@ -200,9 +201,9 @@ function modifier_evelone_q_damage:OnCreated()
         parent:AddNewModifier(caster, self:GetAbility(), "modifier_evelone_q_debuff", { duration = duration * (1 - parent:GetStatusResistance()) })
     end
     if caster:HasModifier("modifier_evelone_r") then
-        hit_blood = ParticleManager:CreateParticle("particles/evelone_q_hit_ulti.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+        hit_blood = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_impact_ultimate.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     else
-        hit_blood = ParticleManager:CreateParticle("particles/evelone_q.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+        hit_blood = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     end
     ParticleManager:SetParticleControl(hit_blood, 0, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(hit_blood)

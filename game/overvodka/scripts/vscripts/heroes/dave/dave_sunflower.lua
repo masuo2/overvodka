@@ -4,8 +4,7 @@ LinkLuaModifier( "modifier_dave_sunflower_passive_aura", "heroes/dave/dave_sunfl
 dave_sunflower = class({})
 
 function dave_sunflower:Precache(context)
-    PrecacheResource("soundfile", "soundevents/gribochki.vsndevts", context )
-    PrecacheResource("model", "pvz/sunflower_defaultflower_mesh.vmdl", context )
+    PrecacheResource("model", "models/pvz/sunflower_defaultflower_mesh.vmdl", context )
     PrecacheResource("particle", "particles/units/heroes/hero_treant/treant_eyesintheforest.vpcf", context )
 end
 

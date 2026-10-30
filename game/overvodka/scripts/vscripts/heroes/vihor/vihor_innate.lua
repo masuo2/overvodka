@@ -2,6 +2,8 @@ LinkLuaModifier("modifier_vihor_innate", "heroes/vihor/vihor_innate", LUA_MODIFI
 
 vihor_innate = class({})
 
+
+
 function vihor_innate:GetIntrinsicModifierName()
     return "modifier_vihor_innate"
 end
@@ -50,7 +52,7 @@ function modifier_vihor_innate:OnAttackLanded(params)
     local dur = base_duration * (duration_pct / 100.0)
     local dmg = base_damage * (damage_pct / 100.0)
 
-    local p = ParticleManager:CreateParticle("particles/vihor_innate.vpcf", PATTACH_WORLDORIGIN, nil)
+    local p = ParticleManager:CreateParticle("particles/heroes/vihor/vihor_innate_pool.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(p, 0, target:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(p)
 

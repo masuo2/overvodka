@@ -14,6 +14,7 @@ local GUIDE_ITEM_NAME_REMAP = {
     item_octarine_core = "item_octarine_vodka",
     item_heart = "item_heart_vodka",
     item_bloodstone = "item_bloodstone_vodka",
+    item_vladmir = "item_overvodka_vladmir",
     invis_sword_datadriven = "item_cheaters_glasses",
     item_invis_sword_datadriven = "item_cheaters_glasses",
 }
@@ -98,6 +99,8 @@ function Guides:Init()
     self.DetailCache = {}
     self.DefaultGuideCache = {}
     self.PlayerSelections = {}
+    self.ListRequests = {}
+    self.SelectionRevisions = {}
 
     CustomGameEventManager:RegisterListener("guides_request_list", function(_, event)
         self:OnRequestList(event)
@@ -363,6 +366,15 @@ function Guides:AttachAbilityOrderToGuide(guide)
     end
 
     guide.ability_order = self:GetHeroAbilityOrder(heroScriptName)
+    local definition = OvervodkaFacets and OvervodkaFacets.definitions and OvervodkaFacets.definitions[heroScriptName]
+    local facetIndex = tonumber(guide.facet_index)
+    local facet = definition and facetIndex and definition.facets[facetIndex + 1]
+    if facet then
+        local heroData = {}
+        for index, name in pairs(definition.baseAbilities) do heroData["Ability" .. (index + 1)] = name end
+        for index, ability in pairs(facet.abilities) do heroData["Ability" .. (index + 1)] = ability.name end
+        guide.ability_order = self:BuildHeroAbilityOrder(heroData)
+    end
     guide.talent_tree = self:GetHeroTalentTree(heroScriptName)
     return guide
 end
@@ -674,12 +686,31 @@ function Guides:SelectDefaultGuideForPlayer(playerID, heroScriptName)
         return nil
     end
 
-    self.PlayerSelections[playerID] = {
-        hero_script_name = normalizedHeroScriptName,
-        guide_id = DEFAULT_GUIDE_ID,
-    }
+    self:SetPlayerSelection(playerID, normalizedHeroScriptName, guide)
 
     return guide
+end
+
+function Guides:SetPlayerSelection(playerID, heroScriptName, guide, pendingGuideID)
+    self.SelectionRevisions[playerID] = (self.SelectionRevisions[playerID] or 0) + 1
+    local selection = {
+        hero_script_name = heroScriptName,
+        guide_id = pendingGuideID or guide.id,
+        guide = guide,
+        pending = pendingGuideID ~= nil,
+        revision = self.SelectionRevisions[playerID],
+    }
+    self.PlayerSelections[playerID] = selection
+    return selection
+end
+
+function Guides:GetPlayerSelection(playerID, heroScriptName)
+    local selection = self.PlayerSelections[playerID]
+    if not selection or selection.hero_script_name ~= heroScriptName then
+        self:SelectDefaultGuideForPlayer(playerID, heroScriptName)
+        selection = self.PlayerSelections[playerID]
+    end
+    return selection
 end
 
 function Guides:NormalizeHeroScriptName(value)
@@ -852,6 +883,7 @@ function Guides:SendListResponse(playerID, heroScriptName, guides, selectedGuide
         selected_guide_id = selectedGuideID or 0,
         count = type(guides) == "table" and #guides or 0,
         guides = guides or {},
+        selection_revision = self.SelectionRevisions[playerID] or 0,
     })
 end
 
@@ -866,6 +898,7 @@ function Guides:SendGuideResponse(playerID, guide)
 
     CustomGameEventManager:Send_ServerToPlayer(player, "guides_guide_response", {
         guide = guide,
+        selection_revision = self.SelectionRevisions[playerID] or 0,
     })
 end
 
@@ -895,6 +928,7 @@ function Guides:SendSkillSuggestionResponse(playerID, heroScriptName, guide)
     CustomGameEventManager:Send_ServerToPlayer(player, "guides_skill_suggestion_response", {
         hero_script_name = heroScriptName or "",
         guide = guide,
+        selection_revision = self.SelectionRevisions[playerID] or 0,
     })
 end
 
@@ -940,54 +974,22 @@ function Guides:OnRequestList(event)
         return
     end
 
-    self:FetchGuideList(heroScriptName, steamID, function(response)
-        local requestFailed = not response or response.ok ~= 1
-        local guides = {}
-        if response and type(response.guides) == "table" then
-            guides = response.guides
-        end
-
-        guides = self:BuildGuidesListWithDefault(heroScriptName, guides)
-
+    local request = {}
+    self.ListRequests[playerID] = request
+    local function sendList(remoteGuides)
         local selection = self.PlayerSelections[playerID]
-        local selectedGuideID = selection and selection.hero_script_name == heroScriptName and selection.guide_id or nil
-
-        if not self:IsGuideInList(selectedGuideID, guides) then
-            selectedGuideID = DEFAULT_GUIDE_ID
+        if self.ListRequests[playerID] ~= request or not selection or selection.hero_script_name ~= heroScriptName then return end
+        local guides = self:BuildGuidesListWithDefault(heroScriptName, remoteGuides)
+        if selection.guide.id ~= DEFAULT_GUIDE_ID and not self:IsGuideInList(selection.guide.id, guides) then
+            table.insert(guides, selection.guide)
         end
-
-        if requestFailed then
-            selectedGuideID = DEFAULT_GUIDE_ID
-        end
-
-        self.PlayerSelections[playerID] = {
-            hero_script_name = heroScriptName,
-            guide_id = selectedGuideID,
-        }
-
-        self:SendListResponse(playerID, heroScriptName, guides, selectedGuideID or 0)
-
-        if requestFailed then
-            local defaultGuide = self:SelectDefaultGuideForPlayer(playerID, heroScriptName)
-            if defaultGuide then
-                self:SendGuideResponse(playerID, defaultGuide)
-            end
-            return
-        end
-
-        if selectedGuideID ~= DEFAULT_GUIDE_ID and selectedGuideID then
-            self:FetchGuideDetail(selectedGuideID, steamID, function(detailResponse)
-                if detailResponse and detailResponse.guide then
-                    self:SendGuideResponse(playerID, detailResponse.guide)
-                    return
-                end
-
-                local defaultGuide = self:SelectDefaultGuideForPlayer(playerID, heroScriptName)
-                if defaultGuide then
-                    self:SendGuideResponse(playerID, defaultGuide)
-                end
-            end)
-        end
+        self:SendListResponse(playerID, heroScriptName, guides, selection.guide_id)
+    end
+    local selection = self:GetPlayerSelection(playerID, heroScriptName)
+    sendList({})
+    if not selection.pending then self:SendGuideResponse(playerID, selection.guide) end
+    self:FetchGuideList(heroScriptName, steamID, function(response)
+        sendList(response and response.ok == 1 and response.guides or {})
     end)
 end
 
@@ -999,7 +1001,7 @@ function Guides:OnSelectGuide(event)
     local steamID = self:GetPlayerSteamID(playerID)
 
     local guideID = tonumber(event.guide_id or 0)
-    if guideID == nil or guideID < 0 then
+    if guideID == nil or guideID < 0 or guideID ~= math.floor(guideID) then
         self:SendError(playerID, "bad_guide_id")
         return
     end
@@ -1012,47 +1014,32 @@ function Guides:OnSelectGuide(event)
         end
     end
 
-    local currentSelection = self.PlayerSelections[playerID]
-    if currentSelection and
-        self:NormalizeHeroScriptName(currentSelection.hero_script_name or "") == heroScriptName and
-        tonumber(currentSelection.guide_id or DEFAULT_GUIDE_ID) == guideID then
+    if heroScriptName == "" then
+        self:SendError(playerID, "bad_hero")
         return
     end
-
+    local currentSelection = self:GetPlayerSelection(playerID, heroScriptName)
+    if not currentSelection.pending and currentSelection.guide_id == guideID then
+        -- A repeated selection still acknowledges the requesting UI.
+        self:SetPlayerSelection(playerID, heroScriptName, currentSelection.guide)
+        self:SendGuideResponse(playerID, currentSelection.guide)
+        return
+    end
     if guideID == DEFAULT_GUIDE_ID then
-        if heroScriptName == "" then
-            self:SendError(playerID, "bad_hero")
-            return
-        end
-
-        self.PlayerSelections[playerID] = {
-            hero_script_name = heroScriptName,
-            guide_id = DEFAULT_GUIDE_ID,
-        }
-
+        self:SelectDefaultGuideForPlayer(playerID, heroScriptName)
         self:SendGuideResponse(playerID, self:GetDefaultGuide(heroScriptName))
         return
     end
-
+    local selection = self:SetPlayerSelection(playerID, heroScriptName, currentSelection.guide, guideID)
     self:FetchGuideDetail(guideID, steamID, function(response)
-        if not response or not response.guide then
-            local defaultGuide = self:SelectDefaultGuideForPlayer(playerID, heroScriptName)
-            if defaultGuide then
-                self:SendGuideResponse(playerID, defaultGuide)
-                return
-            end
-
-            self:SendError(playerID, "guide_not_found")
-            return
+        if self.PlayerSelections[playerID] ~= selection then return end
+        local guide = response and response.guide
+        if guide and tonumber(guide.id) == guideID and guide.hero_script_name == heroScriptName then
+            selection.guide = guide
         end
-
-        local guide = response.guide
-        self.PlayerSelections[playerID] = {
-            hero_script_name = guide.hero_script_name or "",
-            guide_id = tonumber(guide.id) or guideID,
-        }
-
-        self:SendGuideResponse(playerID, guide)
+        selection.guide_id = selection.guide.id
+        selection.pending = false
+        self:SendGuideResponse(playerID, selection.guide)
     end)
 end
 
@@ -1096,40 +1083,10 @@ function Guides:OnRequestSkillSuggestion(event)
         return
     end
 
-    self:FetchGuideList(heroScriptName, steamID, function(response)
-        local guides = {}
-        if response and type(response.guides) == "table" then
-            guides = response.guides
-        end
-
-        guides = self:BuildGuidesListWithDefault(heroScriptName, guides)
-
-        local selection = self.PlayerSelections[playerID]
-        local selectedGuideID = selection and selection.hero_script_name == heroScriptName and selection.guide_id or nil
-
-        if not self:IsGuideInList(selectedGuideID, guides) then
-            selectedGuideID = DEFAULT_GUIDE_ID
-        end
-
-        self.PlayerSelections[playerID] = {
-            hero_script_name = heroScriptName,
-            guide_id = selectedGuideID,
-        }
-
-        if selectedGuideID == DEFAULT_GUIDE_ID then
-            self:SendSkillSuggestionResponse(playerID, heroScriptName, self:GetDefaultGuide(heroScriptName))
-            return
-        end
-
-        self:FetchGuideDetail(selectedGuideID, steamID, function(detailResponse)
-            local guide = detailResponse and detailResponse.guide or nil
-            if not guide or self:NormalizeHeroScriptName(guide.hero_script_name or "") ~= heroScriptName then
-                guide = self:GetDefaultGuide(heroScriptName)
-            end
-
-            self:SendSkillSuggestionResponse(playerID, heroScriptName, guide)
-        end)
-    end)
+    local selection = self:GetPlayerSelection(playerID, heroScriptName)
+    if not selection.pending then
+        self:SendSkillSuggestionResponse(playerID, heroScriptName, selection.guide)
+    end
 end
 
 function Guides:OnVoteGuide(event)

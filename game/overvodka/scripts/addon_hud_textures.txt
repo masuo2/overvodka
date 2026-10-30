@@ -18,5 +18,61 @@
 			"width"		"64"
 			"height"		"64"
 		}
+		"minimap_rune_dd"
+		{
+			"file"		"materials/vgui/hud/minimap_sheet.vmat"
+			"x"		"480"
+			"y"		"288"
+			"width"		"32"
+			"height"		"32"
+		}
+		"minimap_rune_haste"
+		{
+			"file"		"materials/vgui/hud/minimap_sheet.vmat"
+			"x"		"480"
+			"y"		"256"
+			"width"		"32"
+			"height"		"32"
+		}
+		"minimap_rune_regen"
+		{
+			"file"		"materials/vgui/hud/minimap_sheet.vmat"
+			"x"		"448"
+			"y"		"320"
+			"width"		"32"
+			"height"		"32"
+		}
+		"minimap_rune_illusion"
+		{
+			"file"		"materials/vgui/hud/minimap_sheet.vmat"
+			"x"		"448"
+			"y"		"288"
+			"width"		"32"
+			"height"		"32"
+		}
+		"minimap_rune_shield"
+		{
+			"file"		"materials/vgui/hud/minimap_sheet.vmat"
+			"x"		"502"
+			"y"		"448"
+			"width"		"32"
+			"height"		"32"
+		}
+		"minimap_rune_invis"
+		{
+			"file"		"materials/vgui/hud/minimap_sheet.vmat"
+			"x"		"448"
+			"y"		"256"
+			"width"		"32"
+			"height"		"32"
+		}
+		"minimap_rune_arcane"
+		{
+			"file"		"materials/vgui/hud/minimap_sheet.vmat"
+			"x"		"448"
+			"y"		"352"
+			"width"		"32"
+			"height"		"32"
+		}
 	}
 }

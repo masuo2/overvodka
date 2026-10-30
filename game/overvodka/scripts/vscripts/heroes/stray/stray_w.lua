@@ -5,9 +5,6 @@ function stray_w:Precache(context)
     PrecacheResource("particle", "particles/econ/items/bloodseeker/bloodseeker_ti7/bloodseeker_ti7_thirst_owner.vpcf", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_lion.vsndevts", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_lion/lion_spell_finger_of_death.vpcf", context)
-    PrecacheResource("soundfile", "soundevents/stray_w_1.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/stray_w_2.vsndevts", context)
-    PrecacheResource("soundfile", "soundevents/stray_w_3.vsndevts", context)
 end
 
 function stray_w:OnSpellStart()
