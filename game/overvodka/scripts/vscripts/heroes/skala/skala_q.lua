@@ -4,7 +4,7 @@ LinkLuaModifier("modifier_skala_q_thinker", "heroes/skala/skala_q", LUA_MODIFIER
 LinkLuaModifier("modifier_skala_q_slow", "heroes/skala/skala_q", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_generic_arc_lua", "modifiers/generic/modifier_generic_arc_lua", LUA_MODIFIER_MOTION_BOTH)
 
-local HERO_MODEL = "models/skala/skala.vmdl"
+local HERO_MODELS = { ["models/skala/skala.vmdl"] = true, ["models/skala/skala_game.vmdl"] = true }
 local GLASSES_MODEL = "models/skala/glasses.vmdl"
 local GLASSES_TIME = 2 -- how long the glasses stay on after the stomp
 local ROCK_MODEL = "models/skala/rock.vmdl"
@@ -45,7 +45,7 @@ function skala_q:ShowGlasses(show)
     local glasses = self.glasses
     if not glasses or glasses:IsNull() then return end
     self.glasses_id = (self.glasses_id or 0) + 1 -- a timer from an earlier cast must not hide them now
-    if show and self:GetCaster():GetModelName() == HERO_MODEL then
+    if show and HERO_MODELS[self:GetCaster():GetModelName()] then
         glasses:RemoveEffects(EF_NODRAW)
     else
         glasses:AddEffects(EF_NODRAW)
@@ -70,7 +70,7 @@ function skala_q:OnSpellStart()
     local hide_at = GameRules:GetGameTime() + GLASSES_TIME
     Timers:CreateTimer(0.1, function()
         if self:IsNull() or self.glasses_id ~= id then return end
-        if GameRules:GetGameTime() < hide_at and caster:IsAlive() and caster:GetModelName() == HERO_MODEL then return 0.1 end
+        if GameRules:GetGameTime() < hide_at and caster:IsAlive() and HERO_MODELS[caster:GetModelName()] then return 0.1 end
         self:ShowGlasses(false)
     end)
 

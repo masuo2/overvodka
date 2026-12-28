@@ -1,9 +1,11 @@
+require("heroes/skala/model_no_cosmetics")
 LinkLuaModifier("modifier_artur_innate", "heroes/artur/artur_innate", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_artur_innate_icon", "heroes/artur/artur_innate", LUA_MODIFIER_MOTION_NONE)
 
 artur_innate = class({})
 
 function artur_innate:Precache(context)
+    PrecacheResource("model", "models/artur/artur_game.vmdl", context)
     PrecacheResource("soundfile", "soundevents/heroes/artur_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/swag_effect.vpcf", context)
     PrecacheResource("particle", "particles/swag_start.vpcf", context)
@@ -25,18 +27,12 @@ function modifier_artur_innate:RemoveOnDeath() return false end
 
 function modifier_artur_innate:OnCreated()
     if not IsServer() then return end
+    HideHeroCosmetics(self:GetParent())
     self:StartIntervalThink(0.25)
 end
 
 function modifier_artur_innate:OnIntervalThink()
     local parent = self:GetParent()
-    -- cosmetics of the original hero can appear later than the spawn, so keep removing them
-    for _, child in pairs(parent:GetChildren()) do
-        if child:GetClassname() == "dota_item_wearable" then
-            parent:RemoveAllDefaultItems()
-            break
-        end
-    end
     if not parent:IsRealHero() or parent:IsIllusion() or parent:IsTempestDouble() then
         self:StartIntervalThink(-1)
         return
@@ -74,8 +70,11 @@ function modifier_artur_innate:OnIntervalThink()
 end
 
 function modifier_artur_innate:DeclareFunctions()
-    return { MODIFIER_EVENT_ON_DEATH }
+    return {
+        MODIFIER_EVENT_ON_DEATH,
+    }
 end
+
 
 -- he comments on every hero kill and on his own death
 function modifier_artur_innate:OnDeath(params)

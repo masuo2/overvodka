@@ -1,9 +1,14 @@
+require("heroes/skala/model_no_cosmetics")
 require("heroes/skala/skala_voice")
 
 LinkLuaModifier("modifier_skala_innate", "heroes/skala/skala_innate", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_skala_innate_icon", "heroes/skala/skala_innate", LUA_MODIFIER_MOTION_NONE)
 
 skala_innate = class({})
+
+function skala_innate:Precache(context)
+    PrecacheResource("model", "models/skala/skala_game.vmdl", context)
+end
 
 function skala_innate:GetIntrinsicModifierName()
     return "modifier_skala_innate"
@@ -16,6 +21,10 @@ function modifier_skala_innate:IsHidden() return true end
 function modifier_skala_innate:IsDebuff() return false end
 function modifier_skala_innate:IsPurgable() return false end
 function modifier_skala_innate:RemoveOnDeath() return false end
+
+function modifier_skala_innate:OnCreated()
+    if IsServer() then HideHeroCosmetics(self:GetParent()) end
+end
 
 function modifier_skala_innate:DeclareFunctions()
     return {
