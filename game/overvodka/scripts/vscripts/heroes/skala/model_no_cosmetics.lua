@@ -6,6 +6,11 @@ local MODELS = {
     ["models/artur/artur.vmdl"] = "models/artur/artur_game.vmdl",
 }
 
+local GAME_MODELS = {
+    npc_dota_hero_sven = "models/skala/skala_game.vmdl",
+    npc_dota_hero_silencer = "models/artur/artur_game.vmdl",
+}
+
 LinkLuaModifier("modifier_model_no_cosmetics", "heroes/skala/model_no_cosmetics", LUA_MODIFIER_MOTION_NONE)
 
 modifier_model_no_cosmetics = class({})
@@ -16,12 +21,11 @@ function modifier_model_no_cosmetics:IsPurgable() return false end
 function modifier_model_no_cosmetics:RemoveOnDeath() return false end
 function modifier_model_no_cosmetics:GetPriority() return MODIFIER_PRIORITY_LOW end
 
-function modifier_model_no_cosmetics:OnCreated(data)
-    if IsServer() then self.model = MODELS[data.base] end
-end
-
 function modifier_model_no_cosmetics:DeclareFunctions() return { MODIFIER_PROPERTY_MODEL_CHANGE } end
-function modifier_model_no_cosmetics:GetModifierModelChange() return self.model end
+-- every client asks this on its own, so the answer can not depend on data that only the server has
+function modifier_model_no_cosmetics:GetModifierModelChange()
+    return GAME_MODELS[self:GetParent():GetUnitName()]
+end
 
 -- events.lua swaps the model for an instant after the pick and remembers its name, so wait until that is over
 function HideHeroCosmetics(unit)
@@ -31,6 +35,6 @@ function HideHeroCosmetics(unit)
         local base = unit:GetModelName()
         calm = MODELS[base] and calm + 1 or 0
         if calm < 6 or GameRules:State_Get() <= DOTA_GAMERULES_STATE_HERO_SELECTION then return 0.25 end
-        unit:AddNewModifier(unit, nil, "modifier_model_no_cosmetics", { base = base })
+        unit:AddNewModifier(unit, nil, "modifier_model_no_cosmetics", {})
     end)
 end
