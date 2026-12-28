@@ -45,9 +45,16 @@ end
 
 function modifier_peterka_q:OnCreated(kv)
     if not IsServer() then return end
-    self.damage = kv.damage
+    self.damage = tonumber(kv and kv.damage) or 0
     self.interval = 0.25
     self:StartIntervalThink(self.interval)
+end
+
+function modifier_peterka_q:OnRefresh(kv)
+    if not IsServer() then return end
+    if kv and kv.damage then
+        self.damage = tonumber(kv.damage) or self.damage
+    end
 end
 
 function modifier_peterka_q:OnIntervalThink()
@@ -55,6 +62,10 @@ function modifier_peterka_q:OnIntervalThink()
     local parent = self:GetParent()
     local ability = self:GetAbility()
     local caster = self:GetCaster()
+    if not IsValid(parent, ability, caster) or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
     ApplyDamage({
         victim = parent,
         attacker = caster,
@@ -72,6 +83,7 @@ end
 
 function modifier_peterka_q:PlayEffects()
 	local effect_cast = ParticleManager:CreateParticle("particles/heroes/5opka/peterka_q_blink_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+	ParticleManager:ReleaseParticleIndex(effect_cast)
 end
 
 function modifier_peterka_q:GetEffectName()
@@ -108,8 +120,10 @@ end
 function modifier_telka:OnAttackLanded(params)
     if not IsServer() then return end
     if params.attacker ~= self:GetParent() then return end
-    if params.target == nil then return end
+    if not IsValid(params.target) then return end
     self:PlayEffects(params.target)
+    if self.pending_destroy then return end
+    self.pending_destroy = true
     Timers:CreateTimer(0.45, function()
         if self and not self:IsNull() then
             self:Destroy()
@@ -119,8 +133,13 @@ end
 
 function modifier_telka:OnDestroy()
 	if not IsServer() then return end
-    self:GetParent():ForceKill(false)
-	self:GetParent():AddNoDraw()
+	local parent = self:GetParent()
+	if IsValid(parent) then
+        if parent:IsAlive() then
+            parent:ForceKill(false)
+        end
+	    parent:AddNoDraw()
+	end
 end
 
 function modifier_telka:GetEffectName()
@@ -134,4 +153,5 @@ end
 function modifier_telka:PlayEffects(target)
     local particle_cast = "particles/econ/items/tuskarr/tusk_ti9_immortal/tusk_ti9_golden_walruspunch_start.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
+	ParticleManager:ReleaseParticleIndex( effect_cast )
 end

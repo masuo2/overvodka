@@ -868,7 +868,7 @@
         "HasInventory"          "0"
        
         "ArmorPhysical"         "3"
-        "MagicalResistance"     "25"
+        "MagicalResistance"     "35"
        
         // Attack
         //----------------------------------------------------------------
@@ -895,12 +895,12 @@
         // Movement
         //----------------------------------------------------------------
         "MovementCapabilities"  "DOTA_UNIT_CAP_MOVE_GROUND"
-        "MovementSpeed"         "250"
+        "MovementSpeed"         "375"
         "MovementTurnRate"      "0.4"
        
         // Status
         //----------------------------------------------------------------
-        "StatusHealth"          "175"
+        "StatusHealth"          "250"
         "StatusHealthRegen"     "0"
         "StatusMana"            "0"
         "StatusManaRegen"       "0"
@@ -936,7 +936,7 @@
         "HasInventory"          "0"
        
         "ArmorPhysical"         "4"
-        "MagicalResistance"     "35"
+        "MagicalResistance"     "45"
        
         // Attack
         //----------------------------------------------------------------
@@ -968,7 +968,7 @@
        
         // Status
         //----------------------------------------------------------------
-        "StatusHealth"          "250"
+        "StatusHealth"          "350"
         "StatusHealthRegen"     "0"
         "StatusMana"            "0"
         "StatusManaRegen"       "0"
@@ -1002,7 +1002,7 @@
         "HasInventory"          "0"
        
         "ArmorPhysical"         "5"
-        "MagicalResistance"     "45"
+        "MagicalResistance"     "55"
        
         // Attack
         //----------------------------------------------------------------
@@ -1034,7 +1034,7 @@
        
         // Status
         //----------------------------------------------------------------
-        "StatusHealth"          "325"
+        "StatusHealth"          "450"
         "StatusHealthRegen"     "0"
         "StatusMana"            "0"
         "StatusManaRegen"       "0"
@@ -1456,6 +1456,8 @@
 	"npc_murloc"
 	{
         "BaseClass"             "npc_dota_creature"
+        "SelectionGroup"        "Murlocs"
+        "DisableDamageDisplay"  "1"
         "Model"                 "models/creeps/mega_greevil/mega_greevil.vmdl"
         "ModelScale"            "1.0"
 		"SoundSet"				"Greevil"
@@ -1776,6 +1778,23 @@
     	"VisionNighttimeRange"  "0"
     	"BoundsHullName"        "DOTA_HULL_SIZE_SMALL"
     	"IsSummoned"            "1"
+	}
+	"npc_gaster_blaster_error"
+	{
+		"BaseClass"             "npc_dota_base_additive"
+		"Model"                 "models/sans/error/error_blaster.vmdl"
+		"SoundSet"              "Hero_Tinker"
+		"UnitRelationshipClass" "DOTA_NPC_UNIT_RELATIONSHIP_TYPE_DEFAULT"
+		"AttackCapabilities"    "DOTA_UNIT_CAP_NO_ATTACK"
+		"ArmorPhysical"         "0"
+		"MagicalResistance"     "0"
+		"MovementCapabilities"  "DOTA_UNIT_CAP_MOVE_NONE"
+		"StatusHealth"          "1"
+		"StatusHealthRegen"     "0"
+		"VisionDaytimeRange"    "0"
+		"VisionNighttimeRange"  "0"
+		"BoundsHullName"        "DOTA_HULL_SIZE_SMALL"
+		"IsSummoned"            "1"
 	}
 	"npc_gaster_blaster_arcana" 
     {
@@ -4163,7 +4182,7 @@
 //=================================================================================
 // Neutral: Chris Griffin
 //=================================================================================
-	"npc_dota_neutral_rock_golem"
+	"npc_dota_neutral_ogre_seal_pup"
 	{										
 		// General
 		//----------------------------------------------------------------
@@ -4237,7 +4256,7 @@
 //=================================================================================
 // Neutral: Peter Griffin
 //=================================================================================
-	"npc_dota_neutral_granite_golem"
+	"npc_dota_neutral_ogre_seal"
 	{										
 		// General
 		//----------------------------------------------------------------
@@ -4331,6 +4350,26 @@
 	{
         "BaseClass" "npc_dota_base_additive"
         "Model" "models/sans/underfell_sans.vmdl"
+        "AttackCapabilities" "DOTA_UNIT_CAP_NO_ATTACK"
+        "BoundsHullName" "DOTA_HULL_SIZE_SMALL"
+        "MovementCapabilities" "DOTA_UNIT_CAP_MOVE_GROUND"
+        "MovementSpeed" "450"
+        "MovementTurnRate" "10"
+        "FollowRange" "250"
+        "StatusHealth" "1"
+		"ModelScale"	"1.1"
+        "TeamName" "DOTA_TEAM_GOODGUYS"
+        "CombatClassAttack" "DOTA_COMBAT_CLASS_ATTACK_PIERCE"
+        "CombatClassDefend" "DOTA_COMBAT_CLASS_DEFEND_BASIC"
+        "UnitRelationshipClass" "DOTA_NPC_UNIT_RELATIONSHIP_TYPE_WARD"
+        "VisionDaytimeRange" "0"
+        "VisionNighttimeRange" "0"
+        "AttackDesire" "1.5"
+    }
+	"sans_error_loadout_picks"
+	{
+        "BaseClass" "npc_dota_base_additive"
+        "Model" "models/sans/error/error_sans.vmdl"
         "AttackCapabilities" "DOTA_UNIT_CAP_NO_ATTACK"
         "BoundsHullName" "DOTA_HULL_SIZE_SMALL"
         "MovementCapabilities" "DOTA_UNIT_CAP_MOVE_GROUND"
@@ -4815,6 +4854,13 @@
 		"VisionDaytimeRange"		"0"	
 		"VisionNighttimeRange"		"0"
 		"vscripts"                  "units/overvodka_pet.lua"
+	}
+	"npc_royale_king_preview"
+	{
+		"BaseClass"		"npc_dota_creature"
+		"Model"			"models/royale/preview/royale_king_preview.vmdl"
+		"ModelScale"	"1"
+		"LoadoutScale"	"1"
 	}
 	"npc_megaknight"
 	{

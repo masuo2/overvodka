@@ -17,13 +17,18 @@ function modifier_golovach_innate_debuff:IsPurgable()
 end
 
 function modifier_golovach_innate_debuff:OnCreated( kv )
-	self.move_slow = self:GetAbility():GetSpecialValueFor( "movespeed" )
-	self.attack_slow = self:GetAbility():GetSpecialValueFor( "attackslow_tooltip" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.move_slow = ability:GetSpecialValueFor( "movespeed" )
+		self.attack_slow = ability:GetSpecialValueFor( "attackslow_tooltip" )
+	else
+		self.move_slow = self.move_slow or 0
+		self.attack_slow = self.attack_slow or 0
+	end
 end
 
 function modifier_golovach_innate_debuff:OnRefresh( kv )
-	self.move_slow = self:GetAbility():GetSpecialValueFor( "movespeed" )
-	self.attack_slow = self:GetAbility():GetSpecialValueFor( "attackslow_tooltip" )
+	self:OnCreated( kv )
 end
 
 function modifier_golovach_innate_debuff:OnDestroy( kv )
@@ -37,11 +42,11 @@ function modifier_golovach_innate_debuff:DeclareFunctions()
 	return funcs
 end
 function modifier_golovach_innate_debuff:GetModifierAttackSpeedBonus_Constant()
-	return self.attack_slow
+	return self.attack_slow or 0
 end
 
 function modifier_golovach_innate_debuff:GetModifierMoveSpeedBonus_Percentage()
-	return self.move_slow
+	return self.move_slow or 0
 end
 
 function modifier_golovach_innate_debuff:GetEffectName()

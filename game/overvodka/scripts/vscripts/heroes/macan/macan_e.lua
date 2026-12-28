@@ -1,9 +1,8 @@
 macan_e = class({})
 
-function macan_e:Precache(context)
-	PrecacheResource("particle", "particles/units/heroes/hero_slark/slark_essence_shift.vpcf", context)
+function macan_e:Precache( context )
+	PrecacheResource( "particle", "particles/units/heroes/hero_slark/slark_essence_shift.vpcf", context )
 end
-
 
 LinkLuaModifier( "modifier_macan_e", "heroes/macan/macan_e", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_macan_e_debuff", "heroes/macan/macan_e", LUA_MODIFIER_MOTION_NONE )
@@ -19,69 +18,114 @@ function modifier_macan_e:IsHidden() return (self:GetStackCount() == 0) end
 function modifier_macan_e:IsDebuff() return false end
 function modifier_macan_e:IsPurgable() return false end
 
+function modifier_macan_e:UpdateValues()
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.agi_gain = ability:GetSpecialValueFor( "agi_gain" )
+		self.duration = ability:GetSpecialValueFor( "duration" )
+		self.radius = ability:GetSpecialValueFor( "radius" )
+		local interval = ability:GetSpecialValueFor( "interval" )
+		if not interval or interval <= 0 then
+			interval = 1.0
+		end
+		return interval
+	end
+	self.agi_gain = self.agi_gain or 1
+	self.duration = self.duration or 10
+	self.radius = self.radius or 450
+	return self.interval or 1.0
+end
+
 function modifier_macan_e:OnCreated()
-	self.agi_gain = self:GetAbility():GetSpecialValueFor( "agi_gain" )
-	self.duration = self:GetAbility():GetSpecialValueFor( "duration" )
-	self.interval = self:GetAbility():GetSpecialValueFor( "interval" )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	self.stack_steal = self:GetParent():FindAbilityByName("macan_w"):GetSpecialValueFor( "stack_steal" )
+	local interval = self:UpdateValues()
+	self.interval = math.max( 0.1, interval )
+	if not IsServer() then return end
+
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or parent:IsIllusion() then return end
+
 	self:StartIntervalThink( self.interval )
 	self:OnIntervalThink()
 end
 
 function modifier_macan_e:OnRefresh()
-	self.agi_gain = self:GetAbility():GetSpecialValueFor( "agi_gain" )
-	self.duration = self:GetAbility():GetSpecialValueFor( "duration" )
-	self.interval = self:GetAbility():GetSpecialValueFor( "interval" )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	self.stack_steal = self:GetParent():FindAbilityByName("macan_w"):GetSpecialValueFor( "stack_steal" )
-	self:StartIntervalThink( self.interval )
+	local interval = math.max( 0.1, self:UpdateValues() )
+	if not IsServer() then return end
+
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or parent:IsIllusion() then return end
+
+	if interval ~= self.interval then
+		self.interval = interval
+		self:StartIntervalThink( self.interval )
+	end
 end
 
 function modifier_macan_e:DeclareFunctions()
 	return {
-		MODIFIER_PROPERTY_PROCATTACK_FEEDBACK,
 		MODIFIER_PROPERTY_STATS_STRENGTH_BONUS,
-		MODIFIER_EVENT_ON_ABILITY_FULLY_CAST
+		MODIFIER_EVENT_ON_ABILITY_FULLY_CAST,
 	}
 end
 
 function modifier_macan_e:OnAbilityFullyCast( params )
-	if IsServer() then
-		local ability = params.ability
-		local caster = self:GetParent()
-		if ability:GetName() == "macan_w" and not caster:IsIllusion() and params.target:IsRealHero() and not params.target:IsIllusion() then
-			local target = params.target
-			if target:HasModifier("modifier_macan_e_debuff") then
-				local stacks_to_steal = self.stack_steal
-				if stacks_to_steal > 0 then
-					for i = 1, stacks_to_steal do
-						self:AddStack(self.duration)
-						target:AddNewModifier(
-							self:GetParent(),
-							self:GetAbility(),
-							"modifier_macan_e_debuff",
-							{
-								stack_duration = self.duration,
-							}
-						)
-					end
-				end
-			end
+	if not IsServer() then return end
+	local caster = self:GetParent()
+	if not caster or caster:IsNull() or caster:IsIllusion() then return end
+	if params.unit ~= caster then return end
+
+	local ability = params.ability
+	local target = params.target
+	if not ability or ability:IsNull() or not target or target:IsNull() then return end
+	if ability:GetName() ~= "macan_w" then return end
+	if not target:IsRealHero() or target:IsIllusion() or not target:IsAlive() then return end
+
+	local self_ability = self:GetAbility()
+	if not self_ability or self_ability:IsNull() or self_ability:GetLevel() <= 0 then return end
+	if not target:HasModifier( "modifier_macan_e_debuff" ) then return end
+
+	self:UpdateValues()
+	local stacks_to_steal = ability:GetSpecialValueFor( "stack_steal" )
+	if stacks_to_steal > 0 and self.duration > 0 then
+		for _ = 1, stacks_to_steal do
+			if target:IsNull() or not target:IsAlive() then break end
+			self:AddStack( self.duration )
+			target:AddNewModifier(
+				caster,
+				self_ability,
+				"modifier_macan_e_debuff",
+				{
+					stack_duration = self.duration,
+				}
+			)
 		end
 	end
 end
 
-
 function modifier_macan_e:OnIntervalThink()
 	if not IsServer() then return end
-	if not self:GetParent():IsAlive() then return end
-	if self:GetParent():IsIllusion() then return end
-	if self:GetParent():PassivesDisabled() then return end
-	self.stack_steal = self:GetParent():FindAbilityByName("macan_w"):GetSpecialValueFor( "stack_steal" )
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not parent or parent:IsNull() or not ability or ability:IsNull() then return end
+	if parent:IsIllusion() then
+		self:StartIntervalThink( -1 )
+		return
+	end
+	if ability:GetLevel() <= 0 then return end
+
+	local new_interval = math.max( 0.1, self:UpdateValues() )
+	if new_interval ~= self.interval then
+		self.interval = new_interval
+		self:StartIntervalThink( self.interval )
+	end
+
+	if not parent:IsAlive() then return end
+	if parent:PassivesDisabled() then return end
+	if self.duration <= 0 or self.radius <= 0 then return end
+
 	local enemies = FindUnitsInRadius(
-		self:GetParent():GetTeamNumber(),
-		self:GetParent():GetOrigin(),
+		parent:GetTeamNumber(),
+		parent:GetOrigin(),
 		nil,
 		self.radius,
 		DOTA_UNIT_TARGET_TEAM_ENEMY,
@@ -90,49 +134,61 @@ function modifier_macan_e:OnIntervalThink()
 		0,
 		false
 	)
-	for _,enemy in pairs(enemies) do
-		if enemy:IsIllusion() == false then
+	for _, enemy in pairs( enemies ) do
+		if enemy and not enemy:IsNull() and enemy:IsAlive() and not enemy:IsIllusion() then
 			local debuff = enemy:AddNewModifier(
-				self:GetParent(),
-				self:GetAbility(),
+				parent,
+				ability,
 				"modifier_macan_e_debuff",
 				{
 					stack_duration = self.duration,
 				}
 			)
-			self:AddStack( duration )
-			self:PlayEffects( enemy )
+			if debuff and not debuff:IsNull() then
+				self:AddStack( self.duration )
+				self:PlayEffects( enemy )
+			end
 		end
 	end
 end
 
-
 function modifier_macan_e:GetModifierBonusStats_Strength()
-	return self:GetStackCount() * self.agi_gain
+	return self:GetStackCount() * (self.agi_gain or 0)
 end
 
 function modifier_macan_e:AddStack( duration )
-	local mod = self:GetParent():AddNewModifier(
-		self:GetParent(),
-		self:GetAbility(),
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	local stack_dur = duration or self.duration or 0
+	if not parent or parent:IsNull() or stack_dur <= 0 then return end
+
+	local mod = parent:AddNewModifier(
+		parent,
+		(ability and not ability:IsNull()) and ability or nil,
 		"modifier_macan_e_stack",
 		{
-			duration = self.duration,
+			duration = stack_dur,
 		}
 	)
-	mod.modifier = self
-	self:IncrementStackCount()
+	if mod and not mod:IsNull() then
+		mod.modifier = self
+		self:IncrementStackCount()
+	end
 end
 
 function modifier_macan_e:RemoveStack()
-	self:DecrementStackCount()
+	if self:GetStackCount() > 0 then
+		self:DecrementStackCount()
+	end
 end
 
 function modifier_macan_e:PlayEffects( target )
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or not target or target:IsNull() then return end
 	local particle_cast = "particles/units/heroes/hero_slark/slark_essence_shift.vpcf"
 
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
-	ParticleManager:SetParticleControl( effect_cast, 1, self:GetParent():GetOrigin() + Vector( 0, 0, 64 ) )
+	ParticleManager:SetParticleControl( effect_cast, 1, parent:GetOrigin() + Vector( 0, 0, 64 ) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end
 
@@ -143,18 +199,25 @@ function modifier_macan_e_debuff:IsDebuff() return true end
 function modifier_macan_e_debuff:IsPurgable() return false end
 
 function modifier_macan_e_debuff:OnCreated( kv )
-	self.stat_loss = self:GetAbility():GetSpecialValueFor( "stat_loss" )
-	self.duration = kv.stack_duration
-	if IsServer() then
+	local ability = self:GetAbility()
+	self.stat_loss = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "stat_loss" ) or 1
+	if not IsServer() then return end
+
+	self.duration = (kv and kv.stack_duration) or ((ability and not ability:IsNull()) and ability:GetSpecialValueFor( "duration" )) or 0
+	if self.duration > 0 then
 		self:AddStack( self.duration )
 	end
 end
 
 function modifier_macan_e_debuff:OnRefresh( kv )
-	self.stat_loss = self:GetAbility():GetSpecialValueFor( "stat_loss" )
-	self.duration = kv.stack_duration
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.stat_loss = ability:GetSpecialValueFor( "stat_loss" )
+	end
+	if not IsServer() then return end
 
-	if IsServer() then
+	self.duration = (kv and kv.stack_duration) or self.duration or 0
+	if self.duration > 0 then
 		self:AddStack( self.duration )
 	end
 end
@@ -166,26 +229,35 @@ function modifier_macan_e_debuff:DeclareFunctions()
 end
 
 function modifier_macan_e_debuff:GetModifierBonusStats_Strength()
-	return self:GetStackCount() * -self.stat_loss
+	return self:GetStackCount() * -(self.stat_loss or 0)
 end
 
 function modifier_macan_e_debuff:AddStack( duration )
-	local mod = self:GetParent():AddNewModifier(
-		self:GetParent(),
-		self:GetAbility(),
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	local stack_dur = duration or self.duration or 0
+	if not parent or parent:IsNull() or stack_dur <= 0 then return end
+
+	local mod = parent:AddNewModifier(
+		parent,
+		(ability and not ability:IsNull()) and ability or nil,
 		"modifier_macan_e_stack",
 		{
-			duration = self.duration,
+			duration = stack_dur,
 		}
 	)
-	mod.modifier = self
-	self:IncrementStackCount()
+	if mod and not mod:IsNull() then
+		mod.modifier = self
+		self:IncrementStackCount()
+	end
 end
 
 function modifier_macan_e_debuff:RemoveStack()
-	self:DecrementStackCount()
+	if self:GetStackCount() > 0 then
+		self:DecrementStackCount()
+	end
 
-	if self:GetStackCount()<=0 then
+	if self:GetStackCount() <= 0 then
 		self:Destroy()
 	end
 end
@@ -200,7 +272,7 @@ function modifier_macan_e_stack:GetAttributes()
 end
 
 function modifier_macan_e_stack:OnRemoved()
-	if IsServer() then
+	if IsServer() and self.modifier and not self.modifier:IsNull() then
 		self.modifier:RemoveStack()
 	end
 end

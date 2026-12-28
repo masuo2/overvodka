@@ -10,7 +10,7 @@ function modifier_overvodka_creep:DeclareFunctions()
 end
 
 function modifier_overvodka_creep:GetModifierTotalDamageOutgoing_Percentage(params)
-    if params.attacker == self:GetParent() and params.target:IsBuilding() then
+    if params.attacker == self:GetParent() and params.target and not params.target:IsNull() and params.target:IsBuilding() then
         return -50
     end
     return 0

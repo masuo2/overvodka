@@ -30,6 +30,7 @@ function visitor_q:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
     local target = self:GetCursorTarget()
+    if not caster or caster:IsNull() then return end
     if not target or target:IsNull() then return end
     if not target:IsAlive() then return end
     if target:TriggerSpellAbsorb(self) then return end
@@ -67,7 +68,9 @@ function modifier_visitor_q_counter:DeclareFunctions()
 end
 
 function modifier_visitor_q_counter:GetModifierPercentageManacostStacking()
-	return self:GetStackCount() * self:GetAbility():GetSpecialValueFor("manacost_stack")
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return self:GetStackCount() * ability:GetSpecialValueFor("manacost_stack")
 end
 
 function modifier_visitor_q_counter:GetModifierOverrideAbilitySpecial(params)
@@ -101,11 +104,11 @@ function modifier_visitor_q_counter:GetModifierOverrideAbilitySpecialValue(param
 end
 
 function modifier_visitor_q_counter:OnDeath(params)
-
+    if not IsServer() then return end
     local parent  = self:GetParent()
     local ability = self:GetAbility()
     if not ability or ability:IsNull() then return end
-    if not parent or parent:IsNull() then return end
+    if not parent or parent:IsNull() or parent:IsIllusion() then return end
     if params.attacker ~= parent then return end
 
     local victim = params.unit
@@ -150,9 +153,45 @@ function modifier_visitor_q_grabbed:OnCreated()
     self.caster = self:GetCaster()
     self.parent = self:GetParent()
 
+    self.silence_dur = 0
+    self.slow_dur    = 0
+    self.damage      = 0
+    self.kill_thr    = 0
+    self.damage_interval = 0.25
+    self.grab_duration = self:GetDuration() or 1.0
+    self.damage_per_second = 0
+    self.damage_timer = 0
+
     local ability = self:GetAbility()
     if not ability or ability:IsNull() then return end
 
+    self:UpdateAbilityValues(ability)
+
+    if not IsServer() then return end
+    if not self.caster or self.caster:IsNull() or not self.parent or self.parent:IsNull() then
+        self:Destroy()
+        return
+    end
+
+    self.attach_fx = ParticleManager:CreateParticle(
+        "particles/units/heroes/hero_treant/treant_leech_seed_damage_pulse.vpcf",
+        PATTACH_POINT_FOLLOW,
+        self.caster
+    )
+    ParticleManager:SetParticleControlEnt(self.attach_fx, 0, self.caster, PATTACH_POINT_FOLLOW, "attach_attack1", Vector(0,0,0), true)
+    ParticleManager:SetParticleControlEnt(self.attach_fx, 1, self.parent, PATTACH_POINT_FOLLOW, "attach_hitloc",  Vector(0,0,0), true)
+
+    self:StartIntervalThink(FrameTime())
+end
+
+function modifier_visitor_q_grabbed:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self:UpdateAbilityValues(ability)
+    end
+end
+
+function modifier_visitor_q_grabbed:UpdateAbilityValues(ability)
     self.silence_dur = ability:GetSpecialValueFor("silence_duration")
     self.slow_dur    = ability:GetSpecialValueFor("slow_duration")
     self.damage      = ability:GetSpecialValueFor("damage")
@@ -169,19 +208,6 @@ function modifier_visitor_q_grabbed:OnCreated()
     end
 
     self.damage_per_second = self.damage / math.max(self.grab_duration, 0.01)
-    self.damage_timer = 0
-
-    if not IsServer() then return end
-
-    self.attach_fx = ParticleManager:CreateParticle(
-        "particles/units/heroes/hero_treant/treant_leech_seed_damage_pulse.vpcf",
-        PATTACH_POINT_FOLLOW,
-        self.caster
-    )
-    ParticleManager:SetParticleControlEnt(self.attach_fx, 0, self.caster, PATTACH_POINT_FOLLOW, "attach_attack1", Vector(0,0,0), true)
-    ParticleManager:SetParticleControlEnt(self.attach_fx, 1, self.parent, PATTACH_POINT_FOLLOW, "attach_hitloc",  Vector(0,0,0), true)
-
-    self:StartIntervalThink(FrameTime())
 end
 
 
@@ -201,27 +227,43 @@ function modifier_visitor_q_grabbed:OnIntervalThink()
     local dt = FrameTime()
     self.damage_timer = (self.damage_timer or 0) + dt
 
+    local ability = self:GetAbility()
+    if ability and ability:IsNull() then
+        ability = nil
+    end
+
     while self.damage_timer >= self.damage_interval do
         self.damage_timer = self.damage_timer - self.damage_interval
 
-        if self.parent and not self.parent:IsNull() and self.parent:IsAlive() then
+        if self:IsNull() then return end
+        if self.parent and not self.parent:IsNull() and self.parent:IsAlive()
+        and self.caster and not self.caster:IsNull() and self.caster:IsAlive() then
             ApplyDamage({
                 victim      = self.parent,
                 attacker    = self.caster,
                 damage      = self.damage_per_second * self.damage_interval,
                 damage_type = DAMAGE_TYPE_PHYSICAL,
-                ability     = self:GetAbility()
+                ability     = ability
             })
         else
             break
         end
     end
 
+    if self:IsNull() then return end
+    if not self.caster or self.caster:IsNull() or not self.caster:IsAlive() then
+        self:Destroy()
+        return
+    end
+
     if self.parent and not self.parent:IsNull() and self.parent:IsAlive() then
-        local hp_pct = (self.parent:GetHealth() / self.parent:GetMaxHealth()) * 100
-        if hp_pct <= self.kill_thr then
-            self.parent:Kill(self:GetAbility(), self.caster)
-            return
+        local max_hp = self.parent:GetMaxHealth()
+        if max_hp > 0 then
+            local hp_pct = (self.parent:GetHealth() / max_hp) * 100
+            if hp_pct <= self.kill_thr then
+                self.parent:Kill(ability, self.caster)
+                return
+            end
         end
     else
         self:Destroy()
@@ -247,6 +289,7 @@ function modifier_visitor_q_grabbed:OnDestroy()
     if self.attach_fx then
         ParticleManager:DestroyParticle(self.attach_fx, false)
         ParticleManager:ReleaseParticleIndex(self.attach_fx)
+        self.attach_fx = nil
     end
 
     if not self.parent or self.parent:IsNull() then return end
@@ -257,16 +300,25 @@ function modifier_visitor_q_grabbed:OnDestroy()
 
     if not self.parent:IsAlive() then return end
 
-    if self.caster and not self.caster:IsNull() and self.caster:HasTalent("special_bonus_unique_visitor_3") then
+    FindClearSpaceForUnit(self.parent, self.parent:GetAbsOrigin(), true)
+
+    if self.caster and not self.caster:IsNull() and self.caster:IsAlive() and self.caster:HasTalent("special_bonus_unique_visitor_3") then
         self.caster:PerformAttack(self.parent, true, true, false, true, false, false, true)
     end
 
     if not self.parent or self.parent:IsNull() then return end
     if not self.parent:IsAlive() then return end
 
-    self.parent:AddNewModifier(self.caster, self:GetAbility(), "modifier_visitor_q_debuff", {
-        duration = self.slow_dur * (1 - self.parent:GetStatusResistance()),
-    })
+    local ability = self:GetAbility()
+    local slow_dur = self.slow_dur or 0
+    if self.caster and not self.caster:IsNull() and ability and not ability:IsNull() and slow_dur > 0 then
+        local dur = slow_dur * math.max(0, 1 - self.parent:GetStatusResistance())
+        if dur > 0 then
+            self.parent:AddNewModifier(self.caster, ability, "modifier_visitor_q_debuff", {
+                duration = dur,
+            })
+        end
+    end
 end
 
 
@@ -286,16 +338,40 @@ function modifier_visitor_q_shard:RemoveOnDeath() return false end
 
 function modifier_visitor_q_shard:OnCreated(kv)
     if not IsServer() then return end
-    self.target = EntIndexToHScript(kv.target)
     self.caster = self:GetParent()
-    if not self.target or self.target:IsNull() then
+    if not self.caster or self.caster:IsNull() or not kv or not kv.target then
         self:Destroy()
         return
     end
-    self.scale = math.floor((self.target:GetModelScale() / self.caster:GetModelScale() - 1) * 100)
-    self.model = self.target:GetModelName()
+    self.base_caster_scale = self.caster:GetModelScale()
+    if not self.base_caster_scale or self.base_caster_scale <= 0 then
+        self.base_caster_scale = 1
+    end
+    self:ApplyDisguise(kv.target)
+    if self:IsNull() then return end
     self.caster:SetRenderColor(120, 255, 160)
     self:StartIntervalThink(0.1)
+end
+
+function modifier_visitor_q_shard:OnRefresh(kv)
+    if not IsServer() then return end
+    if not self.caster or self.caster:IsNull() or not kv or not kv.target then return end
+    self:ApplyDisguise(kv.target)
+end
+
+function modifier_visitor_q_shard:ApplyDisguise(targetEntIndex)
+    local target = EntIndexToHScript(targetEntIndex)
+    if not target or target:IsNull() then
+        self:Destroy()
+        return
+    end
+    self.target = target
+    local base_scale = self.base_caster_scale
+    if not base_scale or base_scale <= 0 then
+        base_scale = 1
+    end
+    self.scale = math.floor((self.target:GetModelScale() / base_scale - 1) * 100)
+    self.model = self.target:GetModelName()
 end
 
 function modifier_visitor_q_shard:OnIntervalThink()
@@ -325,7 +401,7 @@ function modifier_visitor_q_shard:GetModifierModelChange()
 end
 
 function modifier_visitor_q_shard:GetModifierModelScale()
-    return self.scale
+    return self.scale or 0
 end
 
 modifier_visitor_q_debuff = class({})
@@ -334,7 +410,12 @@ function modifier_visitor_q_debuff:IsDebuff() return true end
 function modifier_visitor_q_debuff:IsPurgable() return true end
 
 function modifier_visitor_q_debuff:OnCreated()
-    self.slow = self:GetAbility():GetSpecialValueFor("slow_pct")
+    local ability = self:GetAbility()
+    self.slow = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("slow_pct") or 0
+end
+
+function modifier_visitor_q_debuff:OnRefresh()
+    self:OnCreated()
 end
 
 function modifier_visitor_q_debuff:DeclareFunctions()
@@ -356,7 +437,7 @@ function modifier_visitor_q_debuff:GetEffectAttachType()
 end
 
 function modifier_visitor_q_debuff:GetModifierMoveSpeedBonus_Percentage()
-    return -self.slow
+    return -(self.slow or 0)
 end
 
 modifier_visitor_q_caster_lock = class({})

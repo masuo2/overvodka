@@ -49,30 +49,30 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/jugg_fall20_immortal_healing_ward_aoe_radius_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/healing_ward/healing_ward_radius.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/econ/items/juggernaut/jugg_fall20_immortal/jugg_fall20_immortal_healing_ward_fire.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/jugg_fall20_immortal_healing_ward_ground_pulse_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/healing_ward/healing_ward_ground_pulse.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/econ/items/juggernaut/jugg_fall20_immortal/jugg_fall20_immortal_healing_ward_flame_ribbon.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/jugg_fall20_immortal_healing_ward_aoe_ripple_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/healing_ward/healing_ward_ripple.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/econ/items/juggernaut/jugg_fall20_immortal/jugg_fall20_immortal_healing_ward_light.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/jugg_fall20_immortal_healing_ward_swirl_strand_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/healing_ward/healing_ward_swirl_strand.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/jugg_fall20_immortal_healing_ward_swirl_strand_02_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/healing_ward/healing_ward_swirl_strand_02.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/econ/items/juggernaut/jugg_fall20_immortal/jugg_fall20_immortal_healing_ward_flames_vertical.vpcf"
@@ -81,7 +81,7 @@
 			m_ChildRef = resource:"particles/econ/items/juggernaut/jugg_fall20_immortal/jugg_fall20_immortal_healing_ward_pulse_parent.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/jugg_fall20_immortal_healing_ward_crosses_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/healing_ward/healing_ward_crosses.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/econ/items/juggernaut/jugg_fall20_immortal/jugg_fall20_immortal_healing_ward_flames.vpcf"

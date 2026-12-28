@@ -11,7 +11,7 @@ Store.Items = {
     skin_6 = { id = "skin_6", name = "#Store_Item_skin_6_name", type = "skins", price = 700, rarity = "champion", image = "file://{images}/custom_game/store/skins/skin_6.png", hero = "npc_dota_hero_spirit_breaker", modifier = "modifier_overvodka_store_skin_6" },
     sans_arcana = { id = "sans_arcana", name = "#Store_Item_sans_arcana", type = "skins", price = 0, rarity = "prime", prime_only = true, image = "file://{images}/custom_game/store/skins/sans_arcana.png", hero = "npc_dota_hero_morphling", modifier = "modifier_sans_arcana" },
     pantera_arcana = { id = "pantera_arcana", name = "#Store_Item_pantera_arcana", type = "skins", price = 5000, rarity = "prime", image = "file://{images}/custom_game/store/skins/skin_pantera.png", hero = "npc_dota_hero_beastmaster", modifier = "modifier_pantera_arcana" },
-    --skin_15 = { id = "skin_15", name = "#Store_Item_skin_15_name", type = "skins", price = 450, image = "file://{images}/custom_game/store/skins/skin_15.png", hero = "npc_dota_hero_morphling", modifier = "modifier_overvodka_store_skin_15" },
+    skin_15 = { id = "skin_15", name = "#Store_Item_skin_15_name", type = "skins", price = 450, image = "file://{images}/custom_game/store/skins/skin_15.png", hero = "npc_dota_hero_morphling", modifier = "modifier_overvodka_store_skin_15" },
     invincible_arcana = { id = "invincible_arcana", name = "#Store_Item_invincible_arcana", type = "skins", price = 0, rarity = "prime", prime_only = true, image = "file://{images}/custom_game/store/skins/invincible_arcana.png", hero = "npc_dota_hero_void_spirit", modifier = "modifier_invincible_arcana" },
     skin_7 = { id = "skin_7", name = "#Store_Item_skin_7_name", type = "skins", price = 550, rarity = "legendary", image = "file://{images}/custom_game/store/skins/skin_7.png", hero = "npc_dota_hero_mars", modifier = "modifier_overvodka_store_skin_7" },
     skin_8 = { id = "skin_8", name = "#Store_Item_skin_8_name", type = "skins", price = 700, rarity = "champion", image = "file://{images}/custom_game/store/skins/skin_8.png", hero = "npc_dota_hero_hoodwink", modifier = "modifier_overvodka_store_skin_8" },
@@ -39,7 +39,7 @@ Store.Items = {
 }
 
 Store.HeroPickSounds = {
-    npc_dota_hero_morphling = { base = "sans_start", special = "sans_arcana_start", skin = "sans_arcana" },
+    npc_dota_hero_morphling = { base = "sans_start", special = "sans_arcana_start", skin = "sans_arcana", error_skin = "sans_error_start" },
     npc_dota_hero_bounty_hunter = { base = "mell_start", special = "mell_start_arcana", skin = "skin_14" },
     npc_dota_hero_beastmaster = { base = "epstein_start", special = "pantera_start", skin = "pantera_arcana" },
 }
@@ -60,11 +60,12 @@ function Store:Init()
     
     self.playerData = {}
     self.playerPets = {}
+    self.toolsSansSelection = {}
     self.caseOpeningByPlayerID = {}
     self.donationCursor = nil
     self.donationPollPending = false
     self.donationRefreshOnPoll = {}
-    CustomNetTables:SetTableValue("store", "items", self.Items)
+    self:PublishStoreItems()
     ListenToGameEvent("player_connect_full", Dynamic_Wrap(self, "OnPlayerConnectFull"), self)
     ListenToGameEvent("npc_spawned", Dynamic_Wrap(self, "OnNPCSpawned"), self)
     ListenToGameEvent("player_disconnect", Dynamic_Wrap(self, "OnPlayerDisconnect"), self)
@@ -206,18 +207,60 @@ function Store:ApplySkinRarities(skinRarities)
         end
     end
 
-    CustomNetTables:SetTableValue("store", "items", self.Items)
+    self:PublishStoreItems()
+end
+
+local function IsSansSkin(itemID)
+    return itemID == "sans_arcana" or itemID == "skin_15"
+end
+
+local function CanTestSansSkins(playerID)
+    return IsInToolsMode() and DebugPanel:IsDeveloper(playerID)
+end
+
+-- Temporarily hide Error Sans from live players until the skin is ready.
+local function IsHiddenStoreItemForPlayer(itemID, playerID)
+    return itemID == "skin_15" and not CanTestSansSkins(playerID)
+end
+
+function Store:PublishStoreItems()
+    if IsInToolsMode() then
+        CustomNetTables:SetTableValue("store", "items", self.Items)
+        return
+    end
+
+    local visibleItems = {}
+    for id, item in pairs(self.Items) do
+        if id ~= "skin_15" then
+            visibleItems[id] = item
+        end
+    end
+    CustomNetTables:SetTableValue("store", "items", visibleItems)
+end
+
+local function GrantToolsSansSkins(data)
+    data.inventory.sans_arcana = true
+    data.inventory.skin_15 = true
+    data.tools_sans_skins = 1
 end
 
 function Store:FetchPlayerData(playerID)
     local steamID = tostring(PlayerResource:GetSteamAccountID(playerID))
     if steamID == "0" then return end
 
+    local toolsSans = CanTestSansSkins(playerID)
+    if toolsSans then
+        local data = self.playerData[playerID] or { coins = 0, inventory = {}, prime_claims = {} }
+        GrantToolsSansSkins(data)
+        self.playerData[playerID] = data
+        CustomNetTables:SetTableValue("player_data", steamID, data)
+    end
+
     self:SendRequest(
         SERVER_URL .. "get_store_info",
         { SteamID = steamID },
         function(err, body)
-            if err or not body.success then return end
+            if err or not body or not body.success then return end
 
             self:ApplySkinRarities(body.skin_rarities)
 
@@ -229,6 +272,21 @@ function Store:FetchPlayerData(playerID)
                 equipped_pet = body.equipped_pet,
                 prime_claims = body.prime_claims or {}
             }
+
+            if toolsSans then
+                local data = self.playerData[playerID]
+                GrantToolsSansSkins(data)
+                local selection = self.toolsSansSelection[playerID]
+                if selection ~= nil then
+                    data.equipped_skin = selection or nil
+                end
+            else
+                local data = self.playerData[playerID]
+                data.inventory.skin_15 = nil
+                if data.equipped_skin == "skin_15" then
+                    data.equipped_skin = nil
+                end
+            end
 
             CustomNetTables:SetTableValue("player_data", steamID, self.playerData[playerID])
             local hero = PlayerResource:GetSelectedHeroEntity(playerID)
@@ -250,7 +308,9 @@ function Store:FetchDailyRouletteStatus(playerID)
         { SteamID = steamID },
         function(err, body)
             if err or not body or not body.success then
-                print("[Store] get_daily_roulette_status error:", err and err.error or "unknown")
+                if not (err and err.request_unavailable) then
+                    print("[Store] get_daily_roulette_status error:", err and err.error or "unknown")
+                end
                 return
             end
 
@@ -265,26 +325,42 @@ function Store:OnDailyRouletteRequestStatus(event)
     self:FetchDailyRouletteStatus(playerID)
 end
 
+function Store:SendSkinSelectionResponse(event, success)
+    local requestID = tonumber(event.request_id)
+    local player = requestID and PlayerResource:GetPlayer(event.PlayerID)
+    if player then
+        CustomGameEventManager:Send_ServerToPlayer(player, "store_skin_selection_response", {
+            request_id = requestID, success = success and 1 or 0
+        })
+    end
+end
+
 function Store:OnEquipItem(event)
     local playerID = event.PlayerID
     local itemID = event.item_id
     local item = self.Items[itemID]
     local steamID = tostring(PlayerResource:GetSteamAccountID(playerID))
-    if not item or steamID == "0" then return end
+    local function respond(success) self:SendSkinSelectionResponse(event, success) end
+    if not item or steamID == "0" or IsHiddenStoreItemForPlayer(itemID, playerID) then return respond(false) end
+
+    self.skinRequests = self.skinRequests or {}
+    local isSkin = item.type == "skins"
+    if isSkin and self.skinRequests[playerID] then return respond(false) end
     
     local hero = PlayerResource:GetSelectedHeroEntity(playerID)
     local selectedHeroName = hero and hero:GetUnitName() or PlayerResource:GetSelectedHeroName(playerID)
     if item.type == "skins" and selectedHeroName and selectedHeroName ~= "" and selectedHeroName ~= item.hero then
         SendErrorToPlayer(playerID, "#Store_NotYourHero", "UUI_SOUNDS.NoGold")
-        return
+        return respond(false)
     end
 
-    if item.prime_only and not Server:IsPlayerSubscribed(playerID) then
+    local toolsSkin = IsSansSkin(itemID) and CanTestSansSkins(playerID)
+    if item.prime_only and not toolsSkin and not Server:IsPlayerSubscribed(playerID) then
         SendErrorToPlayer(playerID, "#DOTA_Tooltip_overvodka_prime_notice", "UUI_SOUNDS.NoGold")
-        return
+        return respond(false)
     end
 
-    if item.prime_only then
+    if item.prime_only or toolsSkin then
         self.playerData[playerID] = self.playerData[playerID] or {
             coins = 0,
             inventory = {},
@@ -298,6 +374,10 @@ function Store:OnEquipItem(event)
             self.playerData[playerID].equipped_effect = itemID
             self:ApplyEquippedEffect(playerID)
         elseif item.type == "skins" then
+            if toolsSkin then
+                GrantToolsSansSkins(self.playerData[playerID])
+                self.toolsSansSelection[playerID] = itemID
+            end
             self.playerData[playerID].equipped_skin = itemID
             self:ApplyEquippedSkin(playerID)
             self:UpdateSansPickMusic(playerID)
@@ -307,18 +387,22 @@ function Store:OnEquipItem(event)
         end
 
         CustomNetTables:SetTableValue("player_data", steamID, self.playerData[playerID])
-        return
+        return respond(true)
     end
+    if not self.playerData[playerID] then return respond(false) end
+    if isSkin then self.skinRequests[playerID] = true end
     self:SendRequest(
         SERVER_URL .. "equip_item",
         { SteamID = steamID, item_id = itemID, item_type = item.type },
         function(err, body)
-            if err or not body.success then return end
-            
+            if isSkin then self.skinRequests[playerID] = nil end
+            if err or not body or not body.success or not self.playerData[playerID] then return respond(false) end
+
             if item.type == "effects" then
                 self.playerData[playerID].equipped_effect = itemID
                 self:ApplyEquippedEffect(playerID)
             elseif item.type == "skins" then
+                self.toolsSansSelection[playerID] = nil
                 self.playerData[playerID].equipped_skin = itemID
                 self:ApplyEquippedSkin(playerID)
                 self:UpdateSansPickMusic(playerID)
@@ -328,6 +412,7 @@ function Store:OnEquipItem(event)
             end
             
             CustomNetTables:SetTableValue("player_data", steamID, self.playerData[playerID])
+            respond(true)
         end
     )
 end
@@ -338,7 +423,12 @@ function Store:OnUnequipItem(event)
     local itemType = event.item_type
     local steamID = tostring(PlayerResource:GetSteamAccountID(playerID))
 
-    if not itemType or steamID == "0" then return end
+    local function respond(success) self:SendSkinSelectionResponse(event, success) end
+    if not itemType or steamID == "0" or not self.playerData[playerID] then return respond(false) end
+
+    self.skinRequests = self.skinRequests or {}
+    local isSkin = itemType == "skins"
+    if isSkin and self.skinRequests[playerID] then return respond(false) end
 
     local equippedSkinID = self.playerData[playerID] and self.playerData[playerID].equipped_skin
     local equippedEffectID = self.playerData[playerID] and self.playerData[playerID].equipped_effect
@@ -346,11 +436,13 @@ function Store:OnUnequipItem(event)
     local equippedItemID = itemType == "skins" and equippedSkinID or itemType == "effects" and equippedEffectID or itemType == "pets" and equippedPetID or nil
     local equippedItem = equippedItemID and self.Items[equippedItemID] or nil
 
-    if equippedItem and equippedItem.prime_only then
+    local toolsSkin = isSkin and IsSansSkin(equippedSkinID) and CanTestSansSkins(playerID)
+    if toolsSkin or (equippedItem and equippedItem.prime_only) then
         if itemType == "effects" then
             self.playerData[playerID].equipped_effect = nil
             self:ApplyEquippedEffect(playerID)
         elseif itemType == "skins" then
+            if toolsSkin then self.toolsSansSelection[playerID] = false end
             self.playerData[playerID].equipped_skin = nil
             self:ApplyEquippedSkin(playerID)
             self:UpdateSansPickMusic(playerID)
@@ -360,19 +452,22 @@ function Store:OnUnequipItem(event)
         end
 
         CustomNetTables:SetTableValue("player_data", steamID, self.playerData[playerID])
-        return
+        return respond(true)
     end
 
+    if isSkin then self.skinRequests[playerID] = true end
     self:SendRequest(
         SERVER_URL .. "unequip_item",
         { SteamID = steamID, item_type = itemType },
         function(err, body)
-            if err or not body.success then return end
+            if isSkin then self.skinRequests[playerID] = nil end
+            if err or not body or not body.success or not self.playerData[playerID] then return respond(false) end
 
             if body.unequipped_type == "effects" then
                 self.playerData[playerID].equipped_effect = nil
                 self:ApplyEquippedEffect(playerID)
             elseif body.unequipped_type == "skins" then
+                self.toolsSansSelection[playerID] = nil
                 self.playerData[playerID].equipped_skin = nil
                 self:ApplyEquippedSkin(playerID)
                 self:UpdateSansPickMusic(playerID)
@@ -382,6 +477,7 @@ function Store:OnUnequipItem(event)
             end
             
             CustomNetTables:SetTableValue("player_data", steamID, self.playerData[playerID])
+            respond(true)
         end
     )
 end
@@ -389,6 +485,8 @@ end
 function Store:GetHeroPickSoundName(heroName, equippedSkin, previewSpecialSkin)
     local sounds = self.HeroPickSounds[heroName]
     if not sounds then return nil end
+
+    if equippedSkin == "skin_15" and sounds.error_skin then return sounds.error_skin end
 
     local useSpecial = previewSpecialSkin
     if useSpecial == nil then
@@ -430,7 +528,11 @@ function Store:OnHeroSkinSwitcherPreviewSound(event)
 
     local heroName = event.hero_name
     local previewSpecialSkin = tonumber(event.preview_special_skin or 0) == 1
-    local soundName = self:GetHeroPickSoundName(heroName, nil, previewSpecialSkin)
+    local previewSkinID = event.preview_skin_id
+    if IsHiddenStoreItemForPlayer(previewSkinID, playerID) then
+        previewSkinID = nil
+    end
+    local soundName = self:GetHeroPickSoundName(heroName, previewSkinID, previewSpecialSkin)
 
     if not soundName then
         return
@@ -476,6 +578,9 @@ function Store:ApplyEquippedSkin(playerID, unit)
     end
 
     local equippedID = self.playerData[playerID] and self.playerData[playerID].equipped_skin
+    if IsHiddenStoreItemForPlayer(equippedID, playerID) then
+        equippedID = nil
+    end
     for _, target in ipairs(targets) do
         for _, itemData in pairs(self.Items) do
             if itemData.type == "skins" and target:HasModifier(itemData.modifier) then
@@ -518,7 +623,7 @@ function Store:OnBuyItem(event)
     local item = self.Items[itemID]
     local steamID = tostring(PlayerResource:GetSteamAccountID(playerID))
 
-    if not item or steamID == "0" then return end
+    if not item or steamID == "0" or IsHiddenStoreItemForPlayer(itemID, playerID) then return end
 
     if item.prime_only then
         return
@@ -575,17 +680,15 @@ function Store:SendRequest(url, data, callback, debugEnabled, attempt)
         end
     end
 
-    ifprint('Sending request to: '..url..' (attempt '..attempt..')')
-    local DataToSend = data or {}
-    DataToSend['GameKey'] = SERVER_KEY
+    local request, err = Server:CreatePostRequest(url, data)
+    if not request then
+        if callback then callback(err, nil) end
+        return
+    end
 
-    local EncodedData = json.encode(DataToSend)
-    local Request = CreateHTTPRequestScriptVM('POST', url)
-    Request:SetHTTPRequestAbsoluteTimeoutMS(SERVER_ONE_TRY_WAIT_TIME)
-    
-    Request:SetHTTPRequestGetOrPostParameter('data', EncodedData)
-    
-    Request:Send(function(Result)
+    ifprint('Sending request to: '..url..' (attempt '..attempt..')')
+    request:Send(function(Result)
+        Result = Result or {}
         local status = tonumber(Result.StatusCode) or 0
 
         if status ~= 200 then
@@ -593,7 +696,7 @@ function Store:SendRequest(url, data, callback, debugEnabled, attempt)
 
             local parsedBody = nil
             local ok, decoded = pcall(json.decode, Result.Body or "")
-            if ok and decoded then
+            if ok and type(decoded) == "table" then
                 parsedBody = decoded
             end
 
@@ -622,7 +725,7 @@ function Store:SendRequest(url, data, callback, debugEnabled, attempt)
         end
 
         local success, ResultData = pcall(json.decode, Result.Body)
-        if not success or not ResultData then
+        if not success or type(ResultData) ~= "table" then
             ifprint("JSON decode error")
             local nextAttempt = attempt + 1
             if nextAttempt <= SERVER_MAX_ATTEMPTS then

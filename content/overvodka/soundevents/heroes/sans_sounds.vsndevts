@@ -18,20 +18,13 @@
 		}
 	"gaster_blaster_shoot_error" =
 	{
-			type = "dota_src1_3d"
-			vsnd_files =
-			[
-				"sounds/abilities/gaster_blaster_shoot_error.vsnd",
-			]
-			volume = "2.000000"
-			pitch_rand_min = "0.000000"
-			pitch_rand_max = "0.000000"
-			pitch = "1.000000"
-			soundlevel = "100.000000"
-			distance_max = "1600.000000"
-			event_type = "1.000000"
-			vsnd_duration = 2.586123
-		}
+		type = "dota_src1_3d"
+		volume = 1.65
+		soundlevel = 100.0
+		distance_max = 1600.0
+		vsnd_duration = 2.586123
+		vsnd_files = [ "sounds/abilities/gaster_blaster_shoot_error.vsnd", ]
+	}
 	"gaster_blaster_start" =
 	{
 			type = "dota_src1_3d"
@@ -447,5 +440,178 @@
 			distance_max = "1600.000000"
 			event_type = "1.000000"
 			vsnd_duration = 0.50068
+		}
+	"ErrorSans.Attack" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/error_sans_attack_1.vsnd",
+				"sounds/abilities/error_sans_attack_2.vsnd",
+			]
+			volume = "1.000000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "75.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.515102
+		}
+	"gaster_blaster_start_error" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/gaster_blaster_start.vsnd",
+			]
+			volume = "2.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.73
+		}
+	"sans_e_up_error" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/sans_e_up_error.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.38449
+		}
+	"sans_e_down_error" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/sans_e_down_error.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.332245
+		}
+	"sans_r_error" =
+	{
+		type = "dota_src1_3d"
+		volume = 1.1
+		soundlevel = 100.0
+		distance_max = 3000.0
+		vsnd_duration = 16.0
+		vsnd_files = [ "sounds/abilities/error_sans_mismatch_preview.vsnd", ]
+	}
+	"sans_w_wall_error" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/sans_w_wall.vsnd",
+			]
+			volume = "3.500000"
+			pitch_rand_min = "-0.050000"
+			pitch_rand_max = "0.050000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.50068
+		}
+	"sans_e_release_error" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/sans_e_start.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.84
+		}
+	"sans_shard_hit_error" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/sans_shard_hit.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 1.300317
+		}
+	"sans_scepter_error" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/sans_scepter.vsnd",
+			]
+			volume = "4.500000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.975238
+		}
+	"gaster_blaster_shoot_error_short" =
+	{
+		type = "dota_src1_3d"
+		volume = 1.05
+		soundlevel = 85.0
+		distance_max = 1600.0
+		vsnd_duration = 0.31
+		vsnd_files = [ "sounds/abilities/error_sans_blaster_echo.vsnd", ]
+	}
+
+	"sans_bones_hit_error" =
+	{
+		type = "dota_src1_3d"
+		volume = 0.95
+		soundlevel = 85.0
+		distance_max = 1200.0
+		vsnd_duration = 0.486168
+		vsnd_files = [ "sounds/abilities/sans_damage.vsnd", ]
+	}
+	"sans_shard_launch_error" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/sans_shard.vsnd",
+			]
+			volume = "3.000000"
+			pitch_rand_min = "0.000000"
+			pitch_rand_max = "0.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "1600.000000"
+			event_type = "1.000000"
+			vsnd_duration = 0.632993
 		}
 }

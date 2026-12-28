@@ -2,9 +2,11 @@
 	<styles>
 		<include src="s2r://panorama/styles/dotastyles.vcss_c" />
 		<include src="file://{resources}/styles/custom_game/debug_panel.css" />
+		<include src="file://{resources}/styles/custom_game/overvodka_facet_buttons.css" />
 	</styles>
 	<scripts>
 		<include src="file://{resources}/scripts/custom_game/utils.js" />
+		<include src="file://{resources}/scripts/custom_game/overvodka_facet_buttons.js" />
 		<include src="file://{resources}/scripts/custom_game/debug_panel.js" />
 	</scripts>
 	<snippets>
@@ -51,6 +53,14 @@
 				<DOTAUIHeroPicker id="HeroPicker" />
 				<Button id="CancelButton" class="CloseButton" acceptsjoyfocus="true" onactivate="CloseBotPicker()" />
 			</Panel>
+			<Panel id="DebugFacetPicker" acceptsfocus="true" oncancel="CloseDebugFacetPicker()">
+				<Panel id="DebugFacetHeader">
+					<Label text="#OvervodkaFacets_Title" />
+					<Button id="DebugFacetClose" onactivate="CloseDebugFacetPicker()" />
+				</Panel>
+				<Label id="DebugFacetHeroName" />
+				<Panel id="DebugFacetButtons" />
+			</Panel>
 			<Panel id="UnitSpawnerContainer" acceptsfocus="true" oncancel="CloseUnitSpawnerContainer()">
 				<Button id="CancelButton" class="CloseButton" acceptsjoyfocus="true" onactivate="CloseUnitSpawnerContainer()" />
 				<Label class="CategoryHeader" text="Unit name" />
@@ -93,7 +103,7 @@
 			</Panel>
 
 			<Panel class="ControlPanel">
-				<Panel class="ControlPanelContainer">
+				<Panel id="DebugControls" class="ControlPanelContainer">
 					<Panel id="SpawnUnitsCategory" class="Category">
 						<Panel class="CategoryButtonContainer">
 							<Panel id="SpawnHeroButton" class="Row DemoButton" onactivate="ToggleHeroPicker( false )" acceptsjoyfocus="true">
@@ -120,7 +130,7 @@
 								<Label text="DOTA_TEAM_CUSTOM_7" id="entry10" />
 								<Label text="DOTA_TEAM_CUSTOM_8" id="entry11" />
 							</DropDown>
-							<Button class="DemoButton LeftButton" acceptsjoyfocus="true" onactivate="SpawnBot()">
+							<Button id="DebugCreateBotButton" class="DemoButton LeftButton" acceptsjoyfocus="true" onactivate="SpawnBot()">
 								<Label text="Создать героя" />
 							</Button>
 							<Panel class="HorizontalRule" />

@@ -18,8 +18,8 @@
 								to = "models/sans/underfell.vmat"
 							},
 						]
-						use_global_default = false
-						global_default_material = ""
+						use_global_default = true
+						global_default_material = "models/sans/underfell.vmat"
 					},
 				]
 			},

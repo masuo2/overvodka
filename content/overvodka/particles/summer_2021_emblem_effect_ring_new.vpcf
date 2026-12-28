@@ -35,7 +35,7 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/summer_2021_emblem_effect_ring_rope_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/emblem/emblem_ring_rope.vpcf"
 		},
 	]
 }

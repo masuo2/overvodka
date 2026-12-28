@@ -6,9 +6,18 @@ function modifier_arsen_konchai_buff:IsStunDebuff() return false end
 function modifier_arsen_konchai_buff:IsPurgable() return true end
 
 function modifier_arsen_konchai_buff:OnCreated( kv )
-	self.armor_stack = self:GetAbility():GetSpecialValueFor( "armor_per_stack" )
-	self.slow_base = self:GetAbility():GetSpecialValueFor( "base_move_slow" )
-	self.slow_stack = self:GetAbility():GetSpecialValueFor( "move_slow_per_stack" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.armor_stack = ability:GetSpecialValueFor( "armor_per_stack" )
+		self.slow_base = ability:GetSpecialValueFor( "base_move_slow" )
+		self.slow_stack = ability:GetSpecialValueFor( "move_slow_per_stack" )
+		self.max_stack = ability:GetSpecialValueFor( "stack_limit" )
+	else
+		self.armor_stack = 0
+		self.slow_base = 0
+		self.slow_stack = 0
+		self.max_stack = 1
+	end
 
 	if IsServer() then
 		self:SetStackCount(1)
@@ -16,13 +25,17 @@ function modifier_arsen_konchai_buff:OnCreated( kv )
 end
 
 function modifier_arsen_konchai_buff:OnRefresh( kv )
-	self.armor_stack = self:GetAbility():GetSpecialValueFor( "armor_per_stack" )
-	self.slow_base = self:GetAbility():GetSpecialValueFor( "base_move_slow" )
-	self.slow_stack = self:GetAbility():GetSpecialValueFor( "move_slow_per_stack" )
-	local max_stack = self:GetAbility():GetSpecialValueFor( "stack_limit" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.armor_stack = ability:GetSpecialValueFor( "armor_per_stack" )
+		self.slow_base = ability:GetSpecialValueFor( "base_move_slow" )
+		self.slow_stack = ability:GetSpecialValueFor( "move_slow_per_stack" )
+		self.max_stack = ability:GetSpecialValueFor( "stack_limit" )
+	end
+	local max_stack = self.max_stack or 1
 
 	if IsServer() then
-		if self:GetStackCount()<max_stack then
+		if self:GetStackCount() < max_stack then
 			self:IncrementStackCount()
 		end
 	end
@@ -39,5 +52,5 @@ function modifier_arsen_konchai_buff:DeclareFunctions()
 	return funcs
 end
 function modifier_arsen_konchai_buff:GetModifierPhysicalArmorBonus()
-	return self.armor_stack * self:GetStackCount()
+	return (self.armor_stack or 0) * self:GetStackCount()
 end

@@ -16,7 +16,6 @@ function vihor_q:OnSpellStart()
     if not IsServer() then return end
 
     local caster = self:GetCaster()
-    if not caster or caster:IsNull() then return end
 
     local range = self:GetSpecialValueFor("range")
     local duration_fly = self:GetSpecialValueFor("duration_fly")
@@ -30,22 +29,7 @@ function vihor_q:OnSpellStart()
     )
 
     local chosen = {}
-    local used = {}
-
-    if enemies and #enemies > 0 then
-        for _, enemy in ipairs(enemies) do
-            if enemy and not enemy:IsNull() and enemy:IsAlive() then
-                local idx = enemy:entindex()
-                if not used[idx] then
-                    used[idx] = true
-                    table.insert(chosen, enemy)
-                    if #chosen >= targets_count then
-                        break
-                    end
-                end
-            end
-        end
-    end
+    for i = 1, math.min(targets_count, #enemies) do chosen[#chosen + 1] = enemies[i] end
 
     while #chosen < targets_count do
         table.insert(chosen, caster)
@@ -79,7 +63,7 @@ end
 function vihor_q:OnProjectileHit_ExtraData(hTarget, vLocation, ExtraData)
     if not IsServer() then return true end
     local caster = self:GetCaster()
-    if not caster or caster:IsNull() then return true end
+    if not IsValid(caster) then return true end
     if not vLocation then return true end
 
     local radius = (ExtraData and tonumber(ExtraData.radius)) or self:GetSpecialValueFor("radius")
@@ -95,23 +79,22 @@ function vihor_q:OnProjectileHit_ExtraData(hTarget, vLocation, ExtraData)
 
     local damage_table = {attacker = caster, damage = damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = self}
     for _, enemy in ipairs(units) do
-        if enemy and not enemy:IsNull() and enemy:IsAlive() then
+        if IsValid(enemy) and enemy:IsAlive() then
             enemy:AddNewModifier(caster, self, "modifier_vihor_q_slow", { duration = duration * (1 - enemy:GetStatusResistance()) })
             damage_table.victim = enemy
             ApplyDamage(damage_table)
+            if not IsValid(caster, self) then return true end
         end
     end
 
-    if hTarget and not hTarget:IsNull() then
-        self:PlayEffects(hTarget)
-    end
+    self:PlayEffects(vLocation)
 
     return true
 end
 
-function vihor_q:PlayEffects( target )
+function vihor_q:PlayEffects( position )
 	local particle_radius = ParticleManager:CreateParticle("particles/units/heroes/hero_clinkz/clinkz_tar_bomb_thinker.vpcf", PATTACH_WORLDORIGIN, nil)
-    ParticleManager:SetParticleControl(particle_radius, 0, target:GetAbsOrigin())
+    ParticleManager:SetParticleControl(particle_radius, 0, position)
     ParticleManager:ReleaseParticleIndex(particle_radius)
 end
 
@@ -121,6 +104,10 @@ function modifier_vihor_q_slow:IsDebuff() return true end
 
 function modifier_vihor_q_slow:OnCreated()
 	self.dot_slow = self:GetAbility():GetSpecialValueFor( "blast_slow" )
+end
+
+function modifier_vihor_q_slow:OnRefresh()
+    self:OnCreated()
 end
 
 function modifier_vihor_q_slow:DeclareFunctions()	
@@ -150,7 +137,11 @@ end
 
 function modifier_vihor_q_fly:OnDestroy()
     if not IsServer() then return end
-    self:GetParent():StartGesture(ACT_DOTA_ECHO_SLAM)
+    local parent = self:GetParent()
+    if parent:IsAlive() then
+        FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
+        parent:StartGesture(ACT_DOTA_ECHO_SLAM)
+    end
 end
 
 function modifier_vihor_q_fly:CheckState()
@@ -182,3 +173,5 @@ end
 function modifier_vihor_q_fly:GetEffectAttachType()
 	return PATTACH_ABSORIGIN_FOLLOW
 end
+
+require("util/ability_charge_upgrades").Register(vihor_q)

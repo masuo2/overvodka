@@ -17,14 +17,14 @@
 							{
 								_class = "Bone"
 								name = "attach_orb1"
-								origin = [ 10.997602, 29.486267, 186.569275 ]
+								origin = [ 0.0, 0.0, 0.0 ]
 								angles = [ 0.0, 90.0, 90.0 ]
-								do_not_discard = false
+								do_not_discard = true
 							},
 						]
-						origin = [ 0.0, 0.0, 0.0 ]
+						origin = [ -50.668021, -3.747818, 117.081642 ]
 						angles = [ 0.0, 0.0, 0.0 ]
-						do_not_discard = false
+						do_not_discard = true
 					},
 					{
 						_class = "Bone"
@@ -34,14 +34,14 @@
 							{
 								_class = "Bone"
 								name = "attach_orb2"
-								origin = [ -29.909723, -3.120785, 186.670166 ]
+								origin = [ 0.0, 0.0, 0.0 ]
 								angles = [ 0.0, 90.0, 90.0 ]
-								do_not_discard = false
+								do_not_discard = true
 							},
 						]
-						origin = [ 0.0, 0.0, 0.0 ]
+						origin = [ 24.684801, 44.424756, 98.751489 ]
 						angles = [ 0.0, 0.0, 0.0 ]
-						do_not_discard = false
+						do_not_discard = true
 					},
 					{
 						_class = "Bone"
@@ -51,14 +51,14 @@
 							{
 								_class = "Bone"
 								name = "attach_orb3"
-								origin = [ -7.343872, -39.40799, 182.860947 ]
+								origin = [ 0.0, 0.0, 0.0 ]
 								angles = [ 0.0, 90.0, 90.0 ]
-								do_not_discard = false
+								do_not_discard = true
 							},
 						]
-						origin = [ 0.0, 0.0, 0.0 ]
+						origin = [ 14.500083, -39.475699, 148.741315 ]
 						angles = [ 0.0, 0.0, 0.0 ]
-						do_not_discard = false
+						do_not_discard = true
 					},
 				]
 			},
@@ -668,6 +668,34 @@
 							]
 						}
 					},
+					{
+						_class = "RenderMeshFile"
+						name = "Cigarette"
+						filename = "models/dvoreckov/dvoreckov_cigarette.dmx"
+						import_scale = 1.0
+						import_filter =
+						{
+							exclude_by_default = false
+							exception_list = [ ]
+						}
+					},
+				]
+			},
+			{
+				_class = "WeightListList"
+				children =
+				[
+					{
+						_class = "WeightList"
+						name = "orbs_loop_mask"
+						default_weight = 0.0
+						weights =
+						[
+							{ bone = "orb1" weight = 1.0 },
+							{ bone = "orb2" weight = 1.0 },
+							{ bone = "orb3" weight = 1.0 },
+						]
+					},
 				]
 			},
 			{
@@ -940,6 +968,37 @@
 						end_frame = -1
 						framerate = -1.0
 						reverse = false
+					},
+					{
+						_class = "AnimFile"
+						name = "loadout"
+						source_filename = "models/dvoreckov/Zombie Idle.fbx"
+						activity_name = "ACT_DOTA_LOADOUT"
+						activity_weight = 1
+						fade_in_time = 0.2
+						fade_out_time = 0.2
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						children =
+						[
+							{ _class = "AnimAddLayer" anim_name = "orbs" },
+						]
+					},
+					{
+						_class = "AnimFile"
+						name = "orbs"
+						source_filename = "models/dvoreckov/dvoreckov_orbs.dmx"
+						activity_name = "ACT_DOTA_CONSTANT_LAYER"
+						activity_weight = 1
+						weight_list_name = "orbs_loop_mask"
+						fade_in_time = 0.2
+						fade_out_time = 0.2
+						looping = true
+						start_frame = -1
+						end_frame = -1
+						framerate = 30.0
 					},
 				]
 				default_root_bone_name = ""

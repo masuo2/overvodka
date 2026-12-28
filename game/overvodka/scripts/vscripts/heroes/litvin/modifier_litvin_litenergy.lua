@@ -4,18 +4,27 @@ function modifier_litvin_litenergy:IsPurgable()
 	return false
 end
 
+function modifier_litvin_litenergy:UpdateValues()
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then
+		self.base_hp = self.base_hp or 0
+		self.base_mana = self.base_mana or 0
+		self.base_miss = self.base_miss or 0
+		self.ms = self.ms or 0
+		return
+	end
+	self.base_hp = ability:GetSpecialValueFor( "base_hp" )
+	self.base_mana = ability:GetSpecialValueFor( "base_mana" )
+	self.base_miss = ability:GetSpecialValueFor( "base_miss" )
+	self.ms = ability:GetSpecialValueFor( "ms" )
+end
+
 function modifier_litvin_litenergy:OnCreated( kv )
-	self.base_hp = self:GetAbility():GetSpecialValueFor( "base_hp" )
-	self.level_hp = self:GetAbility():GetSpecialValueFor( "level_hp" )
-	self.base_mana = self:GetAbility():GetSpecialValueFor( "base_mana" )
-	self.level_mana = self:GetAbility():GetSpecialValueFor( "level_mana" )
-	self.base_miss = self:GetAbility():GetSpecialValueFor( "base_miss" )
-	self.level_miss = self:GetAbility():GetSpecialValueFor( "level_miss" )
-	self.ms = self:GetAbility():GetSpecialValueFor( "ms" )
-	self.level = self:GetCaster():GetLevel()
-	self.base_hp = self.base_hp + self.level_hp * self.level
-	self.base_mana = self.base_mana + self.level_mana * self.level
-	self.base_miss = self.base_miss + self.level_miss * self.level
+	self:UpdateValues()
+end
+
+function modifier_litvin_litenergy:OnRefresh( kv )
+	self:UpdateValues()
 end
 
 function modifier_litvin_litenergy:GetTexture()
@@ -36,18 +45,18 @@ function modifier_litvin_litenergy:DeclareFunctions()
 end
 
 function modifier_litvin_litenergy:GetModifierConstantHealthRegen()
-	return self.base_hp
+	return self.base_hp or 0
 end
 
 function modifier_litvin_litenergy:GetModifierConstantManaRegen()
-	return self.base_mana
+	return self.base_mana or 0
 end
 
 function modifier_litvin_litenergy:GetModifierEvasion_Constant()
-	return self.base_miss
+	return self.base_miss or 0
 end
 
 function modifier_litvin_litenergy:GetModifierMoveSpeedBonus_Percentage()
-	return self.ms
+	return self.ms or 0
 end
 --------------------------------------------------------------------------------

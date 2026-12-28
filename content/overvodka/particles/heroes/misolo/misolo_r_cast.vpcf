@@ -737,7 +737,7 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/ping_menu_circle_adidas.vpcf"
+			m_ChildRef = resource:"particles/common/indicators/ping_circle_adidas.vpcf"
 			m_bDisableChild = true
 		},
 		{

@@ -4,24 +4,32 @@ function litvin_subo:Precache(context)
     PrecacheResource( "particle", "particles/heroes/litvin/subo_dance_buff.vpcf", context )
     PrecacheResource( "particle", "particles/heroes/litvin/subo_dance_cast.vpcf", context )
     PrecacheResource( "particle", "particles/econ/items/enchantress/enchantress_2022_immortal/enchantress_2022_immortal_untouchable_base.vpcf", context)
+    PrecacheResource( "soundfile", "soundevents/heroes/litvin_sounds.vsndevts", context )
     PrecacheUnitByNameSync("npc_subo", context)
 end
 
 function litvin_subo:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local point = self:GetCursorPosition()
     local duration = self:GetSpecialValueFor("duration")
-    local base_hp = self:GetSpecialValueFor("base_hp")
+    local base_hp = math.max(1, self:GetSpecialValueFor("base_hp"))
     local base_damage = self:GetSpecialValueFor("base_damage")
     local gold = self:GetSpecialValueFor("gold")
     local xp = self:GetSpecialValueFor("xp")
     local subo = CreateUnitByName("npc_subo", point, true, caster, caster, caster:GetTeamNumber())
+    if not subo or subo:IsNull() then return end
     FindClearSpaceForUnit(subo, point, true)
-    subo:SetControllableByPlayer(caster:GetPlayerID(), false)
+    if caster.GetPlayerOwnerID then
+        local pid = caster:GetPlayerOwnerID()
+        if pid and pid >= 0 then
+            subo:SetControllableByPlayer(pid, false)
+        end
+    end
     subo:SetOwner(caster)
     subo:AddNewModifier(caster, self, "modifier_kill", {duration = duration})
-    if caster:HasTalent("special_bonus_unique_litvin_5") then
+    if caster.HasTalent and caster:HasTalent("special_bonus_unique_litvin_5") then
         subo:AddNewModifier(caster, self, "modifier_magic_immune", {})
     end
     subo:SetBaseMaxHealth(base_hp)
@@ -33,7 +41,7 @@ function litvin_subo:OnSpellStart()
     subo:SetMinimumGoldBounty(gold)
     subo:SetDeathXP(xp)
     local dance = subo:FindAbilityByName("subo_dance")
-    if dance then
+    if dance and not dance:IsNull() then
         dance:SetLevel(self:GetLevel())
     end
     EmitSoundOn("subo", caster)
@@ -49,12 +57,21 @@ subo_dance = class({})
 
 function subo_dance:OnSpellStart()
     if not IsServer() then return end
-    self:GetCaster():AddNewModifier(self:GetCaster(), self, "modifier_subo_dance", {duration = self:GetSpecialValueFor("duration")})
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
+    local mod = caster:AddNewModifier(caster, self, "modifier_subo_dance", {duration = self:GetSpecialValueFor("duration")})
     if not global_sounds_muted then
-        self:GetCaster():EmitSound("subo_dance_"..RandomInt(1,2))
+        local sound_name = "subo_dance_"..RandomInt(1,2)
+        caster:EmitSound(sound_name)
+        if mod and not mod:IsNull() then
+            mod.dance_sound = sound_name
+        end
     end
-    self:GetCaster():GetOwner():StopSound("subo")
-    local p = ParticleManager:CreateParticle("particles/heroes/litvin/subo_dance_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
+    local owner = caster:GetOwner()
+    if owner and not owner:IsNull() then
+        owner:StopSound("subo")
+    end
+    local p = ParticleManager:CreateParticle("particles/heroes/litvin/subo_dance_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     ParticleManager:ReleaseParticleIndex(p)
 end
 
@@ -64,10 +81,11 @@ function modifier_subo_dance:IsHidden() return false end
 function modifier_subo_dance:IsPurgable() return false end
 
 function modifier_subo_dance:OnCreated()
-    local parent = self:GetParent()
     if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
     local smash = parent:FindAbilityByName("ogre_bruiser_ogre_smash")
-    if smash then
+    if smash and not smash:IsNull() then
         smash:SetActivated(false)
     end
     local p = ParticleManager:CreateParticle("particles/heroes/litvin/subo_dance_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
@@ -80,8 +98,10 @@ end
 
 function modifier_subo_dance:OnDestroy()
     if not IsServer() then return end
-    local smash = self:GetParent():FindAbilityByName("ogre_bruiser_ogre_smash")
-    if smash then
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local smash = parent:FindAbilityByName("ogre_bruiser_ogre_smash")
+    if smash and not smash:IsNull() then
         smash:SetActivated(true)
     end
 end
@@ -105,9 +125,11 @@ function modifier_subo_dance:GetAuraDuration()
 end
 
 function modifier_subo_dance:GetAuraRadius()
-    if self:GetAbility() then
-        return self:GetAbility():GetSpecialValueFor("radius")
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        return ability:GetSpecialValueFor("radius")
     end
+    return 0
 end
 
 function modifier_subo_dance:DeclareFunctions()
@@ -139,6 +161,25 @@ end
 function modifier_subo_dance_debuff:IsHidden() return false end
 function modifier_subo_dance_debuff:IsPurgable() return false end
 
+function modifier_subo_dance_debuff:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.slow_as = ability:GetSpecialValueFor("slow_as")
+        self.slow_ms = ability:GetSpecialValueFor("slow_ms")
+    else
+        self.slow_as = 0
+        self.slow_ms = 0
+    end
+end
+
+function modifier_subo_dance_debuff:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.slow_as = ability:GetSpecialValueFor("slow_as")
+        self.slow_ms = ability:GetSpecialValueFor("slow_ms")
+    end
+end
+
 function modifier_subo_dance_debuff:DeclareFunctions()
     return {
         MODIFIER_PROPERTY_ATTACKSPEED_BONUS_CONSTANT,
@@ -147,9 +188,9 @@ function modifier_subo_dance_debuff:DeclareFunctions()
 end
 
 function modifier_subo_dance_debuff:GetModifierAttackSpeedBonus_Constant()
-    return self:GetAbility():GetSpecialValueFor("slow_as")
+    return self.slow_as or 0
 end
 
 function modifier_subo_dance_debuff:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("slow_ms")
+    return self.slow_ms or 0
 end

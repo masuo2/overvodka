@@ -280,7 +280,7 @@
 			m_ChildRef = resource:"particles/doom_bringer_doom_c_new.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/doom_bringer_doom_ring_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/doom/doom_ring.vpcf"
 		},
 	]
 }

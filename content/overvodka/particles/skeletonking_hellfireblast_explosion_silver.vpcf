@@ -145,7 +145,7 @@
 			m_ChildRef = resource:"particles/skeletonking_hellfireblast_explosion_e_silver.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_explosion_light_new_frisk.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_impact_light.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/skeletonking_hellfireblast_explosion_f_new_silver.vpcf"

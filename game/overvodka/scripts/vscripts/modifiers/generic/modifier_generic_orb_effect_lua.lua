@@ -45,8 +45,9 @@ function modifier_generic_orb_effect_lua:DeclareFunctions()
 end
 
 function modifier_generic_orb_effect_lua:OnAttack( params )
-	-- if not IsServer() then return end
-	if params.attacker~=self:GetParent() then return end
+	if not IsServer() then return end
+	if not params or params.attacker~=self:GetParent() then return end
+	if not self.ability or self.ability:IsNull() then return end
 
 	-- no instant attacks
 	if params.no_attack_cooldown then return end
@@ -66,26 +67,30 @@ function modifier_generic_orb_effect_lua:OnAttack( params )
 	self.cast = false
 end
 function modifier_generic_orb_effect_lua:GetModifierProcAttack_Feedback( params )
-	if self.records[params.record] then
-		-- apply the effect
-		if self.ability.OnOrbImpact then self.ability:OnOrbImpact( params ) end
-	end
+	if not IsServer() then return end
+	if not params or not self.records or not self.records[params.record] then return end
+	if not self.ability or self.ability:IsNull() then return end
+	-- apply the effect
+	if self.ability.OnOrbImpact then self.ability:OnOrbImpact( params ) end
 end
 function modifier_generic_orb_effect_lua:OnAttackFail( params )
-	if self.records[params.record] then
-		-- apply the fail effect
-		if self.ability.OnOrbFail then self.ability:OnOrbFail( params ) end
-	end
+	if not IsServer() then return end
+	if not params or not self.records or not self.records[params.record] then return end
+	if not self.ability or self.ability:IsNull() then return end
+	-- apply the fail effect
+	if self.ability.OnOrbFail then self.ability:OnOrbFail( params ) end
 end
 function modifier_generic_orb_effect_lua:OnAttackRecordDestroy( params )
+	if not params or not self.records then return end
 	-- destroy attack record
 	self.records[params.record] = nil
 end
 
 function modifier_generic_orb_effect_lua:OnOrder( params )
-	if params.unit~=self:GetParent() then return end
+	if not IsServer() then return end
+	if not params or params.unit~=self:GetParent() then return end
 
-	if params.ability then
+	if params.ability and not params.ability:IsNull() then
 		-- if this ability, cast
 		if params.ability==self:GetAbility() then
 			self.cast = true
@@ -99,7 +104,7 @@ function modifier_generic_orb_effect_lua:OnOrder( params )
 			self:FlagExist( behavior, DOTA_ABILITY_BEHAVIOR_DONT_CANCEL_MOVEMENT ) or
 			self:FlagExist( behavior, DOTA_ABILITY_BEHAVIOR_IGNORE_CHANNEL )
 		then
-			local pass = true -- do nothing
+			pass = true -- do nothing
 		end
 
 		if self.cast and (not pass) then
@@ -122,9 +127,12 @@ function modifier_generic_orb_effect_lua:OnOrder( params )
 end
 
 function modifier_generic_orb_effect_lua:GetModifierProjectileName()
-	if not self.ability.GetProjectileName then return end
+	if not IsServer() then return end
+	if not self.ability or self.ability:IsNull() or not self.ability.GetProjectileName then return end
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 
-	if self:ShouldLaunch( self:GetCaster():GetAggroTarget() ) then
+	if self:ShouldLaunch( caster:GetAggroTarget() ) then
 		return self.ability:GetProjectileName()
 	end
 end
@@ -132,8 +140,13 @@ end
 --------------------------------------------------------------------------------
 -- Helper
 function modifier_generic_orb_effect_lua:ShouldLaunch( target )
+	if not self.ability or self.ability:IsNull() then return false end
+	local caster = self:GetCaster()
+	local parent = self:GetParent()
+	if not caster or caster:IsNull() or not parent or parent:IsNull() then return false end
+
 	-- check autocast
-	if self.ability:GetAutoCastState() then
+	if self.ability:GetAutoCastState() and target and not target:IsNull() then
 		-- filter whether target is valid
 		if self.ability.CastFilterResultTarget~=CDOTA_Ability_Lua.CastFilterResultTarget then
 			-- check if ability has custom target cast filter
@@ -146,7 +159,7 @@ function modifier_generic_orb_effect_lua:ShouldLaunch( target )
 				self.ability:GetAbilityTargetTeam(),
 				self.ability:GetAbilityTargetType(),
 				self.ability:GetAbilityTargetFlags(),
-				self:GetCaster():GetTeamNumber()
+				caster:GetTeamNumber()
 			)
 			if nResult == UF_SUCCESS then
 				self.cast = true
@@ -154,7 +167,7 @@ function modifier_generic_orb_effect_lua:ShouldLaunch( target )
 		end
 	end
 
-	if self.cast and self.ability:IsFullyCastable() and (not self:GetParent():IsSilenced()) then
+	if self.cast and self.ability:IsFullyCastable() and (not parent:IsSilenced()) then
 		return true
 	end
 

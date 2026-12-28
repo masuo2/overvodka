@@ -25,7 +25,9 @@ GameUI.SetMouseCallback(function(eventName, arg, arg2, arg3)
 {
 	if(GameUI.GetClickBehaviors() == 3 && currentlyActiveVectorTargetAbility != undefined){
 		const netTable = CustomNetTables.GetTableValue( "vector_targeting", currentlyActiveVectorTargetAbility )
-		OnVectorTargetingStart(netTable.startWidth, netTable.endWidth, netTable.castLength, netTable.dual, netTable.ignoreArrow);
+		if (netTable) {
+			OnVectorTargetingStart(netTable.startWidth, netTable.endWidth, netTable.castLength, netTable.dual, netTable.ignoreArrow);
+		}
 		currentlyActiveVectorTargetAbility = undefined;
 	}
 	return CONTINUE_PROCESSING_EVENT;
@@ -95,6 +97,7 @@ function OnVectorTargetingStart(fStartWidth, fEndWidth, fCastLength, bDual, bIgn
 	if (isMazellov && CustomNetTables.GetTableValue('vector_targeting', String(currentlyActiveVectorTargetAbility))?.altCast === 1) return CONTINUE_PROCESSING_EVENT;
 	if (vectorTargetParticle) {
 		Particles.DestroyParticleEffect(vectorTargetParticle, true)
+		Particles.ReleaseParticleIndex(vectorTargetParticle)
 		vectorTargetParticle = undefined;
 		vectorTargetUnit = undefined;
 	}
@@ -178,6 +181,7 @@ function OnVectorTargetingEnd()
 {
 	if (vectorTargetParticle) {
 		Particles.DestroyParticleEffect(vectorTargetParticle, true)
+		Particles.ReleaseParticleIndex(vectorTargetParticle)
 		vectorTargetParticle = undefined;
 		vectorTargetUnit = undefined;
 		currentlyActiveVectorTargetAbility = undefined;
@@ -223,7 +227,11 @@ function ShowVectorTargetingParticle()
 //Some Vector Functions here:
 function Vector_normalize(vec)
 {
-	const val = 1 / Math.sqrt(Math.pow(vec[0], 2) + Math.pow(vec[1], 2) + Math.pow(vec[2], 2));
+	const len = Math.sqrt(Math.pow(vec[0], 2) + Math.pow(vec[1], 2) + Math.pow(vec[2], 2));
+	if (len < 1e-6) {
+		return [1, 0, 0];
+	}
+	const val = 1 / len;
 	return [vec[0] * val, vec[1] * val, vec[2] * val];
 }
 

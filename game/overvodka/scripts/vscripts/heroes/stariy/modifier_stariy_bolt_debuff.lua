@@ -13,13 +13,17 @@ function modifier_stariy_bolt_debuff:IsPurgable()
 end
 
 function modifier_stariy_bolt_debuff:OnCreated( kv )
-	self.ms = self:GetAbility():GetSpecialValueFor( "ms" )
-	self.duration = self:GetAbility():GetSpecialValueFor( "duration" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.ms = ability:GetSpecialValueFor( "ms" )
+	end
 end
 
 function modifier_stariy_bolt_debuff:OnRefresh( kv )
-	self.ms = self:GetAbility():GetSpecialValueFor( "ms" )
-	self.duration = self:GetAbility():GetSpecialValueFor( "duration" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.ms = ability:GetSpecialValueFor( "ms" )
+	end
 end
 
 function modifier_stariy_bolt_debuff:OnDestroy( kv )
@@ -36,5 +40,5 @@ end
 
 
 function modifier_stariy_bolt_debuff:GetModifierMoveSpeedBonus_Percentage( params )
-	return self.ms
+	return self.ms or 0
 end

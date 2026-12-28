@@ -7,6 +7,7 @@ function ebanko_w:GetIntrinsicModifierName()
 end
 
 function ebanko_w:Precache( context )
+	PrecacheResource( "soundfile", "soundevents/heroes/ebanko_sounds.vsndevts", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_tusk/tusk_walruspunch_tgt.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_tusk/tusk_walruspunch_start.vpcf", context )
 end
@@ -15,6 +16,7 @@ function ebanko_w:OnSpellStart()
 	if not IsServer() then return end
 	local caster = self:GetCaster()
 	local target = self:GetCursorTarget()
+	if not caster or caster:IsNull() or not target or target:IsNull() or not target:IsAlive() then return end
 	if target:TriggerSpellAbsorb( self ) then
 		return
 	end
@@ -22,7 +24,7 @@ function ebanko_w:OnSpellStart()
 	local slow_duration = self:GetSpecialValueFor( "slow_duration" )
 	local damage = self:GetSpecialValueFor( "damage" )
 	local stack = self:GetSpecialValueFor("stack")
-	local kills = caster:GetKills()
+	local kills = caster.GetKills and caster:GetKills() or 0
 	damage = damage + kills * stack
 	local damageTable = {
 		victim = target,
@@ -33,7 +35,7 @@ function ebanko_w:OnSpellStart()
 	}
 	if not target:IsDebuffImmune() and not target:IsMagicImmune() then
 		local knockback = target:AddNewModifier(
-			self:GetCaster(),
+			caster,
 			self,
 			"modifier_knockback",
 			{
@@ -55,8 +57,10 @@ function ebanko_w:OnSpellStart()
 end
 
 function ebanko_w:PlayEffects( target )
+	if not target or target:IsNull() then return end
 	local particle_cast = "particles/units/heroes/hero_tusk/tusk_walruspunch_start.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
+	ParticleManager:ReleaseParticleIndex( effect_cast )
 	EmitSoundOn( "fof", target )
 	EmitSoundOn( "ya_tebya", target )
 end
@@ -73,7 +77,15 @@ function modifier_ebanko_w_slow:IsPurgable()
 	return true
 end
 function modifier_ebanko_w_slow:OnCreated()
-	self.slow = self:GetAbility():GetSpecialValueFor("slow")
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.slow = ability:GetSpecialValueFor("slow")
+	else
+		self.slow = self.slow or 0
+	end
+end
+function modifier_ebanko_w_slow:OnRefresh()
+	self:OnCreated()
 end
 function modifier_ebanko_w_slow:DeclareFunctions()
 	local funcs = {
@@ -82,7 +94,7 @@ function modifier_ebanko_w_slow:DeclareFunctions()
 	return funcs
 end
 function modifier_ebanko_w_slow:GetModifierMoveSpeedBonus_Percentage()
-	return -self.slow
+	return -(self.slow or 0)
 end
 
 function modifier_ebanko_w_slow:GetEffectName()
@@ -109,13 +121,18 @@ end
 function modifier_ebanko_w:OnCreated( kv )
 	self.parent = self:GetParent()
 	self.ability = self:GetAbility()
-	self.pseudoseed = RandomInt( 1, 100 )
-	self.chance = self:GetAbility():GetSpecialValueFor( "chance" )
 	if not IsServer() then return end
+	if not self.pseudoseed then
+		self.pseudoseed = RandomInt( 1, 100 )
+	end
+	self.chance = (self.ability and not self.ability:IsNull()) and self.ability:GetSpecialValueFor( "chance" ) or 0
 end
 
 function modifier_ebanko_w:OnRefresh( kv )
-	self:OnCreated( kv )	
+	self.parent = self:GetParent()
+	self.ability = self:GetAbility()
+	if not IsServer() then return end
+	self.chance = (self.ability and not self.ability:IsNull()) and self.ability:GetSpecialValueFor( "chance" ) or 0
 end
 
 function modifier_ebanko_w:OnRemoved()
@@ -133,62 +150,74 @@ end
 
 function modifier_ebanko_w:GetModifierProcAttack_Feedback( params )
 	if not IsServer() then return end
-	if self.parent:PassivesDisabled() then return end
-	if self.parent:IsIllusion() then return end
+	if not params or not params.target or params.target:IsNull() then return end
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not parent or parent:IsNull() or not ability or ability:IsNull() or ability:GetLevel() <= 0 then return end
+	if parent:PassivesDisabled() then return end
+	if parent:IsIllusion() then return end
+	local chance = ability:GetSpecialValueFor( "chance" )
+	if chance <= 0 then return end
 	local filter = UnitFilter(
 		params.target,
 		DOTA_UNIT_TARGET_TEAM_ENEMY,
 		DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
 		DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES,
-		self.parent:GetTeamNumber()
+		parent:GetTeamNumber()
 	)
 	if filter~=UF_SUCCESS then return end
-	if not RollPseudoRandomPercentage( self.chance, self.pseudoseed, self.parent ) then return end
+	if not RollPseudoRandomPercentage( chance, self.pseudoseed, parent ) then return end
 	self:Bash( params.target)
 end
 
 function modifier_ebanko_w:Bash(target)
-	if target:TriggerSpellAbsorb( self:GetAbility() ) then
+	if not target or target:IsNull() or not target:IsAlive() then return end
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not parent or parent:IsNull() or not ability or ability:IsNull() then return end
+	if target:TriggerSpellAbsorb( ability ) then
 		return
 	end
-	self.damage = self:GetAbility():GetSpecialValueFor( "damage" )
-	self.duration = self:GetAbility():GetSpecialValueFor( "dur" )
-	self.slow_duration = self:GetAbility():GetSpecialValueFor( "slow_duration" )
-	self.stack = self:GetAbility():GetSpecialValueFor( "stack" )
-	self.kills = self:GetParent():GetKills()
-	self.dmg = self.damage + self.kills * self.stack
+	local damage = ability:GetSpecialValueFor( "damage" )
+	local duration = ability:GetSpecialValueFor( "dur" )
+	local slow_duration = ability:GetSpecialValueFor( "slow_duration" )
+	local stack = ability:GetSpecialValueFor( "stack" )
+	local kills = parent.GetKills and parent:GetKills() or 0
+	local dmg = damage + kills * stack
 	local damageTable = {
 		victim = target,
-		attacker = self:GetParent(),
-		damage = self.dmg,
-		damage_type = self:GetAbility():GetAbilityDamageType(),
-		ability = self:GetAbility(), 
+		attacker = parent,
+		damage = dmg,
+		damage_type = ability:GetAbilityDamageType(),
+		ability = ability, 
 	}
 	if not target:IsDebuffImmune() and not target:IsMagicImmune() then
 		local knockback = target:AddNewModifier(
-			self:GetParent(),
-			self:GetAbility(),
+			parent,
+			ability,
 			"modifier_knockback",
 			{
 				center_x = 0,
 				center_y = 0,
 				center_z = 0,
-				duration = self.duration,
-				knockback_duration = self.duration,
+				duration = duration,
+				knockback_duration = duration,
 				knockback_distance = 0,
 				knockback_height = 300
 			}
 		)
-		target:AddNewModifier(self:GetParent(), self:GetAbility(), "modifier_generic_stunned_lua", { duration = self.duration })
-		target:AddNewModifier(self:GetParent(), self:GetAbility(), "modifier_ebanko_w_slow", { duration = self.slow_duration * (1 - target:GetStatusResistance()) })
+		target:AddNewModifier(parent, ability, "modifier_generic_stunned_lua", { duration = duration })
+		target:AddNewModifier(parent, ability, "modifier_ebanko_w_slow", { duration = slow_duration * (1 - target:GetStatusResistance()) })
 	end
 	self:PlayEffects( target )
 	ApplyDamage( damageTable )
 end
 
 function modifier_ebanko_w:PlayEffects( target )
+	if not target or target:IsNull() then return end
 	local particle_cast = "particles/units/heroes/hero_tusk/tusk_walruspunch_start.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
+	ParticleManager:ReleaseParticleIndex( effect_cast )
 	EmitSoundOn( "fof", target )
 	EmitSoundOn( "ya_tebya", target )
 end

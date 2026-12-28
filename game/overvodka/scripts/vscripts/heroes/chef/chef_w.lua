@@ -5,6 +5,7 @@ LinkLuaModifier("modifier_chef_w_2", "heroes/chef/chef_w", LUA_MODIFIER_MOTION_N
 chef_w = class ({})
 
 function chef_w:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/chef_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/econ/events/fall_2022/regen/fountain_regen_fall2022_lvl3.vpcf", context)
 end
 
@@ -25,24 +26,35 @@ function chef_w:GetManaCost(level)
 end
 
 function chef_w:OnAbilityPhaseStart()
-    EmitSoundOn("chef_w", self:GetCaster())
+    if not IsServer() then return true end
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        EmitSoundOn("chef_w", caster)
+    end
     return true
 end
 
 function chef_w:OnAbilityPhaseInterrupted()
-    StopSoundOn("chef_w", self:GetCaster())
+    if not IsServer() then return end
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        StopSoundOn("chef_w", caster)
+    end
 end
 
 function chef_w:OnSpellStart()
 	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local caster_loc = caster:GetAbsOrigin()
 	local caster_team = caster:GetTeamNumber()
 	local radius = self:GetSpecialValueFor("radius")
     local duration = self:GetSpecialValueFor("duration")
 	local targets = FindUnitsInRadius( caster_team, caster_loc, nil, radius, DOTA_UNIT_TARGET_TEAM_FRIENDLY, DOTA_UNIT_TARGET_HERO, DOTA_UNIT_TARGET_FLAG_INVULNERABLE, FIND_ANY_ORDER, false)
 	for _, unit in ipairs(targets) do
-		unit:AddNewModifier(caster, self, "modifier_chef_w_active_regeneration", {duration = duration})
+		if unit and not unit:IsNull() and unit:IsAlive() then
+			unit:AddNewModifier(caster, self, "modifier_chef_w_active_regeneration", {duration = duration})
+		end
 	end
 end
 
@@ -58,18 +70,40 @@ function modifier_chef_w_active_regeneration:DeclareFunctions()
 end
 
 function modifier_chef_w_active_regeneration:GetModifierTotalPercentageManaRegen()
-	return self:GetAbility():GetSpecialValueFor("mana_regen_active")
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		return ability:GetSpecialValueFor("mana_regen_active")
+	end
+	return self.mana_regen_active or 0
 end
 
 function modifier_chef_w_active_regeneration:OnCreated()
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.mana_regen_active = ability:GetSpecialValueFor("mana_regen_active")
+	end
 	if not IsServer() then return end
-	self.particle = ParticleManager:CreateParticle("particles/econ/events/fall_2022/regen/fountain_regen_fall2022_lvl3.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	self.particle = ParticleManager:CreateParticle("particles/econ/events/fall_2022/regen/fountain_regen_fall2022_lvl3.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
 	self:AddParticle(self.particle, false, false, -1, false, false)
+end
+
+function modifier_chef_w_active_regeneration:OnRefresh()
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.mana_regen_active = ability:GetSpecialValueFor("mana_regen_active")
+	end
 end
 
 modifier_chef_w = class ({})
 
-function modifier_chef_w:IsAura() return true end
+function modifier_chef_w:IsAura()
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return false end
+	if parent.IsIllusion and parent:IsIllusion() then return false end
+	return true
+end
 function modifier_chef_w:IsAuraActiveOnDeath() return false end
 function modifier_chef_w:IsBuff() return true end
 function modifier_chef_w:IsHidden() return true end
@@ -109,9 +143,13 @@ function modifier_chef_w_2:DeclareFunctions()
 end
 
 function modifier_chef_w_2:GetModifierConstantManaRegen()
-	return self:GetAbility():GetSpecialValueFor("mana_regen_passive")
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return ability:GetSpecialValueFor("mana_regen_passive")
 end
 
 function modifier_chef_w_2:GetModifierSpellAmplify_Percentage()
-	return self:GetAbility():GetSpecialValueFor("spell_damage")
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return ability:GetSpecialValueFor("spell_damage")
 end

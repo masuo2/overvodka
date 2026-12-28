@@ -21822,4 +21822,27 @@
 		"GodraysFXColor"		"0.200000 0.491737 0.600000"
 		"GroundfogFXColor"		"0.200000 0.491737 0.600000"
 	}
+    "npc_royale_king_preview"
+    {
+        "PortraitLightPosition"     "162 -117 317"
+        "PortraitLightAngles"       "55 144 0"
+        "PortraitLightFOV"          "63"
+        "PortraitLightDistance"     "392"
+        "PortraitLightColor"        "234 243 254"
+        "PortraitLightScale"        "1.45"
+        "PortraitAmbientColor"      "79 93 93"
+        "PortraitAmbientScale"      "5"
+        "PortraitAnimationActivity" "ACT_DOTA_IDLE"
+        "PortraitAllowAnimatedPortrait" "1"
+        "cameras"
+        {
+            "default"
+            {
+                "PortraitPosition"  "799.700012 -369.589996 112.000000"
+                "PortraitAngles"    "1.290534 155.100006 0.000000"
+                "PortraitFOV"       "21"
+                "PortraitFar"       "2000"
+            }
+        }
+    }
 }

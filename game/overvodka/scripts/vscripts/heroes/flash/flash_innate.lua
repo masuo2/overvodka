@@ -22,5 +22,10 @@ function modifier_flash_innate:GetModifierIgnoreMovespeedLimit()
 end
 
 function modifier_flash_innate:GetModifierMoveSpeedBonus_Constant()
-    return self:GetParent():GetAgility() * self:GetAbility():GetSpecialValueFor("agi_to_ms")
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not parent or parent:IsNull() or not parent.GetAgility or not ability or ability:IsNull() then
+        return 0
+    end
+    return parent:GetAgility() * ability:GetSpecialValueFor("agi_to_ms")
 end

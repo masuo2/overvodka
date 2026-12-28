@@ -21,10 +21,13 @@ function modifier_visitor_ability_facet_1:OnCreated()
     self:UpdateValues()
 
     if not IsServer() then return end
+    if not self.parent or self.parent:IsNull() or not self.parent:IsRealHero() then return end
     self:StartIntervalThink(1.0)
 end
 
 function modifier_visitor_ability_facet_1:OnRefresh()
+    self.ability = self:GetAbility()
+    self.parent  = self:GetParent()
     self:UpdateValues()
 end
 
@@ -98,7 +101,7 @@ function modifier_visitor_ability_facet_1:OnDeath(params)
     if not IsServer() then return end
 
     local parent = self.parent
-    if not parent or parent:IsNull() then return end
+    if not parent or parent:IsNull() or not parent:IsRealHero() then return end
 
     local victim   = params.unit
     local attacker = params.attacker
@@ -107,7 +110,7 @@ function modifier_visitor_ability_facet_1:OnDeath(params)
     if not victim or victim:IsNull() then return end
     if victim:GetTeamNumber() == parent:GetTeamNumber() then return end
 
-    local bounty = victim:GetGoldBounty() or 0
+    local bounty = (victim.GetGoldBounty and victim:GetGoldBounty()) or 0
     if bounty <= 0 then return end
 
     local playerID = parent:GetPlayerOwnerID()

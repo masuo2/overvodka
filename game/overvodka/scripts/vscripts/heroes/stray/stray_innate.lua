@@ -18,12 +18,13 @@ end
 
 function stray_innate:OnProjectileHit( target, vLocation )
     if not IsServer() then return end
-    if target then
+    local caster = self:GetCaster()
+    if IsValid(target, caster) then
         local radius = self:GetSpecialValueFor("radius")
-        local caster = self:GetCaster()
-        local damage = caster:GetAverageTrueAttackDamage(nil)
+        local bonus_damage = self:GetSpecialValueFor("bonus_damage")
+        local damage = caster:GetAverageTrueAttackDamage(nil) * (1 + bonus_damage / 100)
         local duration = self:GetSpecialValueFor("duration")
-        local enemies = FindUnitsInRadius( caster:GetTeamNumber(), target:GetOrigin(), nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES, 0, false )
+        local enemies = FindUnitsInRadius( caster:GetTeamNumber(), target:GetAbsOrigin(), nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES, 0, false )
         local damage_table = {
             attacker = caster,
             damage = damage,
@@ -32,9 +33,13 @@ function stray_innate:OnProjectileHit( target, vLocation )
         }
         target:EmitSound("Hero_Tiny_Tree.Impact")
         for _,enemy in pairs(enemies) do
-            enemy:AddNewModifier(caster, self, "modifier_stray_innate_debuff", {duration = duration * (1-enemy:GetStatusResistance())})
-            damage_table.victim = enemy
-            ApplyDamage(damage_table)
+            if IsValid(enemy) and enemy:IsAlive() then
+                if not enemy:IsDebuffImmune() then
+                    enemy:AddNewModifier(caster, self, "modifier_stray_innate_debuff", {duration = duration * (1-enemy:GetStatusResistance())})
+                end
+                damage_table.victim = enemy
+                ApplyDamage(damage_table)
+            end
         end
     end
     return true
@@ -56,14 +61,19 @@ end
 
 function modifier_stray_innate:OnAttackLanded( params )
     if not IsServer() then return end
-    if params.target ~= self:GetParent() then return end
-    if self:GetParent():PassivesDisabled() then return end
-    if not self:GetAbility():IsFullyCastable() then return end
-    if self:GetParent():IsIllusion() then return end
-    if not params.attacker:IsRealHero() then return end
-    if params.attacker:IsAttackImmune() or params.attacker:IsInvulnerable() then return end
-    if params.attacker:GetUnitName() == "npc_nelya" then return end
-    if params.attacker:IsBuilding() then return end
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    local attacker = params.attacker
+    if not IsValid(parent, ability, attacker) then return end
+    if params.target ~= parent then return end
+    if attacker:GetTeamNumber() == parent:GetTeamNumber() then return end
+    if parent:PassivesDisabled() then return end
+    if not ability:IsFullyCastable() then return end
+    if parent:IsIllusion() then return end
+    if not attacker:IsRealHero() then return end
+    if attacker:IsAttackImmune() or attacker:IsInvulnerable() then return end
+    if attacker:GetUnitName() == "npc_nelya" then return end
+    if attacker:IsBuilding() then return end
     local info = 
     {
         EffectName = "particles/heroes/stray/stray_innate_projectile.vpcf",
@@ -93,5 +103,7 @@ function modifier_stray_innate_debuff:DeclareFunctions()
 end
 
 function modifier_stray_innate_debuff:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("slow")
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("slow")
 end

@@ -928,4 +928,13 @@
 			event_type = "1.000000"
 			vsnd_duration = 64.139999
 		}
+	"sans_error_start" =
+	{
+		type = "dota_src1_2d"
+		volume = 1.0
+		soundlevel = 75.0
+		distance_max = 1600.0
+		vsnd_duration = 2.4
+		vsnd_files = [ "sounds/abilities/error_sans_mismatch_pick_preview.vsnd", ]
+	}
 }

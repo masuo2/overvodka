@@ -4,6 +4,7 @@ LinkLuaModifier("modifier_chara_d_double",  "heroes/chara/chara_d", LUA_MODIFIER
 chara_d = class({})
 
 function chara_d:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/chara_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/heroes/chara/chara_d_knife_projectile.vpcf", ctx)
     PrecacheResource("particle", "particles/heroes/chara/chara_d_knife_projectile_red.vpcf", ctx)
     PrecacheResource("particle", "particles/heroes/chara/chara_d_break_debuff.vpcf", ctx)
@@ -15,6 +16,7 @@ function chara_d:FireKnives(caster)
 
     local origin       = caster:GetAbsOrigin()
     local count        = self:GetSpecialValueFor("knife_count")
+    if not count or count <= 0 then return end
     local distance     = self:GetSpecialValueFor("knife_distance")
     local width        = self:GetSpecialValueFor("knife_width")
     local speed        = self:GetSpecialValueFor("knife_speed")
@@ -58,6 +60,7 @@ end
 function chara_d:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     self:FireKnives(caster)
     EmitSoundOn("chara_d", caster)
 
@@ -69,7 +72,7 @@ end
 
 function chara_d:OnProjectileHit_ExtraData(hTarget, vLocation, data)
     if not IsServer() then return true end
-    if not hTarget then return true end
+    if not hTarget or hTarget:IsNull() or not hTarget:IsAlive() then return true end
 
     local caster = self:GetCaster()
     if not caster or caster:IsNull() then return true end
@@ -89,10 +92,14 @@ function chara_d:OnProjectileHit_ExtraData(hTarget, vLocation, data)
         ability     = self,
     })
 
-    local dur = self:GetSpecialValueFor("exhaust_duration")
-    hTarget:AddNewModifier(caster, self, "modifier_chara_d_exhaust", {
-        duration = dur * (1 - hTarget:GetStatusResistance())
-    })
+    if not hTarget:IsNull() and hTarget:IsAlive() and not caster:IsNull() and not self:IsNull() then
+        local dur = self:GetSpecialValueFor("exhaust_duration")
+        if dur and dur > 0 then
+            hTarget:AddNewModifier(caster, self, "modifier_chara_d_exhaust", {
+                duration = dur * (1 - hTarget:GetStatusResistance())
+            })
+        end
+    end
 
     return true
 end
@@ -105,7 +112,9 @@ function modifier_chara_d_exhaust:IsDebuff() return true end
 
 function modifier_chara_d_exhaust:OnCreated()
     if not IsServer() then return end
-    local p = ParticleManager:CreateParticle("particles/heroes/chara/chara_d_break_debuff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local p = ParticleManager:CreateParticle("particles/heroes/chara/chara_d_break_debuff.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     self:AddParticle(p, false, false, -1, false, false)
 end
 

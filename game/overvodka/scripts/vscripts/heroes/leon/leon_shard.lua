@@ -7,6 +7,7 @@ function leon_shard:GetIntrinsicModifierName()
 end
 
 function leon_shard:Precache(context)
+    PrecacheResource( "soundfile", "soundevents/heroes/leon_sounds.vsndevts", context )
     PrecacheResource( "particle", "particles/heroes/leon/leon_shard_heal.vpcf", context )
 end
 
@@ -33,7 +34,7 @@ function modifier_leon_shard_passive:DeclareFunctions()
 end
 
 function modifier_leon_shard_passive:OnAttack(params)
-    if not IsServer() then return end
+    if not IsServer() or not params then return end
 
     local parent = self:GetParent()
     if not parent or parent:IsNull() then return end
@@ -78,7 +79,7 @@ function modifier_leon_shard_passive:OnRefresh()
 end
 
 function modifier_leon_shard_passive:OnTakeDamage(params)
-    if not IsServer() then return end
+    if not IsServer() or not params then return end
 
     local parent = self:GetParent()
     if not parent or parent:IsNull() then return end
@@ -119,7 +120,9 @@ function modifier_leon_shard_passive:OnIntervalThink()
 
     local heal = max_hp * (self.heal_pct / 100.0)
     if heal > 0 then
-        parent:HealWithParams(heal, self, false, true, parent, false)
+        local ability = self:GetAbility()
+        if ability and ability:IsNull() then ability = nil end
+        parent:HealWithParams(heal, ability, false, true, parent, false)
         SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, parent, heal, parent:GetPlayerOwner())
         local particle = ParticleManager:CreateParticle("particles/heroes/leon/leon_shard_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
         ParticleManager:ReleaseParticleIndex(particle)

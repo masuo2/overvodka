@@ -11,6 +11,14 @@ epstein_innate_pantera = class(epstein_innate)
 
 
 
+function epstein_innate:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/epstein_sounds.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_void_spirit.vsndevts", ctx)
+    PrecacheResource("particle", "particles/heroes/epstein/epstein_innate_marker.vpcf", ctx)
+    PrecacheResource("particle", "particles/units/heroes/hero_void_spirit/dissimilate/void_spirit_dissimilate_exit.vpcf", ctx)
+    PrecacheUnitByNameSync("npc_epstein_clone", ctx)
+end
+
 function epstein_innate:GetIntrinsicModifierName()
     return "modifier_epstein_innate"
 end
@@ -25,7 +33,9 @@ function modifier_epstein_innate:OnCreated()
     self.parent = self:GetParent()
     if not IsServer() then return end
     self._was_not_original_model = false
-    self:StartIntervalThink(0.15)
+    if IsValid(self.parent) and self.parent:GetUnitName() == "npc_dota_hero_beastmaster" and not self.parent:IsIllusion() then
+        self:StartIntervalThink(0.15)
+    end
 end
 
 function modifier_epstein_innate:OnRefresh()
@@ -41,23 +51,26 @@ end
 
 function modifier_epstein_innate:_HideWeapon()
     if not IsServer() then return end
-    if self.parent.weapon then
-        self.parent.weapon:SetModelScale(0)
-        self.parent.weapon:SetParent(self.parent, "attach_hitloc")
+    local w = IsValid(self.parent) and self.parent.weapon or nil
+    if w and not w:IsNull() and IsValidEntity(w) then
+        w:SetModelScale(0)
+        w:SetParent(self.parent, "attach_hitloc")
     end
 end
 
 function modifier_epstein_innate:_ShowWeapon()
     if not IsServer() then return end
+    if not IsValid(self.parent) then return end
     if self.parent:HasModifier("modifier_pantera_arcana") then
         self:_HideWeapon()
         return
     end
-    if self.parent.weapon then
-        self.parent.weapon:SetModelScale(0.5)
-        self.parent.weapon:SetParent(self.parent, "attach_weapon")
-        self.parent.weapon:SetLocalOrigin(Vector(0, 0, 0))
-		self.parent.weapon:SetLocalAngles(0, 0, 0)
+    local w = self.parent.weapon
+    if w and not w:IsNull() and IsValidEntity(w) then
+        w:SetModelScale(0.5)
+        w:SetParent(self.parent, "attach_weapon")
+        w:SetLocalOrigin(Vector(0, 0, 0))
+        w:SetLocalAngles(0, 0, 0)
     end
 end
 
@@ -92,27 +105,24 @@ function modifier_epstein_innate:DeclareFunctions()
 end
 
 local function _IsValidAliveHero(h)
-    if not h then return false end
-    if h:IsNull() then return false end
-    if not IsValidEntity(h) then return false end
+    if not h or h:IsNull() or not IsValidEntity(h) or not h:IsAlive() then return false end
     return true
 end
 
 function modifier_epstein_innate:GetMinHealth()
     if not IsServer() then return 0 end
     local parent = self:GetParent()
-    if parent:IsIllusion() then return 0 end
+    if not _IsValidAliveHero(parent) or parent:IsIllusion() then return 0 end
     local ability = self:GetAbility()
-    if not _IsValidAliveHero(parent) then return 0 end
-    if not ability then return 0 end
+    if not IsValid(ability) then return 0 end
     if parent:PassivesDisabled() then return 0 end
-    if parent:GetMana() < self:GetAbility():GetManaCost(self:GetAbility():GetLevel() - 1) then return 0 end
+    if parent:GetMana() < ability:GetManaCost(-1) then return 0 end
     if ability:IsCooldownReady() then return 1 end
     return 0
 end
 
 function modifier_epstein_innate:SpawnFakeDeathClone(parent, ability, origin)
-    if not parent or parent:IsNull() or not IsValidEntity(parent) then return end
+    if not IsValid(parent, ability) then return end
 
     local clone = CreateUnitByName("npc_epstein_clone", origin, false, parent, parent, parent:GetTeamNumber())
     if not clone or clone:IsNull() or not IsValidEntity(clone) then return end
@@ -131,15 +141,12 @@ function modifier_epstein_innate:SpawnFakeDeathClone(parent, ability, origin)
         if not clone or clone:IsNull() or not IsValidEntity(clone) then return end
         clone:ForceKill(false)
         clone:RemoveGesture(ACT_DOTA_SPAWN)
-        clone:RemoveGesture(ACT_DOTA_SPAWN)
-        clone:RemoveGesture(ACT_DOTA_SPAWN)
-        clone:RemoveGesture(ACT_DOTA_SPAWN)
-        clone:RemoveGesture(ACT_DOTA_SPAWN)
     end)
 
     Timers:CreateTimer(5.0, function()
         if clone and not clone:IsNull() and IsValidEntity(clone) then
             clone:AddNoDraw()
+            UTIL_Remove(clone)
         end
     end)
 end
@@ -148,15 +155,14 @@ function modifier_epstein_innate:OnTakeDamage(params)
     if not IsServer() then return end
     local parent = self:GetParent()
     if params.unit ~= parent then return end
-    if not _IsValidAliveHero(parent) then return end
-    if parent:IsIllusion() then return end
+    if not _IsValidAliveHero(parent) or parent:IsIllusion() then return end
 
     local ability = self:GetAbility()
-    if not ability then return end
+    if not IsValid(ability) then return end
     if parent:PassivesDisabled() then return end
     if not ability:IsCooldownReady() then return end
     if parent:HasModifier("modifier_epstein_innate_phase") or parent:HasModifier("modifier_pantera_innate_phase") then return end
-    if parent:GetMana() < ability:GetManaCost(ability:GetLevel() - 1) then return 0 end
+    if parent:GetMana() < ability:GetManaCost(-1) then return end
 
     if not params.damage or params.damage <= 0 then return end
 
@@ -216,7 +222,7 @@ function modifier_epstein_innate_phase:OnCreated(kv)
 
     if not IsServer() then return end
 
-    if not self.ability or not _IsValidAliveHero(self.parent) then
+    if not IsValid(self.ability) or not _IsValidAliveHero(self.parent) then
         self:Destroy()
         return
     end
@@ -239,14 +245,18 @@ function modifier_epstein_innate_phase:OnCreated(kv)
 end
 
 function modifier_epstein_innate_phase:OnOrder(params)
-	if params.unit~=self:GetParent() then return end
-	if 	params.order_type==DOTA_UNIT_ORDER_MOVE_TO_POSITION then
-		self:SetValidTarget( params.new_pos )
+	if not IsServer() or params.unit ~= self:GetParent() then return end
+	if params.order_type == DOTA_UNIT_ORDER_MOVE_TO_POSITION then
+		if params.new_pos then
+			self:SetValidTarget( params.new_pos )
+		end
 	elseif
-		params.order_type==DOTA_UNIT_ORDER_MOVE_TO_TARGET or
-		params.order_type==DOTA_UNIT_ORDER_ATTACK_TARGET
+		params.order_type == DOTA_UNIT_ORDER_MOVE_TO_TARGET or
+		params.order_type == DOTA_UNIT_ORDER_ATTACK_TARGET
 	then
-		self:SetValidTarget( params.target:GetAbsOrigin() )
+		if IsValid(params.target) then
+			self:SetValidTarget( params.target:GetAbsOrigin() )
+		end
 	end
 end
 
@@ -279,12 +289,6 @@ end
 function modifier_epstein_innate_phase:OnDestroy()
     if not IsServer() then return end
 
-    local parent = self.parent
-    local ability = self.ability
-    if not parent or parent:IsNull() or not IsValidEntity(parent) then return end
-
-    parent:RemoveNoDraw()
-
     if self.fx_marker then
         ParticleManager:DestroyParticle(self.fx_marker, false)
         ParticleManager:ReleaseParticleIndex(self.fx_marker)
@@ -297,9 +301,17 @@ function modifier_epstein_innate_phase:OnDestroy()
         self.point_marker = nil
     end
 
-    FindClearSpaceForUnit(parent, self.selected, true)
+    local parent = self.parent
+    local ability = self.ability
+    if not IsValid(parent) then return end
 
-    if ability then
+    parent:RemoveNoDraw()
+
+    if self.selected then
+        FindClearSpaceForUnit(parent, self.selected, true)
+    end
+
+    if IsValid(ability) then
         local heal_pct = ability:GetSpecialValueFor("heal_pct")
         if heal_pct and heal_pct > 0 and parent:IsAlive() then
             local add = math.floor(parent:GetMaxHealth() * heal_pct * 0.01)

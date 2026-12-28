@@ -113,6 +113,7 @@
 		"item"		"item_elixir_collector"
 		"item"		"item_minion_generator"
 		"item"		"item_swag"		
+		"item"		"item_quarterstaff"
 		"item"		"item_mithril_hammer"	
 	}
 			
@@ -241,7 +242,6 @@
 		"item"		"item_heavens_halberd"
 		"item"		"item_desolator"
 
-		"item"		"item_revenants_brooch"
 		"item"		"item_ebasher"
 		"item"		"item_maelstrom"
 		"item"		"item_invis_sword"

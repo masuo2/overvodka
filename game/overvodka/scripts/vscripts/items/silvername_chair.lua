@@ -57,11 +57,12 @@ function item_silvername_chair:OnSpellStart()
     end
 
     local chair = CreateUnitByName("npc_silvername_chair", point, true, caster, caster, team)
+    if not chair or chair:IsNull() then return end
 
     chair:SetOwner(caster)
     chair:SetControllableByPlayer(caster:GetPlayerOwnerID(), false)
 
-    sum_hp = math.floor( sum_hp * self:GetSpecialValueFor("chair_hp_pct") * 0.01 )
+    sum_hp = math.max(1, math.floor( sum_hp * (self:GetSpecialValueFor("chair_hp_pct") or 100) * 0.01 ))
     chair:SetBaseMaxHealth(sum_hp)
     chair:SetMaxHealth(sum_hp)
     chair:SetHealth(sum_hp)
@@ -92,45 +93,54 @@ function modifier_item_silvername_chair:DeclareFunctions()
 end
 
 function modifier_item_silvername_chair:GetModifierHealthBonus()
-    if not self:GetAbility() then return end
-    return self:GetAbility():GetSpecialValueFor('bonus_health')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('bonus_health')
 end
 
 function modifier_item_silvername_chair:GetModifierConstantHealthRegen()
-    if not self:GetAbility() then return end
-    return self:GetAbility():GetSpecialValueFor('bonus_health_regen')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('bonus_health_regen')
 end
 
 function modifier_item_silvername_chair:GetModifierPhysical_ConstantBlockSpecial()
-    if not self:GetAbility() then return end
-    if self:GetParent():FindAllModifiersByName("modifier_item_silvername_chair")[1] ~= self then return end
-    if self:GetParent():HasModifier("modifier_item_vanguard") then return end
+    if not IsServer() then return 0 end
+    local ability = self:GetAbility()
+    local parent = self:GetParent()
+    if not ability or ability:IsNull() or not parent or parent:IsNull() then return 0 end
+    if parent:FindAllModifiersByName("modifier_item_silvername_chair")[1] ~= self then return 0 end
+    if parent:HasModifier("modifier_item_vanguard") then return 0 end
 
-	if RollPercentage(self:GetAbility():GetSpecialValueFor("chance")) then
-        if self:GetParent():IsRangedAttacker() then
-   		    return self:GetAbility():GetSpecialValueFor("block_range")
+	if RollPercentage(ability:GetSpecialValueFor("chance")) then
+        if parent:IsRangedAttacker() then
+   		    return ability:GetSpecialValueFor("block_range")
         end
-        return self:GetAbility():GetSpecialValueFor("block_melee")
+        return ability:GetSpecialValueFor("block_melee")
    	end
 end
 
 function modifier_item_silvername_chair:GetModifierPhysicalArmorBonus()
-    if not self:GetAbility() then return end
-    return self:GetAbility():GetSpecialValueFor('bonus_armor')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('bonus_armor')
 end
 
 function modifier_item_silvername_chair:GetModifierConstantManaRegen()
-    if not self:GetAbility() then return end
-    return self:GetAbility():GetSpecialValueFor('bonus_mana_regen')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('bonus_mana_regen')
 end
 
 function modifier_item_silvername_chair:IsAura() return true end
 function modifier_item_silvername_chair:IsAuraActiveOnDeath() return false end
 
 function modifier_item_silvername_chair:GetAuraRadius()
-    if not self:GetAbility() then return 0 end
-    if self:GetParent():HasModifier("modifier_item_overvodka_vladmir") then return 0 end
-	return self:GetAbility():GetSpecialValueFor('aura_radius')
+    local ability = self:GetAbility()
+    local parent = self:GetParent()
+    if not ability or ability:IsNull() or not parent or parent:IsNull() then return 0 end
+    if parent:HasModifier("modifier_item_overvodka_vladmir") then return 0 end
+	return ability:GetSpecialValueFor('aura_radius')
 end
 
 function modifier_item_silvername_chair:GetAuraSearchFlags()
@@ -168,13 +178,15 @@ function modifier_item_silvername_chair_buff:DeclareFunctions()
 end
 
 function modifier_item_silvername_chair_buff:GetModifierPhysicalArmorBonus()
-    if not self:GetAbility() then return end
-    return self:GetAbility():GetSpecialValueFor('aura_armor')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('aura_armor')
 end
 
 function modifier_item_silvername_chair_buff:GetModifierConstantManaRegen()
-    if not self:GetAbility() then return end
-    return self:GetAbility():GetSpecialValueFor('aura_mana_regen')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('aura_mana_regen')
 end
 
 function modifier_item_silvername_chair_buff:GetModifierDamageOutgoing_Percentage()
@@ -254,7 +266,16 @@ function modifier_item_silvername_chair_unit:GetAuraDuration()
 end
 
 function modifier_item_silvername_chair_unit:GetAuraEntityReject(target)
-    if target == self:GetParent() then
+    if not IsServer() then return false end
+    local parent = self:GetParent()
+    if not target or target:IsNull() or not parent or parent:IsNull() or target == parent then
+        return true
+    end
+    local owner = parent:GetOwner()
+    if not owner or owner:IsNull() then
+        return true
+    end
+    if target ~= owner and target:GetOwner() ~= owner then
         return true
     end
     return false
@@ -316,7 +337,7 @@ function modifier_item_silvername_chair_redirect:OnTakeDamage(params)
     if not IsServer() then return end
 
     local victim = params.unit
-    if victim ~= self.parent then return end
+    if not victim or victim:IsNull() or victim ~= self.parent or not victim:IsAlive() then return end
 
     local chair = self.chair
     if not chair or chair:IsNull() or not chair:IsAlive() then

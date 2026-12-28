@@ -2,6 +2,7 @@ golovach_innate = class({})
 
 function golovach_innate:Precache(context)
 	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_skeletonking.vsndevts", context)
+	PrecacheResource("soundfile", "soundevents/heroes/golovach_sounds.vsndevts", context)
 	PrecacheResource("particle", "particles/econ/items/wraith_king/wraith_king_arcana/wk_arc_reincarn.vpcf", context)
 	PrecacheResource("particle", "particles/econ/items/wraith_king/wraith_king_arcana/wk_arc_slow_debuff.vpcf", context)
 end

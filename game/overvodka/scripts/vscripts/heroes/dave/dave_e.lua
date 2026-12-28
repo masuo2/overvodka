@@ -29,8 +29,7 @@ end
 
 function dave_e:GetManaCost( lvl )
     if self:GetCaster():HasScepter() then
-        local m = self:GetCaster():GetMana()
-        return math.ceil( m * 0.30 )
+        return math.ceil(self:GetCaster():GetMana() * self:GetSpecialValueFor( "manacost" ) / 100)
     end
     return 0
 end
@@ -53,7 +52,16 @@ function dave_e:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
     if not caster:HasScepter() then return end
-    local cost = math.ceil( caster:GetMana() * 0.30 )
+    local effect_cast = ParticleManager:CreateParticle( "particles/heroes/dave/dave_e_scepter_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
+    ParticleManager:SetParticleControl( effect_cast, 0, caster:GetAbsOrigin() )
+    ParticleManager:SetParticleControl( effect_cast, 1, caster:GetAbsOrigin() )
+    ParticleManager:ReleaseParticleIndex( effect_cast )
+    EmitSoundOn( "Hero_Medusa.ManaShield.On", caster )
+end
+
+function dave_e:GrantBarrier(cost)
+    local caster = self:GetCaster()
+    if not caster:HasScepter() or cost <= 0 then return end
     local allies = FindUnitsInRadius(
         caster:GetTeamNumber(),
         caster:GetAbsOrigin(),
@@ -65,15 +73,10 @@ function dave_e:OnSpellStart()
         FIND_ANY_ORDER,
         false
     )
-    local barrier_kv = { duration = self:GetSpecialValueFor("barrier_duration"), shield = cost }
+    local barrier_kv = { duration = self:GetSpecialValueFor( "barrier_duration" ), shield = cost }
     for _,ally in ipairs(allies) do
         ally:AddNewModifier( caster, self, "modifier_dave_e_barrier", barrier_kv )
     end
-    local effect_cast = ParticleManager:CreateParticle( "particles/heroes/dave/dave_e_scepter_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
-    ParticleManager:SetParticleControl( effect_cast, 0, caster:GetAbsOrigin() )
-    ParticleManager:SetParticleControl( effect_cast, 1, caster:GetAbsOrigin() )
-    ParticleManager:ReleaseParticleIndex( effect_cast )
-    EmitSoundOn( "Hero_Medusa.ManaShield.On", caster )
 end
 
 modifier_dave_e = class({})
@@ -81,29 +84,39 @@ modifier_dave_e = class({})
 function modifier_dave_e:IsPurgable() return false end
 function modifier_dave_e:GetAttributes() return MODIFIER_ATTRIBUTE_IGNORE_INVULNERABLE end
 
-function modifier_dave_e:OnCreated()
-    if not IsServer() then return end
-    self.damage_per_mana = self:GetAbility():GetSpecialValueFor( "damage_per_mana" )
-    self.absorb_pct = self:GetAbility():GetSpecialValueFor( "absorption_pct" ) / 100
-end
-
-function modifier_dave_e:OnRefresh()
-    self:OnCreated()
-end
-
 function modifier_dave_e:DeclareFunctions()
-    return { MODIFIER_PROPERTY_INCOMING_DAMAGE_PERCENTAGE }
+    return { MODIFIER_PROPERTY_INCOMING_DAMAGE_PERCENTAGE, MODIFIER_EVENT_ON_ABILITY_FULLY_CAST }
+end
+
+function modifier_dave_e:OnAbilityFullyCast(params)
+    if not IsServer() then return end
+    local ability = self:GetAbility()
+    if params.unit ~= self:GetParent() or params.ability ~= ability then return end
+    ability:GrantBarrier(params.cost)
 end
 
 function modifier_dave_e:GetModifierIncomingDamage_Percentage( params )
+    if not IsServer() then return 0 end
     local parent = self:GetParent()
     local dmg = params.original_damage
-    local mana_shield = math.min( parent:GetMana(), dmg * self.absorb_pct / self.damage_per_mana )
-    local absorbed = mana_shield * self.damage_per_mana
+    local mana = parent:GetMana()
+    if dmg <= 0 or mana <= 0 then return 0 end
+    local ability = self:GetAbility()
+    local damage_per_mana = ability:GetSpecialValueFor( "damage_per_mana" )
+    if damage_per_mana <= 0 then return 0 end
+    local absorb_pct = ability:GetSpecialValueFor( "absorption_pct" ) / 100
+    local mana_shield = math.min(mana, dmg * absorb_pct / damage_per_mana)
+    local absorbed = mana_shield * damage_per_mana
     local pct_return = -100 * (absorbed / dmg)
 
-    parent:SpendMana( mana_shield, self:GetAbility() )
+    if absorbed <= 0 then return 0 end
+    parent:SpendMana( mana_shield, ability )
+    if not IsValid( parent, self ) then return pct_return end
     self:PlayEffects( absorbed )
+    if parent:GetMana() <= 0 then
+        local lawnmower = parent:FindAbilityByName( "dave_scepter" )
+        if IsValid( lawnmower ) then lawnmower:OnManaDepleted( params.attacker ) end
+    end
 
     return pct_return
 end
@@ -112,11 +125,7 @@ function modifier_dave_e:GetEffectName()       return "particles/units/heroes/he
 function modifier_dave_e:GetEffectAttachType() return PATTACH_ABSORIGIN_FOLLOW end
 
 function modifier_dave_e:PlayEffects( damage )
-    local p = ParticleManager:CreateParticle(
-        "particles/units/heroes/hero_medusa/medusa_mana_shield_impact.vpcf",
-        PATTACH_ABSORIGIN_FOLLOW,
-        self:GetParent()
-    )
+    local p = ParticleManager:CreateParticle( "particles/units/heroes/hero_medusa/medusa_mana_shield_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
     ParticleManager:SetParticleControl( p, 1, Vector(damage,0,0) )
     ParticleManager:ReleaseParticleIndex( p )
     EmitSoundOn( "Hero_Medusa.ManaShield.Proc", self:GetParent() )
@@ -130,7 +139,18 @@ function modifier_dave_e_barrier:GetAttributes() return MODIFIER_ATTRIBUTE_MULTI
 function modifier_dave_e_barrier:OnCreated( kv )
     if not IsServer() then return end
     self.shield = kv.shield
-    self:SetStackCount( math.floor(self.shield) )
+    self.max_shield = self.shield
+    self:SetHasCustomTransmitterData( true )
+    self:SendBuffRefreshToClients()
+end
+
+function modifier_dave_e_barrier:AddCustomTransmitterData()
+    return { shield = self.shield, max_shield = self.max_shield }
+end
+
+function modifier_dave_e_barrier:HandleCustomTransmitterData( data )
+    self.shield = data.shield
+    self.max_shield = data.max_shield
 end
 
 function modifier_dave_e_barrier:DeclareFunctions()
@@ -140,18 +160,20 @@ end
 function modifier_dave_e_barrier:GetModifierIncomingDamageConstant( params )
     if IsClient() then
         if params.report_max then
-            return self.shield or self:GetStackCount()
+            return self.max_shield or 0
         else
-            return self:GetStackCount()
+            return self.shield or 0
         end
     end
-    if params.damage>=self:GetStackCount() then
+    if params.damage <= 0 then return 0 end
+    local blocked = math.min(params.damage, self.shield)
+    self.shield = self.shield - blocked
+    if self.shield <= 0 then
         self:Destroy()
-        return -self:GetStackCount()
     else
-        self:SetStackCount(self:GetStackCount()-params.damage)
-        return -params.damage
+        self:SendBuffRefreshToClients()
     end
+    return -blocked
 end
 
 function modifier_dave_e_barrier:GetEffectName() return "particles/units/heroes/hero_medusa/medusa_mana_shield_buff.vpcf" end

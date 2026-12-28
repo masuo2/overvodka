@@ -1,6 +1,9 @@
 function BorrowedTimeActivate( event )
+	if not event then return end
 	local caster = event.caster
 	local ability = event.ability
+	if not caster or caster:IsNull() or not ability or ability:IsNull() then return end
+	if ability:GetLevel() <= 0 then return end
 	if caster:PassivesDisabled() then return end
 	if caster:IsIllusion() then return end
 	if caster:HasModifier("modifier_item_nullifier_mute") then return end
@@ -24,9 +27,13 @@ function BorrowedTimeActivate( event )
 end
 
 function BorrowedTimeHeal( event )
+	if not event then return end
 	local damage = event.DamageTaken
 	local caster = event.caster
 	local ability = event.ability
+	if not caster or caster:IsNull() or not caster:IsAlive() then return end
+	if not ability or ability:IsNull() then return end
+	if not damage or damage <= 0 then return end
 	if caster:HasModifier("modifier_item_nullifier_mute") then return end
 	caster:HealWithParams( damage * 2, ability, false, false, caster, false )
 end

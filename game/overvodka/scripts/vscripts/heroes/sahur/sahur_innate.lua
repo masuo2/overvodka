@@ -12,25 +12,42 @@ modifier_sahur_innate_checker = class({})
 
 function modifier_sahur_innate_checker:IsHidden() return true end
 function modifier_sahur_innate_checker:IsPurgable() return false end
+function modifier_sahur_innate_checker:RemoveOnDeath() return false end
 
 function modifier_sahur_innate_checker:OnCreated()
     if not IsServer() then return end
-    self:StartIntervalThink(0.1)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or parent:IsIllusion() then return end
+    self:StartIntervalThink(0.2)
 end
 
 function modifier_sahur_innate_checker:OnIntervalThink()
-    if not self:GetParent():IsAlive() or self:GetParent():PassivesDisabled() then
-        if self:GetParent():HasModifier("modifier_sahur_innate") then
-            self:GetParent():RemoveModifierByName("modifier_sahur_innate")
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() or not parent:IsAlive() or parent:PassivesDisabled() then
+        if parent:HasModifier("modifier_sahur_innate") then
+            parent:RemoveModifierByName("modifier_sahur_innate")
         end
         return
     end
-    if self:GetParent():HasModifier("modifier_get_xp") then
-        self:GetParent():AddNewModifier(self:GetParent(), self:GetAbility(), "modifier_sahur_innate", {})
-    else
-        if self:GetParent():HasModifier("modifier_sahur_innate") then
-            self:GetParent():RemoveModifierByName("modifier_sahur_innate")
+    if parent:HasModifier("modifier_get_xp") then
+        if not parent:HasModifier("modifier_sahur_innate") then
+            parent:AddNewModifier(parent, ability, "modifier_sahur_innate", {})
         end
+    else
+        if parent:HasModifier("modifier_sahur_innate") then
+            parent:RemoveModifierByName("modifier_sahur_innate")
+        end
+    end
+end
+
+function modifier_sahur_innate_checker:OnDestroy()
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if parent and not parent:IsNull() and parent:HasModifier("modifier_sahur_innate") then
+        parent:RemoveModifierByName("modifier_sahur_innate")
     end
 end
 
@@ -52,17 +69,25 @@ function modifier_sahur_innate:DeclareFunctions()
 end
 
 function modifier_sahur_innate:GetModifierConstantHealthRegen()
-    return self:GetAbility():GetSpecialValueFor("regen")
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("regen")
 end
 
 function modifier_sahur_innate:GetModifierPhysicalArmorBonus()
-    return self:GetAbility():GetSpecialValueFor("armor")
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("armor")
 end
 
 function modifier_sahur_innate:GetModifierPreAttack_BonusDamage()
-    return self:GetAbility():GetSpecialValueFor("damage")
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("damage")
 end
 
 function modifier_sahur_innate:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("movespeed")
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("movespeed")
 end

@@ -140,6 +140,8 @@ function TryShowHeroPickHint() {
 (function () {
     GameEvents.Subscribe("hero_selection", HeroSelection )
     GameEvents.Subscribe("pre_game", RemovePickBg )
+    if (Game.IsInToolsMode && Game.IsInToolsMode()) return;
+
     GameEvents.Subscribe("dota_player_update_hero_selection", ApplyHeroPickHintFilter)
     CustomNetTables.SubscribeNetTableListener("players", function (tableName, key) {
         const localPlayerKey = "player_" + Players.GetLocalPlayer();
@@ -539,8 +541,10 @@ function HeroSelection() {
                 continue;
             }
 
-            const useSpecialIcon = IsSpecialHeroSkinEquippedForPlayer(localPlayerId, iconConfig.hero);
-            const iconName = useSpecialIcon ? iconConfig.special : iconConfig.base;
+            const activeSkin = GetActiveHeroSkinOption(iconConfig.hero, localPlayerId);
+            const iconName = activeSkin && activeSkin.itemId === "skin_15"
+                ? iconConfig.base + "_error"
+                : (IsSpecialHeroSkinEquippedForPlayer(localPlayerId, iconConfig.hero) ? iconConfig.special : iconConfig.base);
             const iconPath = GetSpellIconPath(iconName);
 
             if (abilityImage._overvodkaPatchedIconPath !== iconPath) {

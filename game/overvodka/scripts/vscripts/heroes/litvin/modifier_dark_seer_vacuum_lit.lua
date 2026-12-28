@@ -14,16 +14,38 @@ function modifier_dark_seer_vacuum_lit:IsPurgable()
 end
 
 function modifier_dark_seer_vacuum_lit:OnCreated( kv )
-	self.damage = self:GetAbility():GetSpecialValueFor( "damage" )
+	local ability = self:GetAbility()
+	self.damage = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "damage" ) or 0
 	if not IsServer() then return end
-	self.abilityDamageType = self:GetAbility():GetAbilityDamageType()
-	local center = Vector( kv.x, kv.y, 0 )
-	self.direction = center - self:GetParent():GetOrigin()
-	self.speed = self.direction:Length2D()/self:GetDuration()
-	self.direction.z = 0
-	self.direction = self.direction:Normalized()
-	if not self:ApplyHorizontalMotionController() then
+
+	self.abilityDamageType = (ability and not ability:IsNull()) and ability:GetAbilityDamageType() or DAMAGE_TYPE_MAGICAL
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or not kv or kv.x == nil or kv.y == nil then
+		self.invalid_init = true
 		self:Destroy()
+		return
+	end
+	self.invalid_init = false
+
+	local center = Vector( kv.x, kv.y, 0 )
+	self.direction = center - parent:GetOrigin()
+	self.direction.z = 0
+	local dist = self.direction:Length2D()
+	local dur = self:GetDuration()
+	if dist > 0.01 and dur and dur > 0.01 then
+		self.speed = dist / dur
+		self.direction = self.direction:Normalized()
+	else
+		self.speed = 0
+		self.direction = Vector( 0, 0, 0 )
+	end
+
+	if not self.motion_applied then
+		if not self:ApplyHorizontalMotionController() then
+			self:Destroy()
+			return
+		end
+		self.motion_applied = true
 	end
 end
 
@@ -35,13 +57,33 @@ end
 
 function modifier_dark_seer_vacuum_lit:OnDestroy()
 	if not IsServer() then return end
-	self:GetParent():RemoveHorizontalMotionController( self )
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+
+	if self.motion_applied then
+		parent:RemoveHorizontalMotionController( self )
+		self.motion_applied = false
+	end
+
+	local pos = GetGroundPosition( parent:GetAbsOrigin(), parent )
+	parent:SetOrigin( pos )
+	ResolveNPCPositions( pos, 128 )
+
+	if self.invalid_init then return end
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() or not parent:IsAlive() then return end
+
+	local ability = self:GetAbility()
+	if ability and ability:IsNull() then
+		ability = nil
+	end
+
 	local damageTable = {
-		victim = self:GetParent(),
-		attacker = self:GetCaster(),
-		damage = self.damage,
-		damage_type = self.abilityDamageType,
-		ability = self:GetAbility(),
+		victim = parent,
+		attacker = caster,
+		damage = self.damage or 0,
+		damage_type = self.abilityDamageType or DAMAGE_TYPE_MAGICAL,
+		ability = ability,
 	}
 	ApplyDamage(damageTable)
 end
@@ -66,7 +108,12 @@ function modifier_dark_seer_vacuum_lit:CheckState()
 end
 
 function modifier_dark_seer_vacuum_lit:UpdateHorizontalMotion( me, dt )
+	if not me or me:IsNull() or not self.direction or not self.speed then
+		self:Destroy()
+		return
+	end
 	local target = me:GetOrigin() + self.direction * self.speed * dt
+	target = GetGroundPosition( target, me )
 	me:SetOrigin( target )
 end
 

@@ -57,7 +57,7 @@ Layer0
 	TextureTintByBaseMask ""
 
 	//---- Normal Map ----
-	TextureNormal "models/litvin/Image_0.jpg"
+	TextureNormal "models/litvin/Image_2.jpg"
 
 	//---- Rim ----
 	g_flRimLightScale "1.000"

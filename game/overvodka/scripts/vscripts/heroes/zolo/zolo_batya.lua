@@ -3,8 +3,10 @@ zolo_batya = class({})
 function zolo_batya:Precache( context )
 	PrecacheResource( "particle", "particles/heroes/zolo/zolo_batya_spawn.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/pudge/pudge_immortal_arm/pudge_immortal_arm_rot_gold.vpcf", context )
-	PrecacheResource( "particle", "particles/econ/items/tuskarr/tusk_ti9_immortal/tusk_ti9_walruspunch_start.vpcf", context)
-    PrecacheResource( "particle", "particles/econ/items/tuskarr/tusk_ti9_immortal/tusk_ti9_walruskick_tgt.vpcf", context)
+	PrecacheResource( "particle", "particles/econ/items/tuskarr/tusk_ti9_immortal/tusk_ti9_walruspunch_start.vpcf", context )
+	PrecacheResource( "particle", "particles/econ/items/tuskarr/tusk_ti9_immortal/tusk_ti9_walruskick_tgt.vpcf", context )
+	PrecacheResource( "soundfile", "soundevents/heroes/zolo_sounds.vsndevts", context )
+	PrecacheUnitByNameSync( "npc_batya", context )
 end
 
 function zolo_batya:GetCooldown(level)
@@ -26,12 +28,11 @@ end
 function zolo_batya:OnSpellStart()
 	if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local point = self:GetCursorPosition()
     local duration = self:GetSpecialValueFor("duration")
-    local base_hp = self:GetSpecialValueFor("hp")
-    local gold = self:GetSpecialValueFor("gold")
+    local base_hp = math.max(1, self:GetSpecialValueFor("hp"))
     local radius = self:GetSpecialValueFor("radius")
-    local xp = self:GetSpecialValueFor("xp")
 	local level = self:GetLevel()
 	local scale = 0.35 + level * 0.05
     if caster:HasTalent("special_bonus_unique_zolo_8") then
@@ -39,21 +40,28 @@ function zolo_batya:OnSpellStart()
     end
     GridNav:DestroyTreesAroundPoint( point, radius, false )
     local batya = CreateUnitByName("npc_batya", point, true, caster, caster, caster:GetTeamNumber())
-	local rot = batya:FindAbilityByName("batya_radiance")
-	rot:SetLevel(level)
-    FindClearSpaceForUnit(batya, point, true)
-    batya:SetControllableByPlayer(caster:GetPlayerID(), true)
-    batya:SetOwner(caster)
-	batya:SetModelScale(scale)
-    batya:AddNewModifier(caster, self, "modifier_kill", {duration = duration})
-    batya:SetBaseMaxHealth(base_hp)
-    batya:SetMaxHealth(base_hp)
-    batya:SetHealth(base_hp)
-    batya:SetMaximumGoldBounty(100)
-    batya:SetMinimumGoldBounty(100)
-    batya:SetDeathXP(200)
-	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/zolo/zolo_batya_spawn.vpcf", PATTACH_ABSORIGIN_FOLLOW, batya )
-	ParticleManager:ReleaseParticleIndex(effect_cast)
+    if batya and not batya:IsNull() then
+        local rot = batya:FindAbilityByName("batya_radiance")
+        if rot and not rot:IsNull() then
+            rot:SetLevel(level)
+        end
+        FindClearSpaceForUnit(batya, point, true)
+        local playerID = caster:GetPlayerOwnerID()
+        if playerID and playerID >= 0 then
+            batya:SetControllableByPlayer(playerID, true)
+        end
+        batya:SetOwner(caster)
+        batya:SetModelScale(scale)
+        batya:AddNewModifier(caster, self, "modifier_kill", {duration = duration})
+        batya:SetBaseMaxHealth(base_hp)
+        batya:SetMaxHealth(base_hp)
+        batya:SetHealth(base_hp)
+        batya:SetMaximumGoldBounty(100)
+        batya:SetMinimumGoldBounty(100)
+        batya:SetDeathXP(200)
+        local effect_cast = ParticleManager:CreateParticle( "particles/heroes/zolo/zolo_batya_spawn.vpcf", PATTACH_ABSORIGIN_FOLLOW, batya )
+        ParticleManager:ReleaseParticleIndex(effect_cast)
+    end
 	local knockbackProperties =
     {
         center_x = 0,
@@ -72,14 +80,16 @@ function zolo_batya:OnSpellStart()
         ability = self,
     }
 	for _,unit in pairs(knock_enemies) do
-		if unit:HasModifier("modifier_knockback") then
-            unit:RemoveModifierByName("modifier_knockback")
+        if unit and not unit:IsNull() and unit:IsAlive() then
+            if unit:HasModifier("modifier_knockback") then
+                unit:RemoveModifierByName("modifier_knockback")
+            end
+            unit:AddNewModifier(caster, self, "modifier_knockback", knockbackProperties)
+            self:PlayEffects( unit )
+            self:PlayEffects1( unit )
+            damage_table.victim = unit
+            ApplyDamage(damage_table)
         end
-        unit:AddNewModifier(caster, self, "modifier_knockback", knockbackProperties)
-        self:PlayEffects( unit )
-	    self:PlayEffects1( unit )
-        damage_table.victim = unit
-		ApplyDamage(damage_table)
 	end
     if not global_sounds_muted then
         EmitSoundOn("sharik", caster)
@@ -87,11 +97,15 @@ function zolo_batya:OnSpellStart()
 end
 
 function zolo_batya:PlayEffects( target )
+	if not target or target:IsNull() then return end
 	local particle_cast = "particles/econ/items/tuskarr/tusk_ti9_immortal/tusk_ti9_walruspunch_start.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
+	ParticleManager:ReleaseParticleIndex( effect_cast )
 end
 
 function zolo_batya:PlayEffects1( target )
+	if not target or target:IsNull() then return end
 	local particle_cast = "particles/econ/items/tuskarr/tusk_ti9_immortal/tusk_ti9_walruskick_tgt.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
+	ParticleManager:ReleaseParticleIndex( effect_cast )
 end

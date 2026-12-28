@@ -11,7 +11,8 @@ const ChaosHistoryPanel = $("#ChaosHistoryPanel");
 const ChaosHistoryEntries = $("#ChaosHistoryEntries");
 const ChaosHistoryToggleButton = $("#ChaosHistoryToggleButton");
 const DotaHUDPanel = GetDotaHud();
-let SilvernameFacet2Target = -1;
+let SilvernameFacet2Targets = {};
+let SilvernameFacet2LoopScheduled = false;
 let DamagePanel = null;
 let EpsteinWSquares = {};
 let EpsteinWSquareUpdateScheduled = false;
@@ -498,38 +499,15 @@ function PlayerTipped(event){
 }
 
 function SendCustomMessageToChat(event){
-    let Hero = Players.GetPlayerHeroEntityIndex( event.tips_player )
-    let HeroName = Entities.GetUnitName(Hero)
     let Info = Game.GetPlayerInfo(event.tips_player)
     let InfoTipped = Game.GetPlayerInfo(event.tipped_player)
-    let playerColor = GetHEXPlayerColor(event.tips_player)
+    if (!Info || !InfoTipped || IsPlayerMuted(event.tips_player)) return;
     let TippedPlayerColor = GetHEXPlayerColor(event.tipped_player)
-    let PlayerName = EscapeCustomChatHtml(Info.player_name)
     let TippedPlayerName = EscapeCustomChatHtml(InfoTipped.player_name)
-    let Text = `<font color='${playerColor}'>${PlayerName}</font> ${$.Localize('#PLAYER_HUD_TIPPED')} <font color='${TippedPlayerColor}'>${TippedPlayerName}</font>. ${$.Localize('#PLAYER_HUD_TIPPED_Text')}`
+    let Text = `${$.Localize('#PLAYER_HUD_TIPPED')} <font color='${TippedPlayerColor}'>${TippedPlayerName}</font>. ${$.Localize('#PLAYER_HUD_TIPPED_Text')}`
 
-    let ChatLines = DotaHUDPanel.FindChildTraverse("ChatLinesPanel")
-    if(ChatLines){
-        let msgPanel = $.CreatePanel("Panel", ChatLines, "", {class:"OvervodkaChatLine"})
-        msgPanel.BLoadLayout("file://{resources}/layout/custom_game/custom_chat_line.xml", false, false)
-        msgPanel.hittest = false
-        msgPanel.hittestchildren = false
-
-        let HeroImage = msgPanel.FindChildTraverse("HeroImage")
-
-        HeroImage.SetImage(GetHeroPickPortraitImage(
-            HeroName,
-            event.tips_player,
-            GetHeroDefaultPortraitImage(HeroName)
-        ));
-
-        msgPanel.SetDialogVariable("text", Text)
-        $.Schedule(5, function(){
-            if (!msgPanel || !msgPanel.IsValid()) return
-            msgPanel.AddClass("ExpireThisAfter")
-            msgPanel.DeleteAsync(0.35)
-        })
-    }
+    $.DispatchEvent("DOTAChatMessagePrintf", Text, event.tips_player, 2);
+    QueueChatHeroIconUpdate();
 }
 
 let Offset = 125
@@ -808,64 +786,96 @@ function OnTeamLeaved(event){
     })
 }
 
+function ScheduleSilvernameFacet2Update() {
+    if (SilvernameFacet2LoopScheduled) return;
+    SilvernameFacet2LoopScheduled = true;
+    $.Schedule(0.03, UpdateSilvernameFacet2Damage);
+}
+
 function OnSilvernameFacet2TargetStart(event) {
-    SilvernameFacet2Target = event.entindex;
+    if (!event || event.entindex == null) return;
+    SilvernameFacet2Targets[event.entindex] = Game.GetGameTime() + 0.5;
+    ScheduleSilvernameFacet2Update();
 }
 
 function OnSilvernameFacet2TargetEnd(event) {
-    if (SilvernameFacet2Target === event.entindex) {
-        SilvernameFacet2Target = -1;
-    }
+    if (!event || event.entindex == null) return;
+    delete SilvernameFacet2Targets[event.entindex];
     DeleteDamageTitlePanel(event.entindex);
 }
 
 function UpdateSilvernameFacet2Damage() {
-    if (SilvernameFacet2Target !== -1 && Entities.IsValidEntity(SilvernameFacet2Target)) {
-        const ent = SilvernameFacet2Target;
+    SilvernameFacet2LoopScheduled = false;
+    UISCALE_X = DotaHUDPanel.actualuiscale_x;
+    UISCALE_Y = DotaHUDPanel.actualuiscale_y;
+    const now = Game.GetGameTime();
+    let hasActive = false;
+
+    for (const entStr in SilvernameFacet2Targets) {
+        const ent = parseInt(entStr);
+        const graceUntil = Number(SilvernameFacet2Targets[entStr]) || 0;
+
+        if (!Entities.IsValidEntity(ent)) {
+            DeleteDamageTitlePanel(ent);
+            delete SilvernameFacet2Targets[entStr];
+            continue;
+        }
 
         const buff = HasModifierOnUnit(ent, "modifier_silvername_w_facet_2_target");
         if (!buff) {
+            if (now < graceUntil) {
+                hasActive = true;
+                continue;
+            }
             DeleteDamageTitlePanel(ent);
-        } else {
-            const panel = GetOrCreateDamageTitlePanel(ent);
-            const label = panel.FindChildTraverse("DamageText");
-
-            const dmg = Buffs.GetStackCount(ent, buff) | 0;
-            if (label) {
-                label.text = dmg > 0 ? (dmg) : "0";
-            }
-
-            panel.SetHasClass("TitleHidden", dmg <= 0);
-
-            const origin = Entities.GetAbsOrigin(ent);
-            const worldX = origin[0];
-            const worldY = origin[1];
-            const worldZ = origin[2] + 100; // высота над моделью
-
-            const screenX = Game.WorldToScreenX(worldX, worldY, worldZ);
-            const screenY = Game.WorldToScreenY(worldX, worldY, worldZ);
-
-            if (screenX === -1 || screenY === -1) {
-                panel.visible = false;
-            } else {
-                panel.visible = true;
-
-                const x = (screenX - (DamageHalfWidth * UISCALE_Y)) / UISCALE_X;
-                const y = (screenY - (DamageOffset   * UISCALE_Y)) / UISCALE_Y;
-
-                panel.style.position = Math.floor(x) + "px " + Math.floor(y) + "px 0px";
-            }
+            delete SilvernameFacet2Targets[entStr];
+            continue;
         }
-    } else {
+
+        hasActive = true;
+        const panel = GetOrCreateDamageTitlePanel(ent);
+        const label = panel.FindChildTraverse("DamageText");
+
+        const dmg = Buffs.GetStackCount(ent, buff) | 0;
+        if (label) {
+            label.text = dmg > 0 ? (dmg) : "0";
+        }
+
+        panel.SetHasClass("TitleHidden", dmg <= 0);
+
+        const origin = Entities.GetAbsOrigin(ent);
+        if (!origin || !UISCALE_X || !UISCALE_Y) {
+            panel.visible = false;
+            continue;
+        }
+        const worldX = origin[0];
+        const worldY = origin[1];
+        const worldZ = origin[2] + 100; // высота над моделью
+
+        const screenX = Game.WorldToScreenX(worldX, worldY, worldZ);
+        const screenY = Game.WorldToScreenY(worldX, worldY, worldZ);
+
+        if (screenX === -1 || screenY === -1) {
+            panel.visible = false;
+        } else {
+            panel.visible = true;
+
+            const x = (screenX - (DamageHalfWidth * UISCALE_Y)) / UISCALE_X;
+            const y = (screenY - (DamageOffset   * UISCALE_Y)) / UISCALE_Y;
+
+            panel.style.position = Math.floor(x) + "px " + Math.floor(y) + "px 0px";
+        }
     }
 
-    $.Schedule(0.03, UpdateSilvernameFacet2Damage);
+    if (hasActive) {
+        ScheduleSilvernameFacet2Update();
+    }
 }
 
 
 function GetOrCreateDamageTitlePanel(entIndex) {
     const id = `silvername_w_facet_2_${entIndex}`;
-    let panel = Container.FindChildTraverse(id);
+    let panel = Container.FindChild(id);
     if (panel) return panel;
 
     panel = $.CreatePanel("Panel", Container, id);
@@ -876,15 +886,24 @@ function GetOrCreateDamageTitlePanel(entIndex) {
 
 function DeleteDamageTitlePanel(entIndex) {
     const id = `silvername_w_facet_2_${entIndex}`;
-    const panel = Container.FindChildTraverse(id);
+    const panel = Container.FindChild(id);
     if (panel) {
         panel.DeleteAsync(0);
     }
 }
 
+let MisoloQMarkerLoopScheduled = false;
+
+function ScheduleMisoloQMarkerUpdate() {
+    if (MisoloQMarkerLoopScheduled) return;
+    MisoloQMarkerLoopScheduled = true;
+    $.Schedule(0, UpdateMisoloQMarkers);
+}
+
 function OnMisoloQMarkerStart(event) {
     if (!event || event.entindex == null) return;
-    MisoloQMarkers[event.entindex] = true;
+    MisoloQMarkers[event.entindex] = Game.GetGameTime() + 0.5;
+    ScheduleMisoloQMarkerUpdate();
 }
 
 function OnMisoloQMarkerEnd(event) {
@@ -916,11 +935,15 @@ const MISOLO_Q_MARKER_HALF_WIDTH = 150;
 const MISOLO_Q_MARKER_OFFSET = 150;
 
 function UpdateMisoloQMarkers() {
+    MisoloQMarkerLoopScheduled = false;
     UISCALE_X = DotaHUDPanel.actualuiscale_x;
     UISCALE_Y = DotaHUDPanel.actualuiscale_y;
+    const now = Game.GetGameTime();
+    let hasActive = false;
 
     for (const entStr in MisoloQMarkers) {
         const ent = parseInt(entStr);
+        const graceUntil = Number(MisoloQMarkers[entStr]) || 0;
 
         if (!Entities.IsValidEntity(ent) || !Entities.IsAlive(ent)) {
             DeleteMisoloQMarkerPanel(ent);
@@ -930,13 +953,23 @@ function UpdateMisoloQMarkers() {
 
         const has = HasModifierOnUnit(ent, "modifier_misolo_q_debuff");
         if (!has) {
+            if (now < graceUntil) {
+                hasActive = true;
+                continue;
+            }
             DeleteMisoloQMarkerPanel(ent);
             delete MisoloQMarkers[entStr];
             continue;
         }
 
+        hasActive = true;
         const panel = GetOrCreateMisoloQMarkerPanel(ent);
         const origin = Entities.GetAbsOrigin(ent);
+        if (!origin || !UISCALE_X || !UISCALE_Y) {
+            panel.visible = false;
+            continue;
+        }
+
         const sx = Game.WorldToScreenX(origin[0], origin[1], origin[2] + MISOLO_Q_MARKER_Z_OFFSET);
         const sy = Game.WorldToScreenY(origin[0], origin[1], origin[2] + MISOLO_Q_MARKER_Z_OFFSET);
         const bIsOutScreen = (GameUI.GetScreenWorldPosition(sx, sy) == null);
@@ -954,12 +987,14 @@ function UpdateMisoloQMarkers() {
         panel.style.position = Math.floor(x) + "px " + Math.floor(y) + "px 0";
     }
 
-    $.Schedule(0, UpdateMisoloQMarkers);
+    if (hasActive) {
+        ScheduleMisoloQMarkerUpdate();
+    }
 }
 
 function OnEpsteinWSquareStart(event) {
     if (!event || event.entindex == null) return;
-    EpsteinWSquares[event.entindex] = true;
+    EpsteinWSquares[event.entindex] = Game.GetGameTime() + 0.5;
     ScheduleEpsteinWSquareUpdate();
 }
 
@@ -971,7 +1006,7 @@ function OnEpsteinWSquareEnd(event) {
 
 function GetOrCreateEpsteinWSquarePanel(entIndex) {
     const id = `epstein_w_square_${entIndex}`;
-    let panel = Container.FindChildTraverse(id);
+    let panel = Container.FindChild(id);
     if (panel) return panel;
 
     panel = $.CreatePanel("Panel", Container, id);
@@ -983,7 +1018,7 @@ function GetOrCreateEpsteinWSquarePanel(entIndex) {
 
 function DeleteEpsteinWSquarePanel(entIndex) {
     const id = `epstein_w_square_${entIndex}`;
-    const panel = Container.FindChildTraverse(id);
+    const panel = Container.FindChild(id);
     if (panel) panel.DeleteAsync(0);
 }
 
@@ -1002,9 +1037,11 @@ function ScheduleEpsteinWSquareUpdate() {
 function UpdateEpsteinWSquares() {
     UISCALE_X = DotaHUDPanel.actualuiscale_x;
     UISCALE_Y = DotaHUDPanel.actualuiscale_y;
+    const now = Game.GetGameTime();
 
     for (const entStr in EpsteinWSquares) {
         const ent = parseInt(entStr);
+        const graceUntil = Number(EpsteinWSquares[entStr]) || 0;
 
         if (!Entities.IsValidEntity(ent)) {
             DeleteEpsteinWSquarePanel(ent);
@@ -1014,6 +1051,9 @@ function UpdateEpsteinWSquares() {
 
         const has = HasModifierOnUnit(ent, "modifier_epstein_w_debuff") || HasModifierOnUnit(ent, "modifier_pantera_w_debuff");
         if (!has) {
+            if (now < graceUntil) {
+                continue;
+            }
             DeleteEpsteinWSquarePanel(ent);
             delete EpsteinWSquares[entStr];
             continue;
@@ -1022,6 +1062,10 @@ function UpdateEpsteinWSquares() {
         const panel = GetOrCreateEpsteinWSquarePanel(ent);
 
         const origin = Entities.GetAbsOrigin(ent);
+        if (!origin || !UISCALE_X || !UISCALE_Y) {
+            panel.visible = false;
+            continue;
+        }
         const sx = Game.WorldToScreenX(origin[0], origin[1], origin[2] + Z_OFFSET);
         const sy = Game.WorldToScreenY(origin[0], origin[1], origin[2] + Z_OFFSET);
 
@@ -1044,397 +1088,6 @@ function UpdateEpsteinWSquares() {
     if (Object.keys(EpsteinWSquares).length > 0) {
         ScheduleEpsteinWSquareUpdate();
     }
-}
-
-const ERROR_SANS_EFFECT_WIDTH = 160;
-const ERROR_SANS_EFFECT_HEIGHT = 200;
-const ERROR_SANS_EFFECT_Z_OFFSET = 95;
-const ERROR_SANS_EFFECT_REFRESH = 0.075;
-const ERROR_SANS_EFFECT_WORDS = 6;
-const ERROR_SANS_EFFECT_HOLES = 8;
-const ERROR_SANS_EFFECT_SLICES = 6;
-
-function RandomRange(min, max) {
-    return min + Math.random() * (max - min);
-}
-
-function RandomIntRange(min, max) {
-    return Math.floor(RandomRange(min, max + 1));
-}
-
-function PickErrorSansColor() {
-    const colors = [
-        "#000000",
-        "#06101d",
-        "#ff1535",
-        "#ffffff",
-    ];
-    return colors[RandomIntRange(0, colors.length - 1)];
-}
-
-function CreateErrorSansChild(parent, className, id) {
-    const child = $.CreatePanel("Panel", parent, id || "");
-    child.hittest = false;
-    child.hittestchildren = false;
-    child.AddClass(className);
-    return child;
-}
-
-function GetOrCreateErrorSansPanel(entIndex) {
-    const id = `error_sans_effect_${entIndex}`;
-    let panel = Container.FindChildTraverse(id);
-    if (panel) return panel;
-
-    panel = $.CreatePanel("Panel", Container, id);
-    panel.hittest = false;
-    panel.hittestchildren = false;
-    panel.effect_unit = entIndex;
-    panel._nextGlitchTime = 0;
-    panel.AddClass("ErrorSansEffect");
-
-    CreateErrorSansChild(panel, "ErrorSansShadow", "");
-    CreateErrorSansChild(panel, "ErrorSansNoise", "");
-
-    for (let i = 0; i < ERROR_SANS_EFFECT_SLICES; i++) {
-        CreateErrorSansChild(panel, "ErrorSansSlice", `ErrorSansSlice${i}`);
-    }
-
-    for (let i = 0; i < ERROR_SANS_EFFECT_HOLES; i++) {
-        CreateErrorSansChild(panel, "ErrorSansHole", `ErrorSansHole${i}`);
-    }
-
-    for (let i = 0; i < ERROR_SANS_EFFECT_WORDS; i++) {
-        const word = $.CreatePanel("Image", panel, `ErrorSansWord${i}`);
-        word.hittest = false;
-        word.hittestchildren = false;
-        word.AddClass("ErrorSansWord");
-        word.SetImage("file://{images}/custom_game/error_sans_effect.png");
-    }
-
-    ErrorSansEffects[entIndex] = panel;
-    return panel;
-}
-
-function DeleteErrorSansPanel(entIndex) {
-    const id = `error_sans_effect_${entIndex}`;
-    const panel = Container.FindChildTraverse(id);
-    if (panel) panel.DeleteAsync(0);
-    delete ErrorSansEffects[entIndex];
-}
-
-function RandomizeErrorSansPanel(panel) {
-    const now = Game.GetGameTime();
-    if (panel._nextGlitchTime && panel._nextGlitchTime > now) return;
-    panel._nextGlitchTime = now + ERROR_SANS_EFFECT_REFRESH + RandomRange(0, 0.05);
-
-    panel.style.transform = `translate3d(${RandomIntRange(-5, 5)}px, ${RandomIntRange(-3, 3)}px, 0px)`;
-
-    for (let i = 0; i < ERROR_SANS_EFFECT_WORDS; i++) {
-        const word = panel.FindChildTraverse(`ErrorSansWord${i}`);
-        if (!word) continue;
-
-        const width = RandomIntRange(20, 62);
-        const height = RandomIntRange(8, 22);
-        const x = RandomIntRange(12, ERROR_SANS_EFFECT_WIDTH - width - 12);
-        const y = RandomIntRange(18, ERROR_SANS_EFFECT_HEIGHT - height - 18);
-        const opacity = RandomRange(0.85, 1.0);
-
-        word.style.width = `${width}px`;
-        word.style.height = `${height}px`;
-        word.style.position = `${x}px ${y}px 0`;
-        word.style.opacity = `${opacity}`;
-        word.style.transform = `translate3d(${RandomIntRange(-14, 14)}px, ${RandomIntRange(-3, 3)}px, 0px)`;
-        word.style.washColor = PickErrorSansColor();
-    }
-
-    for (let i = 0; i < ERROR_SANS_EFFECT_HOLES; i++) {
-        const hole = panel.FindChildTraverse(`ErrorSansHole${i}`);
-        if (!hole) continue;
-
-        const width = RandomIntRange(8, 54);
-        const height = RandomIntRange(5, 20);
-        const x = RandomIntRange(28, ERROR_SANS_EFFECT_WIDTH - width - 28);
-        const y = RandomIntRange(26, ERROR_SANS_EFFECT_HEIGHT - height - 26);
-
-        hole.style.width = `${width}px`;
-        hole.style.height = `${height}px`;
-        hole.style.position = `${x}px ${y}px 0`;
-        hole.style.opacity = `${1}`;
-        hole.style.transform = `translate3d(${RandomIntRange(-10, 10)}px, 0px, 0px)`;
-        hole.style.backgroundColor = Math.random() < 0.78 ? "#000000" : "#06101d";
-    }
-
-    for (let i = 0; i < ERROR_SANS_EFFECT_SLICES; i++) {
-        const slice = panel.FindChildTraverse(`ErrorSansSlice${i}`);
-        if (!slice) continue;
-
-        const width = RandomIntRange(20, 100);
-        const height = RandomIntRange(2, 10);
-        const x = RandomIntRange(24, ERROR_SANS_EFFECT_WIDTH - width - 24);
-        const y = RandomIntRange(20, ERROR_SANS_EFFECT_HEIGHT - height - 20);
-
-        slice.style.width = `${width}px`;
-        slice.style.height = `${height}px`;
-        slice.style.position = `${x}px ${y}px 0`;
-        slice.style.opacity = `${1}`;
-        slice.style.transform = `translate3d(${RandomIntRange(-24, 24)}px, 0px, 0px)`;
-        slice.style.backgroundColor = PickErrorSansColor();
-    }
-}
-
-function UpdateErrorSansEffects() {
-    UISCALE_X = DotaHUDPanel.actualuiscale_x;
-    UISCALE_Y = DotaHUDPanel.actualuiscale_y;
-
-    const active = {};
-    const heroes = Entities.GetAllHeroEntities();
-
-    for (const ent of heroes) {
-        if (!Entities.IsValidEntity(ent)) continue;
-        if (!Entities.IsAlive(ent)) continue;
-        if (!HasModifierOnUnit(ent, "modifier_overvodka_store_skin_15")) continue;
-
-        active[ent] = true;
-        const panel = GetOrCreateErrorSansPanel(ent);
-
-        const origin = Entities.GetAbsOrigin(ent);
-        const sx = Game.WorldToScreenX(origin[0], origin[1], origin[2] + ERROR_SANS_EFFECT_Z_OFFSET);
-        const sy = Game.WorldToScreenY(origin[0], origin[1], origin[2] + ERROR_SANS_EFFECT_Z_OFFSET);
-        const bIsOutScreen = (GameUI.GetScreenWorldPosition(sx, sy) == null);
-
-        if (sx === -1 || sy === -1 || bIsOutScreen) {
-            panel.visible = false;
-            continue;
-        }
-
-        panel.visible = true;
-
-        const x = (sx - ((ERROR_SANS_EFFECT_WIDTH * 0.5) * UISCALE_Y)) / UISCALE_X;
-        const y = (sy - ((ERROR_SANS_EFFECT_HEIGHT * 0.52) * UISCALE_Y)) / UISCALE_Y;
-
-        panel.style.position = `${Math.floor(x)}px ${Math.floor(y)}px 0`;
-        RandomizeErrorSansPanel(panel);
-    }
-
-    for (const entStr in ErrorSansEffects) {
-        const ent = parseInt(entStr);
-        if (!active[ent] || !Entities.IsValidEntity(ent) || !Entities.IsAlive(ent) || !HasModifierOnUnit(ent, "modifier_overvodka_store_skin_15")) {
-            DeleteErrorSansPanel(ent);
-        }
-    }
-
-    $.Schedule(0, UpdateErrorSansEffects);
-}
-
-const ERROR_SANS_LASER_SEGMENTS = 8;
-const ERROR_SANS_LASER_SEGMENT_WIDTH = 142;
-const ERROR_SANS_LASER_SEGMENT_HEIGHT = 58;
-const ERROR_SANS_LASER_REFRESH = 0.045;
-const ERROR_SANS_LASER_SEGMENT_SPACING = 150;
-const ERROR_SANS_LASER_MAX_SEGMENTS = 24;
-
-function GetErrorSansLaserId(shotId) {
-    return `error_sans_laser_${shotId}`;
-}
-
-function CreateErrorSansLaserSegment(root, index) {
-    const segment = $.CreatePanel("Panel", root, `ErrorSansLaserSegment${index}`);
-    segment.hittest = false;
-    segment.hittestchildren = false;
-    segment.AddClass("ErrorSansLaserSegment");
-    segment._nextGlitchTime = 0;
-
-    for (let i = 0; i < 2; i++) {
-        const word = $.CreatePanel("Image", segment, `ErrorSansLaserWord${i}`);
-        word.hittest = false;
-        word.hittestchildren = false;
-        word.AddClass("ErrorSansLaserWord");
-        word.SetImage("file://{images}/custom_game/error_sans_effect.png");
-    }
-
-    for (let i = 0; i < 3; i++) {
-        CreateErrorSansChild(segment, "ErrorSansLaserHole", `ErrorSansLaserHole${i}`);
-    }
-
-    for (let i = 0; i < 4; i++) {
-        CreateErrorSansChild(segment, "ErrorSansLaserSlice", `ErrorSansLaserSlice${i}`);
-    }
-
-    return segment;
-}
-
-function GetOrCreateErrorSansLaserPanel(shotId, segmentCount) {
-    const id = GetErrorSansLaserId(shotId);
-    let panel = Container.FindChildTraverse(id);
-    if (panel) return panel;
-
-    panel = $.CreatePanel("Panel", Container, id);
-    panel.hittest = false;
-    panel.hittestchildren = false;
-    panel.AddClass("ErrorSansLaserGlitch");
-
-    segmentCount = segmentCount || ERROR_SANS_LASER_SEGMENTS;
-    for (let i = 0; i < segmentCount; i++) {
-        CreateErrorSansLaserSegment(panel, i);
-    }
-
-    return panel;
-}
-
-function DeleteErrorSansLaserPanel(shotId) {
-    const panel = Container.FindChildTraverse(GetErrorSansLaserId(shotId));
-    if (panel) panel.DeleteAsync(0);
-    delete ErrorSansLaserGlitches[shotId];
-}
-
-function RandomizeErrorSansLaserSegment(segment) {
-    const now = Game.GetGameTime();
-    if (segment._nextGlitchTime && segment._nextGlitchTime > now) return;
-    segment._nextGlitchTime = now + ERROR_SANS_LASER_REFRESH + RandomRange(0, 0.04);
-
-    for (let i = 0; i < 2; i++) {
-        const word = segment.FindChildTraverse(`ErrorSansLaserWord${i}`);
-        if (!word) continue;
-
-        const width = RandomIntRange(30, 86);
-        const height = RandomIntRange(9, 22);
-        word.style.width = `${width}px`;
-        word.style.height = `${height}px`;
-        word.style.position = `${RandomIntRange(4, ERROR_SANS_LASER_SEGMENT_WIDTH - width - 4)}px ${RandomIntRange(4, ERROR_SANS_LASER_SEGMENT_HEIGHT - height - 4)}px 0`;
-        word.style.opacity = `${RandomRange(0.75, 1.0)}`;
-        word.style.washColor = PickErrorSansColor();
-        word.style.transform = `translate3d(${RandomIntRange(-18, 18)}px, ${RandomIntRange(-4, 4)}px, 0px)`;
-    }
-
-    for (let i = 0; i < 3; i++) {
-        const hole = segment.FindChildTraverse(`ErrorSansLaserHole${i}`);
-        if (!hole) continue;
-
-        const width = RandomIntRange(18, 70);
-        const height = RandomIntRange(5, 18);
-        hole.style.width = `${width}px`;
-        hole.style.height = `${height}px`;
-        hole.style.position = `${RandomIntRange(0, ERROR_SANS_LASER_SEGMENT_WIDTH - width)}px ${RandomIntRange(2, ERROR_SANS_LASER_SEGMENT_HEIGHT - height - 2)}px 0`;
-        hole.style.opacity = `${RandomRange(0.55, 1.0)}`;
-        hole.style.backgroundColor = Math.random() < 0.8 ? "#000000" : "#06101d";
-        hole.style.transform = `translate3d(${RandomIntRange(-12, 12)}px, 0px, 0px)`;
-    }
-
-    for (let i = 0; i < 4; i++) {
-        const slice = segment.FindChildTraverse(`ErrorSansLaserSlice${i}`);
-        if (!slice) continue;
-
-        const width = RandomIntRange(34, 128);
-        const height = RandomIntRange(2, 8);
-        slice.style.width = `${width}px`;
-        slice.style.height = `${height}px`;
-        slice.style.position = `${RandomIntRange(0, ERROR_SANS_LASER_SEGMENT_WIDTH - width)}px ${RandomIntRange(1, ERROR_SANS_LASER_SEGMENT_HEIGHT - height - 1)}px 0`;
-        slice.style.opacity = `${RandomRange(0.45, 0.95)}`;
-        slice.style.backgroundColor = PickErrorSansColor();
-        slice.style.transform = `translate3d(${RandomIntRange(-22, 22)}px, 0px, 0px)`;
-    }
-}
-
-function OnErrorSansLaserGlitch(event) {
-    if (!event || event.shot_id == null) return;
-
-    const shotId = String(event.shot_id);
-    const duration = Number(event.duration) || 1.0;
-    const distance = Math.max(Number(event.distance) || 1200, 0);
-    const segmentCount = Math.max(
-        ERROR_SANS_LASER_SEGMENTS,
-        Math.min(ERROR_SANS_LASER_MAX_SEGMENTS, Math.ceil(distance / ERROR_SANS_LASER_SEGMENT_SPACING))
-    );
-    const width = Math.max(Number(event.width) || 120, 40);
-    const dirX = Number(event.dir_x) || 0;
-    const dirY = Number(event.dir_y) || 0;
-    const dirZ = Number(event.dir_z) || 0;
-    const len = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
-    if (len <= 0.001) return;
-
-    ErrorSansLaserGlitches[shotId] = {
-        shotId: shotId,
-        start: [
-            Number(event.start_x) || 0,
-            Number(event.start_y) || 0,
-            Number(event.start_z) || 0,
-        ],
-        dir: [dirX / len, dirY / len, dirZ / len],
-        width: width,
-        distance: distance,
-        segmentCount: segmentCount,
-        expireTime: Game.GetGameTime() + duration,
-        randomOffset: RandomRange(0, 1000),
-    };
-
-    GetOrCreateErrorSansLaserPanel(shotId, segmentCount);
-}
-
-function UpdateErrorSansLaserGlitches() {
-    UISCALE_X = DotaHUDPanel.actualuiscale_x;
-    UISCALE_Y = DotaHUDPanel.actualuiscale_y;
-
-    const now = Game.GetGameTime();
-    for (const shotId in ErrorSansLaserGlitches) {
-        const data = ErrorSansLaserGlitches[shotId];
-        if (!data || data.expireTime <= now) {
-            DeleteErrorSansLaserPanel(shotId);
-            continue;
-        }
-
-        const panel = GetOrCreateErrorSansLaserPanel(shotId, data.segmentCount);
-        const start = data.start;
-        const dir = data.dir;
-        const angleProbeDistance = Math.min(data.distance, 320);
-        const startX = Game.WorldToScreenX(start[0], start[1], start[2]);
-        const startY = Game.WorldToScreenY(start[0], start[1], start[2]);
-        const probeX = Game.WorldToScreenX(start[0] + dir[0] * angleProbeDistance, start[1] + dir[1] * angleProbeDistance, start[2] + dir[2] * angleProbeDistance);
-        const probeY = Game.WorldToScreenY(start[0] + dir[0] * angleProbeDistance, start[1] + dir[1] * angleProbeDistance, start[2] + dir[2] * angleProbeDistance);
-        const angle = Math.atan2(probeY - startY, probeX - startX) * 180 / Math.PI;
-
-        const perpX = -dir[1];
-        const perpY = dir[0];
-        let visibleAny = false;
-
-        const segmentCount = data.segmentCount || ERROR_SANS_LASER_SEGMENTS;
-        for (let i = 0; i < segmentCount; i++) {
-            const segment = panel.FindChildTraverse(`ErrorSansLaserSegment${i}`);
-            if (!segment) continue;
-
-            const t = (i + 0.5) / segmentCount;
-            const along = data.distance * t;
-            const side = Math.sin((now * 18) + data.randomOffset + i * 1.7) * data.width * 0.35 + RandomRange(-data.width * 0.08, data.width * 0.08);
-            const zJitter = Math.cos((now * 15) + data.randomOffset + i) * 14;
-            const worldX = start[0] + dir[0] * along + perpX * side;
-            const worldY = start[1] + dir[1] * along + perpY * side;
-            const worldZ = start[2] + dir[2] * along + zJitter;
-            const sx = Game.WorldToScreenX(worldX, worldY, worldZ);
-            const sy = Game.WorldToScreenY(worldX, worldY, worldZ);
-            const bIsOutScreen = (sx === -1 || sy === -1 || GameUI.GetScreenWorldPosition(sx, sy) == null);
-
-            segment.visible = !bIsOutScreen;
-            if (bIsOutScreen) continue;
-
-            let segmentAngle = angle;
-            const localProbeX = Game.WorldToScreenX(worldX + dir[0] * 64, worldY + dir[1] * 64, worldZ + dir[2] * 64);
-            const localProbeY = Game.WorldToScreenY(worldX + dir[0] * 64, worldY + dir[1] * 64, worldZ + dir[2] * 64);
-            if (localProbeX !== -1 && localProbeY !== -1 && GameUI.GetScreenWorldPosition(localProbeX, localProbeY) != null) {
-                segmentAngle = Math.atan2(localProbeY - sy, localProbeX - sx) * 180 / Math.PI;
-            }
-
-            visibleAny = true;
-            const x = (sx - ((ERROR_SANS_LASER_SEGMENT_WIDTH * 0.5) * UISCALE_Y)) / UISCALE_X;
-            const y = (sy - ((ERROR_SANS_LASER_SEGMENT_HEIGHT * 0.5) * UISCALE_Y)) / UISCALE_Y;
-
-            segment.style.position = `${Math.floor(x)}px ${Math.floor(y)}px 0`;
-            segment.style.transform = `rotateZ(${segmentAngle}deg) translate3d(${RandomIntRange(-4, 4)}px, ${RandomIntRange(-2, 2)}px, 0px)`;
-            RandomizeErrorSansLaserSegment(segment);
-        }
-
-        panel.visible = visibleAny;
-    }
-
-    $.Schedule(0, UpdateErrorSansLaserGlitches);
 }
 
 function HideChaosSelection() {
@@ -1768,18 +1421,13 @@ function OnChaosCardActivated(slot) {
 
     GameEvents.Subscribe("silvername_w_facet_2_target_start", OnSilvernameFacet2TargetStart);
     GameEvents.Subscribe("silvername_w_facet_2_target_end", OnSilvernameFacet2TargetEnd);
-    UpdateSilvernameFacet2Damage();
     UpdateInnateIconOffset();
 
     GameEvents.Subscribe("misolo_q_marker_start", OnMisoloQMarkerStart);
     GameEvents.Subscribe("misolo_q_marker_end", OnMisoloQMarkerEnd);
-    UpdateMisoloQMarkers();
 
     GameEvents.Subscribe("epstein_w_square_start", OnEpsteinWSquareStart);
     GameEvents.Subscribe("epstein_w_square_end", OnEpsteinWSquareEnd);
-    UpdateErrorSansEffects();
-    GameEvents.Subscribe("error_sans_laser_glitch", OnErrorSansLaserGlitch);
-    UpdateErrorSansLaserGlitches();
 
     SubscribeAndFireNetTableByKey("players", `player_${LocalPlayer}_double_rating_time`, function(v){
         DoubleRatingLastTime = v.time

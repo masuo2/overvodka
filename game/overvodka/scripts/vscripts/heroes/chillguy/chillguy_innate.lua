@@ -32,35 +32,47 @@ function modifier_chillguy_innate:OnIntervalThink()
     if not IsServer() then return end
 
     local parent = self:GetParent()
-    if parent:PassivesDisabled() then
-        self:SetStackCount(0)
+    if not parent or parent:IsNull() then
+        self:StartIntervalThink(-1)
+        return
+    end
+    if not parent:IsAlive() or parent:PassivesDisabled() then
+        if self:GetStackCount() ~= 0 then
+            self:SetStackCount(0)
+        end
         return
     end
     local isMoving = parent:IsMoving()
-    if not isMoving or (parent:HasScepter() and parent:HasModifier("modifier_chillguy_r")) then
-        self:SetStackCount(1)
-    else
-        self:SetStackCount(0)
+    local desired = (not isMoving or (parent:HasScepter() and parent:HasModifier("modifier_chillguy_r"))) and 1 or 0
+    if self:GetStackCount() ~= desired then
+        self:SetStackCount(desired)
     end
 end
 
 function modifier_chillguy_innate:GetModifierPhysicalArmorBonus()
     if self:GetStackCount() > 0 then
-        return (self:GetAbility():GetSpecialValueFor("armor") * self:GetParent():GetLevel())
+        local ability = self:GetAbility()
+        local parent = self:GetParent()
+        if not ability or ability:IsNull() or not parent or parent:IsNull() then return 0 end
+        return ability:GetSpecialValueFor("armor") * parent:GetLevel()
     end
     return 0
 end
 
 function modifier_chillguy_innate:GetModifierHealthRegenPercentage()
     if self:GetStackCount() > 0 then
-        return self:GetAbility():GetSpecialValueFor("hp")
+        local ability = self:GetAbility()
+        if not ability or ability:IsNull() then return 0 end
+        return ability:GetSpecialValueFor("hp")
     end
     return 0
 end
 
 function modifier_chillguy_innate:GetModifierTotalPercentageManaRegen()
     if self:GetStackCount() > 0 then
-        return self:GetAbility():GetSpecialValueFor("hp")
+        local ability = self:GetAbility()
+        if not ability or ability:IsNull() then return 0 end
+        return ability:GetSpecialValueFor("hp")
     end
     return 0
 end

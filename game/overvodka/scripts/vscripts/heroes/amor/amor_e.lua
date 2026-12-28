@@ -5,12 +5,16 @@ amor_e = class({})
 amor_e._proj = amor_e._proj or {}
 
 function amor_e:Spawn()
-    CustomIndicator:RegisterLinear(self, { target = true, geometry = function(ability, origin, direction, position)
-        return origin, position + direction * ability:GetSpecialValueFor("max_drag_distance"), ability:GetSpecialValueFor("spear_width")
-    end })
+    if CustomIndicator and CustomIndicator.RegisterLinear then
+        CustomIndicator:RegisterLinear(self, { target = true, geometry = function(ability, origin, direction, position)
+            if not ability or ability:IsNull() then return nil end
+            return origin, position + direction * ability:GetSpecialValueFor("max_drag_distance"), ability:GetSpecialValueFor("spear_width")
+        end })
+    end
 end
 
 function amor_e:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/amor_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/heroes/amor/amor_e_projectile.vpcf", ctx)
     PrecacheResource("particle", "particles/heroes/amor/amor_e_impact.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_mars/mars_spear_impact_debuff.vpcf", ctx)
@@ -35,6 +39,12 @@ function amor_e:OnSpellStart()
     init_dir.z = 0
     if init_dir:Length2D() < 1 then
         init_dir = caster:GetForwardVector()
+        init_dir.z = 0
+        if init_dir:Length2D() < 0.01 then
+            init_dir = Vector(1, 0, 0)
+        else
+            init_dir = init_dir:Normalized()
+        end
     else
         init_dir = init_dir:Normalized()
     end
@@ -44,6 +54,7 @@ function amor_e:OnSpellStart()
     local seq = (amor_e._crit_seq[cid] or 0) + 1
     amor_e._crit_seq[cid] = seq
     local cast_force_crit = (seq % 2 == 0)
+    local token = DoUniqueString("amor_e_p")
 
     local info = {
         Target = target,
@@ -60,6 +71,7 @@ function amor_e:OnSpellStart()
         iVisionTeamNumber = caster:GetTeamNumber(),
 
         ExtraData = {
+            token = token,
             ox = origin.x,
             oy = origin.y,
             oz = origin.z,
@@ -70,7 +82,8 @@ function amor_e:OnSpellStart()
     
     local proj_id = ProjectileManager:CreateTrackingProjectile(info)
 
-    self._proj[proj_id] = {
+    amor_e._proj[token] = {
+        proj_id = proj_id,
         caster_ent = caster:entindex(),
         target_ent = target:entindex(),
         last_pos = origin,
@@ -78,9 +91,10 @@ function amor_e:OnSpellStart()
         init_dir = init_dir,
         hit = {},
         force_crit = cast_force_crit,
+        expire_time = GameRules:GetGameTime() + 10.0,
     }
 
-    self:_StartProjectileThink(proj_id)
+    self:_StartProjectileThink(token, proj_id)
 
     EmitSoundOn("Hero_Mars.Spear.Cast", caster)
     EmitSoundOn("Hero_Mars.Spear", caster)
@@ -129,34 +143,44 @@ local function _Rotate90(dir, sign)
 end
 
 function amor_e:_FindProjByTargetEnt(target_ent)
-    if not self._proj then return nil end
-    for pid, d in pairs(self._proj) do
+    if not amor_e._proj then return nil end
+    for token, d in pairs(amor_e._proj) do
         if d and d.target_ent == target_ent then
-            return pid
+            return token
         end
     end
     return nil
 end
 
-function amor_e:_StartProjectileThink(proj_id)
+function amor_e:_StartProjectileThink(token, proj_id)
     if not IsServer() then return end
 
-    Timers:CreateTimer("amor_e_proj_" .. tostring(proj_id), {
-        useGameTime = false,
+    Timers:CreateTimer("amor_e_proj_" .. tostring(token), {
+        useGameTime = true,
         endTime = 0,
         callback = function()
-            local data = self._proj and self._proj[proj_id]
+            local data = amor_e._proj and amor_e._proj[token]
             if not data then return nil end
+
+            if not self or self:IsNull() or GameRules:GetGameTime() >= (data.expire_time or 0) then
+                amor_e._proj[token] = nil
+                return nil
+            end
 
             local caster = EntIndexToHScript(data.caster_ent or -1)
             if not caster or caster:IsNull() then
-                self._proj[proj_id] = nil
+                amor_e._proj[token] = nil
                 return nil
             end
 
             local cur = ProjectileManager:GetTrackingProjectileLocation(proj_id)
             if not cur then
-                self._proj[proj_id] = nil
+                amor_e._proj[token] = nil
+                return nil
+            end
+
+            if cur.x == 0 and cur.y == 0 and cur.z == 0 and data.last_pos and (data.last_pos - cur):Length2D() > 500 then
+                amor_e._proj[token] = nil
                 return nil
             end
 
@@ -171,7 +195,7 @@ function amor_e:_StartProjectileThink(proj_id)
                 end
                 data.dir = dir
             else
-                dir = data.dir or data.init_dir
+                dir = data.dir or data.init_dir or Vector(1, 0, 0)
             end
 
             local target = EntIndexToHScript(data.target_ent or -1)
@@ -214,30 +238,42 @@ function amor_e:_StartProjectileThink(proj_id)
                                     local rem = (tpos - cur); rem.z = 0
                                     local rem_dist = rem:Length2D()
 
-                                    local t = rem_dist / speed
-                                    t = math.max(0.03, t)
+                                    if rem_dist > 1 then
+                                        local t = rem_dist / speed
+                                        t = math.max(0.03, t)
 
-                                    enemy:AddNewModifier(caster, self, "modifier_generic_arc_lua", {
-                                        dir_x = dir.x, dir_y = dir.y,
-                                        distance = rem_dist, duration = t, height = 0,
-                                        fix_duration = 1, fix_end = 1, fix_height = 1,
-                                        isStun = 1, isRestricted = 0, isForward = 1,
-                                    })
-                                    enemy:AddNewModifier(caster, self, "modifier_generic_stunned_lua", { duration = t + 0.1 })
+                                        enemy:AddNewModifier(caster, self, "modifier_generic_arc_lua", {
+                                            dir_x = dir.x, dir_y = dir.y,
+                                            distance = rem_dist, duration = t, height = 0,
+                                            fix_duration = 1, fix_end = 1, fix_height = 1,
+                                            isStun = 1, isRestricted = 0, isForward = 1,
+                                        })
+                                        enemy:AddNewModifier(caster, self, "modifier_generic_stunned_lua", { duration = t + 0.1 })
+                                    end
                                 end
                             else
                                 local to_unit = (enemy:GetAbsOrigin() - cur); to_unit.z = 0
                                 local sign = (dir.x * to_unit.y - dir.y * to_unit.x) >= 0 and 1 or -1
                                 local side = _Rotate90(dir, sign)
 
-                                enemy:AddNewModifier(caster, self, "modifier_generic_arc_lua", {
-                                    dir_x = side.x, dir_y = side.y,
-                                    distance = knock_dist,
-                                    duration = knock_dur,
-                                    height = 0,
-                                    fix_duration = 1, fix_end = 1, fix_height = 1,
-                                    isStun = 0, isRestricted = 0, isForward = 1,
-                                })
+                                if knock_dur and knock_dur > 0 and knock_dist and knock_dist > 0 then
+                                    local arc = enemy:AddNewModifier(caster, self, "modifier_generic_arc_lua", {
+                                        dir_x = side.x, dir_y = side.y,
+                                        distance = knock_dist,
+                                        duration = knock_dur,
+                                        height = 0,
+                                        fix_duration = 1, fix_end = 1, fix_height = 1,
+                                        isStun = 0, isRestricted = 0, isForward = 1,
+                                    })
+                                    if arc and not arc:IsNull() and arc.SetEndCallback then
+                                        local pushed_enemy = enemy
+                                        arc:SetEndCallback(function()
+                                            if pushed_enemy and not pushed_enemy:IsNull() and pushed_enemy:IsAlive() then
+                                                FindClearSpaceForUnit(pushed_enemy, pushed_enemy:GetAbsOrigin(), true)
+                                            end
+                                        end)
+                                    end
+                                end
 
                                 GridNav:DestroyTreesAroundPoint(enemy:GetAbsOrigin(), 75, false)
                             end
@@ -256,37 +292,16 @@ end
 function amor_e:OnProjectileHit_ExtraData(target, location, extra)
     if not IsServer() then return true end
 
-    local pid = nil
-    if target and not target:IsNull() then
-        pid = self:_FindProjByTargetEnt(target:entindex())
+    local token = extra and extra.token or nil
+    if (not token) and target and not target:IsNull() then
+        token = self:_FindProjByTargetEnt(target:entindex())
     end
 
     local proj_data = nil
-    if pid and self._proj then
-        proj_data = self._proj[pid]
-    end
-
-    local cache_key = nil
-    if proj_data then
-        self._drag_cache = self._drag_cache or {}
-        cache_key = DoUniqueString("amor_e_cache")
-
-        local pack = {
-            hit = proj_data.hit,
-        }
-
-        local caster2 = self:GetCaster()
-        if caster2 and not caster2:IsNull() and caster2:HasTalent("special_bonus_unique_amor_6") then
-            pack.drag = proj_data.drag_candidates
-        end
-
-        self._drag_cache[cache_key] = pack
-    end
-
-
-    if pid then
-        self._proj[pid] = nil
-        Timers:RemoveTimer("amor_e_proj_" .. tostring(pid))
+    if token and amor_e._proj then
+        proj_data = amor_e._proj[token]
+        amor_e._proj[token] = nil
+        Timers:RemoveTimer("amor_e_proj_" .. tostring(token))
     end
 
     if not target or target:IsNull() or not target:IsAlive() then
@@ -301,10 +316,16 @@ function amor_e:OnProjectileHit_ExtraData(target, location, extra)
     if not caster or caster:IsNull() then return true end
 
     if not target:IsDebuffImmune() then
-        local dir = Vector(tonumber(extra.dx) or 0, tonumber(extra.dy) or 0, 0)
+        local dir = Vector(extra and tonumber(extra.dx) or 0, extra and tonumber(extra.dy) or 0, 0)
         if dir:Length2D() < 0.01 then
             dir = (target:GetAbsOrigin() - caster:GetAbsOrigin()); dir.z = 0
-            dir = (dir:Length2D() > 0.01) and dir:Normalized() or caster:GetForwardVector()
+            if dir:Length2D() > 0.01 then
+                dir = dir:Normalized()
+            else
+                dir = caster:GetForwardVector()
+                dir.z = 0
+                dir = (dir:Length2D() > 0.01) and dir:Normalized() or Vector(1, 0, 0)
+            end
         else
             dir = dir:Normalized()
         end
@@ -317,6 +338,27 @@ function amor_e:OnProjectileHit_ExtraData(target, location, extra)
             dur = (max_dist / drag_speed)
         end
 
+        local existing_skewer = target:FindModifierByName("modifier_amor_e_skewer")
+        if existing_skewer and not existing_skewer:IsNull() then
+            existing_skewer:Destroy()
+        end
+
+        local cache_key = nil
+        if proj_data then
+            self._drag_cache = self._drag_cache or {}
+            cache_key = DoUniqueString("amor_e_cache")
+
+            local pack = {
+                hit = proj_data.hit,
+            }
+
+            if caster:HasTalent("special_bonus_unique_amor_6") then
+                pack.drag = proj_data.drag_candidates
+            end
+
+            self._drag_cache[cache_key] = pack
+        end
+
         target:AddNewModifier(caster, self, "modifier_generic_arc_lua", {
             dir_x = dir.x, dir_y = dir.y,
             distance = max_dist, duration = dur, height = 0,
@@ -324,7 +366,7 @@ function amor_e:OnProjectileHit_ExtraData(target, location, extra)
             isStun = 1, isRestricted = 0, isForward = 1,
         })
 
-        target:AddNewModifier(caster, self, "modifier_amor_e_skewer", {
+        local skewer = target:AddNewModifier(caster, self, "modifier_amor_e_skewer", {
             duration = dur + 0.1,
             dir_x = dir.x,
             dir_y = dir.y,
@@ -334,13 +376,20 @@ function amor_e:OnProjectileHit_ExtraData(target, location, extra)
             dmg = self:GetSpecialValueFor("damage"),
             knock_dur = self:GetSpecialValueFor("sidestep_duration"),
             knock_dist = self:GetSpecialValueFor("sidestep_distance"),
+            force_crit = (proj_data and proj_data.force_crit) and 1 or 0,
             cache_key = cache_key,
         })
+
+        if cache_key and (not skewer or skewer:IsNull()) and self._drag_cache then
+            self._drag_cache[cache_key] = nil
+        end
 
         EmitSoundOn("Hero_Mars.Spear.Target", target)
     end
 
-    self:_ApplyDamageWithCrit(caster, target, self:GetSpecialValueFor("damage"), DAMAGE_TYPE_MAGICAL, nil, proj_data and proj_data.force_crit)
+    if target and not target:IsNull() and target:IsAlive() then
+        self:_ApplyDamageWithCrit(caster, target, self:GetSpecialValueFor("damage"), DAMAGE_TYPE_MAGICAL, nil, proj_data and proj_data.force_crit)
+    end
     return true
 end
 
@@ -362,17 +411,25 @@ function modifier_amor_e_skewer:OnCreated(kv)
     if not self.caster or self.caster:IsNull() then self:Destroy(); return end
     if not self.parent or self.parent:IsNull() then self:Destroy(); return end
 
-    self.dir = Vector(tonumber(kv.dir_x) or 0, tonumber(kv.dir_y) or 0, 0)
+    self.dir = Vector(kv and tonumber(kv.dir_x) or 0, kv and tonumber(kv.dir_y) or 0, 0)
     if self.dir:Length2D() < 0.01 then
         self.dir = self.caster:GetForwardVector()
+        self.dir.z = 0
+        if self.dir:Length2D() < 0.01 then
+            self.dir = Vector(1, 0, 0)
+        else
+            self.dir = self.dir:Normalized()
+        end
     else
         self.dir = self.dir:Normalized()
     end
 
-    self.max_distance = tonumber(kv.max_dist) or self.ability:GetSpecialValueFor("max_drag_distance")
+    self.max_distance = (kv and tonumber(kv.max_dist)) or self.ability:GetSpecialValueFor("max_drag_distance")
     self.tree_radius = self.ability:GetSpecialValueFor("pin_tree_radius")
     self.cliff_dist = self.ability:GetSpecialValueFor("pin_cliff_check_dist")
     self.cliff_z_thresh = self.ability:GetSpecialValueFor("pin_cliff_z_threshold")
+    self.stun_duration = self.ability:GetSpecialValueFor("stun_duration") or 1.0
+    self._pinned = false
 
     self.start_pos = self.parent:GetAbsOrigin()
     self.end_pos = self.start_pos + self.dir * self.max_distance
@@ -380,11 +437,11 @@ function modifier_amor_e_skewer:OnCreated(kv)
     self.tree_pos = GetGroundPosition(self.end_pos + self.dir * 80, self.parent)
     self.spawned_trees = false
 
-    self.width = tonumber(kv.width) or self.ability:GetSpecialValueFor("spear_width")
-    self.damage = tonumber(kv.dmg) or self.ability:GetSpecialValueFor("damage")
-    self.knock_dur = tonumber(kv.knock_dur) or self.ability:GetSpecialValueFor("sidestep_duration")
-    self.knock_dist = tonumber(kv.knock_dist) or self.ability:GetSpecialValueFor("sidestep_distance")
-    self.force_crit = (tonumber(kv.force_crit) or 0) == 1
+    self.width = (kv and tonumber(kv.width)) or self.ability:GetSpecialValueFor("spear_width")
+    self.damage = (kv and tonumber(kv.dmg)) or self.ability:GetSpecialValueFor("damage")
+    self.knock_dur = (kv and tonumber(kv.knock_dur)) or self.ability:GetSpecialValueFor("sidestep_duration")
+    self.knock_dist = (kv and tonumber(kv.knock_dist)) or self.ability:GetSpecialValueFor("sidestep_distance")
+    self.force_crit = (kv and tonumber(kv.force_crit) or 0) == 1
 
     self.last_pos = self.parent:GetAbsOrigin()
 
@@ -395,7 +452,7 @@ function modifier_amor_e_skewer:OnCreated(kv)
     self.drag_end_pos = self.end_pos
 
     local pack = nil
-    if kv.cache_key and kv.cache_key ~= "" and self.ability and self.ability._drag_cache then
+    if kv and kv.cache_key and kv.cache_key ~= "" and self.ability and self.ability._drag_cache then
         pack = self.ability._drag_cache[kv.cache_key]
         self.ability._drag_cache[kv.cache_key] = nil
     end
@@ -417,14 +474,38 @@ function modifier_amor_e_skewer:OnCreated(kv)
         end
     end
 
+    local mod_dur = (kv and tonumber(kv.duration)) or self:GetDuration() or 0.5
     local fx = ParticleManager:CreateParticle("particles/heroes/amor/amor_e_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
     ParticleManager:SetParticleControl(fx, 0, self.parent:GetAbsOrigin())
     ParticleManager:SetParticleControl(fx, 1, self.dir * 1000)
-    ParticleManager:SetParticleControl(fx, 2, Vector(kv.duration + self.ability:GetSpecialValueFor("stun_duration"), 0, 0))
+    ParticleManager:SetParticleControl(fx, 2, Vector(mod_dur + self.stun_duration, 0, 0))
     ParticleManager:SetParticleControlForward(fx, 0, self.dir)
     ParticleManager:ReleaseParticleIndex(fx)
 
     self:StartIntervalThink(0.03)
+end
+
+function modifier_amor_e_skewer:OnDestroy()
+    if not IsServer() then return end
+    if self._pinned then return end
+
+    self:_StopArc()
+    if self.parent and not self.parent:IsNull() and self.parent:IsAlive() then
+        FindClearSpaceForUnit(self.parent, self.parent:GetAbsOrigin(), true)
+    end
+
+    if self.dragged_arcs then
+        for eid, arc in pairs(self.dragged_arcs) do
+            if arc and not arc:IsNull() then
+                arc:Destroy()
+            end
+            local u = EntIndexToHScript(eid)
+            if u and not u:IsNull() and u:IsAlive() then
+                FindClearSpaceForUnit(u, u:GetAbsOrigin(), true)
+            end
+        end
+        self.dragged_arcs = {}
+    end
 end
 
 function modifier_amor_e_skewer:CheckState()
@@ -437,6 +518,10 @@ end
 function modifier_amor_e_skewer:OnIntervalThink()
     if not IsServer() then return end
     if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then
+        self:Destroy()
+        return
+    end
+    if not self.caster or self.caster:IsNull() then
         self:Destroy()
         return
     end
@@ -490,6 +575,7 @@ end
 function modifier_amor_e_skewer:_ProcessDragSegment()
     if not IsServer() then return end
     if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then return end
+    if not self.caster or self.caster:IsNull() then return end
 
     local cur = self.parent:GetAbsOrigin()
     local prev = self.last_pos or cur
@@ -539,14 +625,25 @@ function modifier_amor_e_skewer:_KnockEnemySide(enemy, spear_pos, move_dir)
     local sign = (move_dir.x * to_unit.y - move_dir.y * to_unit.x) >= 0 and 1 or -1
     local side = _Rotate90(move_dir, sign)
 
-    enemy:AddNewModifier(self.caster, self.ability, "modifier_generic_arc_lua", {
-        dir_x = side.x, dir_y = side.y,
-        distance = self.knock_dist,
-        duration = self.knock_dur,
-        height = 0,
-        fix_duration = 1, fix_end = 1, fix_height = 1,
-        isStun = 0, isRestricted = 0, isForward = 1,
-    })
+    local valid_ability = (self.ability and not self.ability:IsNull()) and self.ability or nil
+    if self.knock_dur and self.knock_dur > 0 and self.knock_dist and self.knock_dist > 0 then
+        local arc = enemy:AddNewModifier(self.caster, valid_ability, "modifier_generic_arc_lua", {
+            dir_x = side.x, dir_y = side.y,
+            distance = self.knock_dist,
+            duration = self.knock_dur,
+            height = 0,
+            fix_duration = 1, fix_end = 1, fix_height = 1,
+            isStun = 0, isRestricted = 0, isForward = 1,
+        })
+        if arc and not arc:IsNull() and arc.SetEndCallback then
+            local pushed_enemy = enemy
+            arc:SetEndCallback(function()
+                if pushed_enemy and not pushed_enemy:IsNull() and pushed_enemy:IsAlive() then
+                    FindClearSpaceForUnit(pushed_enemy, pushed_enemy:GetAbsOrigin(), true)
+                end
+            end)
+        end
+    end
 
     GridNav:DestroyTreesAroundPoint(enemy:GetAbsOrigin(), 75, false)
     EmitSoundOn("Hero_Mars.Spear.Knockback", enemy)
@@ -554,6 +651,7 @@ end
 
 function modifier_amor_e_skewer:_TryDragEnemyToEnd(enemy)
     if not enemy or enemy:IsNull() or not enemy:IsAlive() then return end
+    if not self.caster or self.caster:IsNull() then return end
     if enemy:IsDebuffImmune() then return end
 
     local eid = enemy:entindex()
@@ -572,13 +670,14 @@ function modifier_amor_e_skewer:_TryDragEnemyToEnd(enemy)
     local rem_dist = math.max(0, self.max_distance - traveled)
     if rem_dist <= 1.0 then return end
 
-    local arc = enemy:AddNewModifier(self.caster, self.ability, "modifier_generic_arc_lua", {
+    local valid_ability = (self.ability and not self.ability:IsNull()) and self.ability or nil
+    local arc = enemy:AddNewModifier(self.caster, valid_ability, "modifier_generic_arc_lua", {
         dir_x = self.dir.x, dir_y = self.dir.y,
         distance = rem_dist, duration = rem_time, height = 0,
         fix_duration = 1, fix_end = 1, fix_height = 1,
         isStun = 1, isRestricted = 0, isForward = 1,
     })
-    enemy:AddNewModifier(self.caster, self.ability, "modifier_generic_stunned_lua", { duration = rem_time + 0.1 })
+    enemy:AddNewModifier(self.caster, valid_ability, "modifier_generic_stunned_lua", { duration = rem_time + 0.1 })
 
     if arc and not arc:IsNull() then
         self.dragged_arcs[eid] = arc
@@ -608,24 +707,34 @@ end
 
 function modifier_amor_e_skewer:_SpawnTempTrees(pin_pos)
     if not IsServer() then return end
+    if not self.parent or self.parent:IsNull() then return end
 
-    local duration = (self.ability and self.ability:GetSpecialValueFor("stun_duration") or 1.0) + 1.0
+    local stun_dur = (self.ability and not self.ability:IsNull() and self.ability:GetSpecialValueFor("stun_duration")) or self.stun_duration or 1.0
+    local duration = stun_dur + 1.0
 
-    local dir = self.dir or Vector(1,0,0)
-    dir.z = 0
-    dir = dir:Normalized()
+    local dir = self.dir or Vector(1, 0, 0)
+    dir = Vector(dir.x, dir.y, 0)
+    if dir:Length2D() < 0.01 then
+        dir = Vector(1, 0, 0)
+    else
+        dir = dir:Normalized()
+    end
 
     local p = GetGroundPosition(pin_pos + dir * 40, self.parent)
-    tree = CreateTempTreeWithModel(p, duration, "models/heroes/ringmaster/ringmaster_wheel.vmdl")
-    tree:SetForwardVector(-dir)
+    local tree = CreateTempTreeWithModel(p, duration, "models/heroes/ringmaster/ringmaster_wheel.vmdl")
+    if tree and not tree:IsNull() then
+        tree:SetForwardVector(-dir)
+    end
 end
 
 function modifier_amor_e_skewer:_Pin(location)
     if not IsServer() then return end
+    if self._pinned then return end
+    self._pinned = true
 
     local parent = self.parent
     local caster = self.caster
-    local ability = self.ability
+    local ability = (self.ability and not self.ability:IsNull()) and self.ability or nil
     if not parent or parent:IsNull() then self:Destroy(); return end
 
     self:_StopArc()
@@ -636,29 +745,40 @@ function modifier_amor_e_skewer:_Pin(location)
                 arc:Destroy()
             end
             local u = EntIndexToHScript(eid)
-            if u and not u:IsNull() then
+            if u and not u:IsNull() and u:IsAlive() then
                 FindClearSpaceForUnit(u, u:GetAbsOrigin(), true)
             end
         end
+        self.dragged_arcs = {}
     end
 
     if not self.spawned_trees then
         GridNav:DestroyTreesAroundPoint(parent:GetAbsOrigin(), 120, false)
     end
+    local valid_caster = (caster and not caster:IsNull()) and caster or parent
     local function _ApplyPinToUnit(unit, pos, stun)
+        if not unit or unit:IsNull() or not unit:IsAlive() then return end
         unit:SetAbsOrigin(GetGroundPosition(pos, unit))
         FindClearSpaceForUnit(unit, unit:GetAbsOrigin(), true)
-        unit:AddNewModifier(caster, ability, "modifier_generic_stunned_lua", { duration = stun })
-        unit:AddNewModifier(caster, ability, "modifier_amor_e_pinned_fx", { duration = stun })
+        unit:AddNewModifier(valid_caster, ability, "modifier_generic_stunned_lua", { duration = stun })
+        unit:AddNewModifier(valid_caster, ability, "modifier_amor_e_pinned_fx", { duration = stun })
     end
     self.drag_end_pos = GetGroundPosition(location, parent)
-    local stun = ability:GetSpecialValueFor("stun_duration")
+    local stun = (ability and ability:GetSpecialValueFor("stun_duration")) or self.stun_duration or 1.0
     _ApplyPinToUnit(parent, location, stun)
-    AddFOWViewer(caster:GetTeamNumber(), parent:GetAbsOrigin(), 200, stun + 0.5, false)
+    if caster and not caster:IsNull() then
+        AddFOWViewer(caster:GetTeamNumber(), parent:GetAbsOrigin(), 200, stun + 0.5, false)
+    end
     EmitSoundOn("Hero_Mars.Spear.Root", parent)
 
     if self.has_drag_talent and self.dragged_units then
-        local dir = self.dir; dir.z = 0; dir = dir:Normalized()
+        local dir = self.dir or Vector(1, 0, 0)
+        dir = Vector(dir.x, dir.y, 0)
+        if dir:Length2D() < 0.01 then
+            dir = Vector(1, 0, 0)
+        else
+            dir = dir:Normalized()
+        end
         local right = Vector(-dir.y, dir.x, 0)
 
         local base = self.drag_end_pos
@@ -674,11 +794,6 @@ function modifier_amor_e_skewer:_Pin(location)
         for eid, _ in pairs(self.dragged_units) do
             local u = EntIndexToHScript(eid)
             if u and not u:IsNull() and u:IsAlive() then
-                local arc = self.dragged_arcs and self.dragged_arcs[eid]
-                if arc and not arc:IsNull() then
-                    arc:Destroy()
-                end
-
                 local off = offsets[idx] or Vector(0,0,0)
                 idx = idx + 1
                 if idx > #offsets then idx = 2 end

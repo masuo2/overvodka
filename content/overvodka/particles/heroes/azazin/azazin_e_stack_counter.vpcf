@@ -27,13 +27,13 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/monkey_king_quad_tap_debuff_new.vpcf"
+			m_ChildRef = resource:"particles/common/counters/quad_tap/quad_tap_debuff.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/units/heroes/hero_monkey_king/monkey_king_quad_tap_stack_black.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/monkey_king_quad_tap_stack_number_new.vpcf"
+			m_ChildRef = resource:"particles/common/counters/quad_tap/quad_tap_number.vpcf"
 		},
 	]
 }

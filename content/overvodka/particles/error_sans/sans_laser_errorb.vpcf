@@ -172,6 +172,7 @@
 			_class = "C_INIT_RemapParticleCountToScalar"
 			m_nInputMax = 1
 			m_nFieldOutput = 7
+			m_flOutputMin = 0.55
 		},
 	]
 	m_Operators = 
@@ -344,7 +345,7 @@
 			{
 				m_nType = "PVEC_TYPE_LITERAL_COLOR"
 				m_vLiteralValue = [ 0.0, 0.0, 0.0 ]
-				m_LiteralColor = [ 139, 0, 0 ]
+				m_LiteralColor = [ 108, 41, 204 ]
 				m_NamedValue = ""
 				m_bFollowNamedValue = false
 				m_nVectorAttribute = 6
@@ -714,7 +715,7 @@
 			{
 				m_nType = "PVEC_TYPE_LITERAL_COLOR"
 				m_vLiteralValue = [ 0.0, 0.0, 0.0 ]
-				m_LiteralColor = [ 139, 0, 0 ]
+				m_LiteralColor = [ 55, 142, 250 ]
 				m_NamedValue = ""
 				m_bFollowNamedValue = false
 				m_nVectorAttribute = 6
@@ -963,7 +964,7 @@
 			m_vecTexturesInput = 
 			[
 				{
-					m_hTexture = resource:"materials/particle/beam_hotred.vtex"
+					m_hTexture = resource:"materials/particle/beam_hotblue2.vtex"
 					m_TextureControls = 
 					{
 						m_flFinalTextureScaleU = 
@@ -1043,7 +1044,7 @@
 			m_vecTexturesInput = 
 			[
 				{
-					m_hTexture = resource:"materials/particle/beam_hotred.vtex"
+					m_hTexture = resource:"materials/particle/beam_hotblue2.vtex"
 					m_TextureControls = 
 					{
 						m_flFinalTextureScaleU = 

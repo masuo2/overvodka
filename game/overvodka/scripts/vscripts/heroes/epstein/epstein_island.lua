@@ -14,6 +14,7 @@ local epstein_forbidden_units = {
     ["npc_dota_c4_bomb"] = true,
 	["npc_gaster_blaster"] = true,
 	["npc_gaster_blaster_arcana"] = true,
+	["npc_gaster_blaster_error"] = true,
     ["npc_telka"] = true,
     ["npc_dota_azazin_clone"] = true,
     ["npc_bombardiro"] = true,
@@ -27,12 +28,17 @@ epstein_island_pantera = class(epstein_island)
 
 
 
-local function IslandModifier(ability, suffix)
-    local prefix = ability and ability:GetAbilityName() == "epstein_island_pantera" and "modifier_pantera_island_" or "modifier_epstein_island_"
+local function IslandModifier(ability, suffix, is_pantera)
+    local pantera = is_pantera
+    if pantera == nil then
+        pantera = IsValid(ability) and ability:GetAbilityName() == "epstein_island_pantera"
+    end
+    local prefix = pantera and "modifier_pantera_island_" or "modifier_epstein_island_"
     return prefix .. suffix
 end
 
 function epstein_island:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/epstein_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/heroes/epstein/epstein_island_pull.vpcf", ctx)
     PrecacheResource("particle", "particles/heroes/epstein/epstein_island_screen_overlay.vpcf", ctx)
     PrecacheResource("particle", "particles/heroes/epstein/epstein_innate_marker.vpcf", ctx)
@@ -80,7 +86,14 @@ function epstein_island:OnSpellStart()
     if caster._epstein_island_ctrl_entindex then
         local old = EntIndexToHScript(caster._epstein_island_ctrl_entindex)
         if old and IsValidEntity(old) and not old:IsNull() then
-            UTIL_Remove(old)
+            local old_mod = old:FindModifierByName("modifier_epstein_island_controller")
+            if old_mod and not old_mod:IsNull() then
+                old_mod:Destroy()
+            else
+                Timers:CreateTimer(FrameTime(), function()
+                    if old and not old:IsNull() and IsValidEntity(old) then UTIL_Remove(old) end
+                end)
+            end
         end
         caster._epstein_island_ctrl_entindex = nil
     end
@@ -108,11 +121,8 @@ function epstein_island:OnSpellStart()
 end
 
 local function _IsValidAliveUnit(u)
-    if not u then return false end
+    if not u or u:IsNull() or not IsValidEntity(u) or not u:IsAlive() then return false end
     if u:GetUnitName() == "npc_epstein_house" then return true end
-    if u:IsNull() then return false end
-    if not IsValidEntity(u) then return false end
-    if not u:IsAlive() then return false end
     if u:IsOutOfGame() then return false end
     if u:IsBuilding() then return false end
     if u:IsCourier() then return false end
@@ -129,13 +139,15 @@ function modifier_epstein_island_controller:OnCreated(kv)
     if not IsServer() then return end
 
     self.ability = self:GetAbility()
-    self.caster = self.ability and self.ability:GetCaster() or nil
+    self.caster = IsValid(self.ability) and self.ability:GetCaster() or nil
 
-    if not self.ability or not self.caster or self.caster:IsNull() or not IsValidEntity(self.caster) then
+    if not IsValid(self.ability, self.caster) then
         self:Destroy()
         return
     end
 
+    self.is_pantera = (self.ability:GetAbilityName() == "epstein_island_pantera")
+    self.team = self.caster:GetTeamNumber()
     self.ability:SetActivated(false)
 
     self.main_center = Vector(kv.origin_x or 0, kv.origin_y or 0, kv.origin_z or 0)
@@ -147,19 +159,20 @@ function modifier_epstein_island_controller:OnCreated(kv)
     end
 
     self.collapse_radius = self.ability:GetSpecialValueFor("collapse_radius")
-    self.collapse_duration = self.ability:GetSpecialValueFor("collapse_duration")
+    self.collapse_duration = math.max(0.05, self.ability:GetSpecialValueFor("collapse_duration"))
 
-    self.scatter_radius = self.ability:GetSpecialValueFor("scatter_radius")
+    self.scatter_radius = math.max(50, self.ability:GetSpecialValueFor("scatter_radius"))
     if GetMapName() == "overvodka_5x5" then
         self.island_center = Vector(-7790, 9590, 408)
         self.scatter_radius = 300
     end
-    self.scatter_duration = self.ability:GetSpecialValueFor("scatter_duration")
+    self.scatter_duration = math.max(0.05, self.ability:GetSpecialValueFor("scatter_duration") or 0.45)
     self.scatter_height = self.ability:GetSpecialValueFor("scatter_height")
     self.scatter_min_radius = self.ability:GetSpecialValueFor("scatter_min_radius")
     if self.scatter_min_radius <= 0 then
         self.scatter_min_radius = math.floor(self.scatter_radius * 0.35)
     end
+    self.scatter_min_radius = math.min(self.scatter_min_radius, self.scatter_radius)
 
     self.island_duration = self.ability:GetSpecialValueFor("island_duration")
     self.island_effect_radius = self.ability:GetSpecialValueFor("island_effect_radius")
@@ -192,56 +205,67 @@ end
 function modifier_epstein_island_controller:OnIntervalThink()
     if not IsServer() then return end
 
-    if not self.ability or not self.caster or self.caster:IsNull() or not IsValidEntity(self.caster) then
+    if not IsValid(self.caster) then
+        if self.phase >= 2 and self.phase < 4 then
+            self.units_island = {}
+            self:CollectUnitsAt(self.island_center, self.island_effect_radius, self.units_island)
+            self:TeleportAndScatterSet(self.units_island, self.main_center, self.island_center)
+            self.phase = 4
+        end
         self:Destroy()
         return
     end
 
     local now = GameRules:GetGameTime()
     local elapsed = now - self.t0
+    local ab = IsValid(self.ability) and self.ability or nil
 
     if self.phase == 1 and (elapsed >= self.collapse_duration) and not self.phase2_started then
         self.phase2_started = true
         self.phase = 2
 
-        self:TeleportAndScatterSet(self.units_main, self.island_center)
+        self:TeleportAndScatterSet(self.units_main, self.island_center, self.main_center)
 
         self.caster:StartGesture(ACT_DOTA_SPAWN)
 
         self.aura_thinker = CreateModifierThinker(
             self.caster,
-            self.ability,
+            ab,
             "modifier_epstein_island_aura_thinker",
             {
                 duration = self.island_duration + self.return_collapse_duration + 1.0,
-                caster_entindex = self.caster:entindex()
+                caster_entindex = self.caster:entindex(),
+                radius = self.island_aura_radius,
+                is_pantera = self.is_pantera and 1 or 0,
             },
             self.island_center,
-            self.caster:GetTeamNumber(),
+            self.team,
             false
         )
 
         self.enemy_aura_thinker = CreateModifierThinker(
             self.caster,
-            self.ability,
+            ab,
             "modifier_epstein_island_enemy_aura_thinker",
             {
-                duration = self.island_duration + self.return_collapse_duration + 1.0
+                duration = self.island_duration + self.return_collapse_duration + 1.0,
+                radius = self.island_effect_radius,
             },
             self.island_center,
-            self.caster:GetTeamNumber(),
+            self.team,
             false
         )
 
         self.zone_thinker = CreateModifierThinker(
             self.caster,
-            self.ability,
+            ab,
             "modifier_epstein_island_zone_thinker",
             {
-                duration = self.island_duration + self.return_collapse_duration + 1.0
+                duration = self.island_duration + self.return_collapse_duration + 1.0,
+                radius = self.island_effect_radius,
             },
             self.island_center,
-            self.caster:GetTeamNumber(),
+            self.team,
             false
         )
     end
@@ -258,7 +282,7 @@ function modifier_epstein_island_controller:OnIntervalThink()
 
     if self.phase == 3 and (elapsed >= self.collapse_duration + self.island_duration + self.return_collapse_duration) then
         self.phase = 4
-        self:TeleportAndScatterSet(self.units_island, self.main_center)
+        self:TeleportAndScatterSet(self.units_island, self.main_center, self.island_center)
         self.caster:StartGesture(ACT_DOTA_SPAWN)
         self:Destroy()
         return
@@ -267,33 +291,47 @@ end
 
 function modifier_epstein_island_controller:OnDestroy()
     if not IsServer() then return end
-    if self.ability then
+    if IsValid(self.ability) then
         self.ability:SetActivated(true)
     end
     local parent = self:GetParent()
-    if parent and not parent:IsNull() and IsValidEntity(parent) then
-        UTIL_Remove(parent)
+    local parent_entindex = IsValid(parent) and parent:entindex() or nil
+
+    if IsValid(self.caster) and parent_entindex and self.caster._epstein_island_ctrl_entindex == parent_entindex then
+        self.caster._epstein_island_ctrl_entindex = nil
     end
 
-    if self.aura_thinker and not self.aura_thinker:IsNull() and IsValidEntity(self.aura_thinker) then
-        UTIL_Remove(self.aura_thinker)
-        self.aura_thinker = nil
+    local to_remove = {}
+    if IsValid(parent) then table.insert(to_remove, parent) end
+    if IsValid(self.aura_thinker) then
+        local m = self.aura_thinker:FindModifierByName("modifier_epstein_island_aura_thinker")
+        if m and not m:IsNull() then m:Destroy() end
+        table.insert(to_remove, self.aura_thinker)
     end
+    self.aura_thinker = nil
 
-    if self.enemy_aura_thinker and not self.enemy_aura_thinker:IsNull() and IsValidEntity(self.enemy_aura_thinker) then
-        UTIL_Remove(self.enemy_aura_thinker)
-        self.enemy_aura_thinker = nil
+    if IsValid(self.enemy_aura_thinker) then
+        local m = self.enemy_aura_thinker:FindModifierByName("modifier_epstein_island_enemy_aura_thinker")
+        if m and not m:IsNull() then m:Destroy() end
+        table.insert(to_remove, self.enemy_aura_thinker)
     end
+    self.enemy_aura_thinker = nil
 
-    if self.zone_thinker and not self.zone_thinker:IsNull() and IsValidEntity(self.zone_thinker) then
-        UTIL_Remove(self.zone_thinker)
-        self.zone_thinker = nil
+    if IsValid(self.zone_thinker) then
+        local m = self.zone_thinker:FindModifierByName("modifier_epstein_island_zone_thinker")
+        if m and not m:IsNull() then m:Destroy() end
+        table.insert(to_remove, self.zone_thinker)
     end
+    self.zone_thinker = nil
 
-    if self.caster and not self.caster:IsNull() and IsValidEntity(self.caster) then
-        if self.caster._epstein_island_ctrl_entindex == self:GetParent():entindex() then
-            self.caster._epstein_island_ctrl_entindex = nil
-        end
+    if #to_remove > 0 then
+        Timers:CreateTimer(FrameTime(), function()
+            for _, t in ipairs(to_remove) do
+                if t and not t:IsNull() and IsValidEntity(t) then
+                    UTIL_Remove(t)
+                end
+            end
+        end)
     end
 end
 
@@ -301,7 +339,8 @@ function modifier_epstein_island_controller:CollectUnitsAt(center, radius, out_s
     if not IsServer() then return end
     if not out_set then return end
 
-    local friends = FindUnitsInRadius(self.caster:GetTeamNumber(), center, nil, radius, DOTA_UNIT_TARGET_TEAM_FRIENDLY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_OTHER, DOTA_UNIT_TARGET_FLAG_OUT_OF_WORLD + DOTA_UNIT_TARGET_FLAG_INVULNERABLE, 0, false)
+    local team = IsValid(self.caster) and self.caster:GetTeamNumber() or self.team
+    local friends = FindUnitsInRadius(team, center, nil, radius, DOTA_UNIT_TARGET_TEAM_FRIENDLY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_OTHER, DOTA_UNIT_TARGET_FLAG_OUT_OF_WORLD + DOTA_UNIT_TARGET_FLAG_INVULNERABLE, 0, false)
 
     for _, u in pairs(friends) do
         if _IsValidAliveUnit(u) and (u.GetUnitName and not epstein_forbidden_units[u:GetUnitName()]) and not u:HasModifier("modifier_macan_r") then
@@ -310,7 +349,7 @@ function modifier_epstein_island_controller:CollectUnitsAt(center, radius, out_s
     end
 
     local enemies = FindUnitsInRadius(
-        self.caster:GetTeamNumber(), center,
+        team, center,
         nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY,
         DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
         DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES + DOTA_UNIT_TARGET_FLAG_OUT_OF_WORLD + DOTA_UNIT_TARGET_FLAG_INVULNERABLE, 0, false
@@ -327,26 +366,31 @@ function modifier_epstein_island_controller:ApplyCollapseToSet(entindex_set, cen
     if not IsServer() then return end
     if not entindex_set then return end
 
+    local ab = IsValid(self.ability) and self.ability or nil
+    local caster = IsValid(self.caster) and self.caster or nil
+    local mod_name = IslandModifier(ab, "collapse", self.is_pantera)
     for entindex, _ in pairs(entindex_set) do
         local u = EntIndexToHScript(entindex)
         if _IsValidAliveUnit(u) then
-            u:AddNewModifier(self.caster, self.ability, IslandModifier(self.ability, "collapse"), {
+            u:AddNewModifier(caster or u, ab, mod_name, {
                 duration = duration, center_x = center.x, center_y = center.y, center_z = center.z,
             })
         end
     end
 end
 
-function modifier_epstein_island_controller:TeleportAndScatterSet(entindex_set, target_center)
+function modifier_epstein_island_controller:TeleportAndScatterSet(entindex_set, target_center, from_center)
     if not IsServer() then return end
     if not entindex_set then return end
     
     local camera_lock = math.max(0.15, (self.scatter_duration or 0.3) + 0.15)
+    local ab = IsValid(self.ability) and self.ability or nil
+    local caster = IsValid(self.caster) and self.caster or nil
 
-    local from = fx_origin
+    local from = from_center
     if not from then
-        if self.caster and not self.caster:IsNull() and IsValidEntity(self.caster) then
-            from = self.caster:GetAbsOrigin()
+        if caster then
+            from = caster:GetAbsOrigin()
         else
             from = target_center
         end
@@ -370,7 +414,7 @@ function modifier_epstein_island_controller:TeleportAndScatterSet(entindex_set, 
 
             if u:IsRealHero() then
                 local pid = u:GetPlayerOwnerID()
-                if pid ~= nil and pid >= 0 then
+                if pid ~= nil and PlayerResource:IsValidPlayerID(pid) then
                     Timers:CreateTimer(FrameTime(), function()
                         local hero = EntIndexToHScript(entindex)
                         if hero and not hero:IsNull() and IsValidEntity(hero) then
@@ -379,7 +423,9 @@ function modifier_epstein_island_controller:TeleportAndScatterSet(entindex_set, 
                     end)
 
                     Timers:CreateTimer(camera_lock + FrameTime(), function()
-                        PlayerResource:SetCameraTarget(pid, nil)
+                        if PlayerResource:IsValidPlayerID(pid) then
+                            PlayerResource:SetCameraTarget(pid, nil)
+                        end
                     end)
                 end
             end
@@ -388,7 +434,7 @@ function modifier_epstein_island_controller:TeleportAndScatterSet(entindex_set, 
 
             local dir2 = RandomVector(1)
             dir2.z = 0
-            dir2 = dir2:Normalized()
+            dir2 = dir2:Length2D() > 0.01 and dir2:Normalized() or Vector(1, 0, 0)
 
             local dist = RandomInt(self.scatter_min_radius, self.scatter_radius)
             local kv = {
@@ -399,7 +445,7 @@ function modifier_epstein_island_controller:TeleportAndScatterSet(entindex_set, 
                 activity = ACT_DOTA_FLAIL,
             }
 
-            local mod = u:AddNewModifier(self.caster, self.ability, "modifier_generic_arc_lua", kv)
+            local mod = u:AddNewModifier(caster or u, ab, "modifier_generic_arc_lua", kv)
             if mod and not mod:IsNull() then
                 mod:SetEndCallback(function(interrupted)
                     local unit = EntIndexToHScript(entindex)
@@ -487,7 +533,7 @@ function modifier_epstein_island_collapse:UpdateHorizontalMotion(me, dt)
     local step = self.speed * dt
     if step > dist then step = dist end
 
-    me:SetAbsOrigin(pos + dir * step)
+    me:SetAbsOrigin(GetGroundPosition(pos + dir * step, me))
 end
 
 function modifier_epstein_island_collapse:OnHorizontalMotionInterrupted()
@@ -524,13 +570,14 @@ function modifier_epstein_island_aura_thinker:IsPurgable() return false end
 function modifier_epstein_island_aura_thinker:OnCreated(kv)
     if not IsServer() then return end
     self.ability = self:GetAbility()
-    self.caster = self.ability and self.ability:GetCaster() or nil
+    self.caster = IsValid(self.ability) and self.ability:GetCaster() or nil
     self.caster_entindex = kv and kv.caster_entindex and tonumber(kv.caster_entindex) or nil
-    self.radius = self.ability and self.ability:GetSpecialValueFor("island_aura_radius") or 0
+    self.is_pantera = kv and tonumber(kv.is_pantera) == 1
+    self.radius = (kv and tonumber(kv.radius)) or (IsValid(self.ability) and self.ability:GetSpecialValueFor("island_aura_radius")) or 0
 end
 
 function modifier_epstein_island_aura_thinker:IsAura() return true end
-function modifier_epstein_island_aura_thinker:GetModifierAura() return IslandModifier(self:GetAbility(), "caster_buff") end
+function modifier_epstein_island_aura_thinker:GetModifierAura() return IslandModifier(self:GetAbility(), "caster_buff", self.is_pantera) end
 function modifier_epstein_island_aura_thinker:GetAuraRadius() return self.radius or 0 end
 function modifier_epstein_island_aura_thinker:GetAuraDuration() return 0.3 end
 function modifier_epstein_island_aura_thinker:GetAuraSearchTeam() return DOTA_UNIT_TARGET_TEAM_FRIENDLY end
@@ -543,14 +590,6 @@ function modifier_epstein_island_aura_thinker:GetAuraEntityReject(ent)
     return ent:entindex() ~= self.caster_entindex
 end
 
-function modifier_epstein_island_aura_thinker:OnDestroy()
-    if not IsServer() then return end
-    local parent = self:GetParent()
-    if parent and not parent:IsNull() and IsValidEntity(parent) then
-        UTIL_Remove(parent)
-    end
-end
-
 modifier_epstein_island_caster_buff = class({})
 
 function modifier_epstein_island_caster_buff:IsHidden() return false end
@@ -558,22 +597,32 @@ function modifier_epstein_island_caster_buff:IsPurgable() return false end
 
 function modifier_epstein_island_caster_buff:OnCreated()
     self.ability = self:GetAbility()
-    if not self.ability then return end
-    self.talent = self:GetCaster():HasTalent("special_bonus_unique_epstein_8") or self:GetCaster():HasTalent("special_bonus_unique_epstein_8_pantera")
-    self.damage_reduction_pct = self.ability:GetSpecialValueFor("caster_damage_reduction_pct")
-    self.status_resist = self.ability:GetSpecialValueFor("caster_status_resistance")
+    local caster = self:GetCaster()
+    self.talent = IsValid(caster) and (caster:HasTalent("special_bonus_unique_epstein_8") or caster:HasTalent("special_bonus_unique_epstein_8_pantera")) or false
+    if IsValid(self.ability) then
+        self.damage_reduction_pct = self.ability:GetSpecialValueFor("caster_damage_reduction_pct")
+        self.status_resist = self.ability:GetSpecialValueFor("caster_status_resistance")
+    else
+        self.damage_reduction_pct = 0
+        self.status_resist = 0
+    end
     if not IsServer() then return end
-    local effect_cast = ParticleManager:CreateParticleForPlayer( "particles/heroes/epstein/epstein_island_screen_overlay.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent(), self:GetParent():GetPlayerOwner() )
-	ParticleManager:SetParticleControl( effect_cast, 1, Vector(1,0,0) )
-	self:AddParticle(effect_cast, false, false, -1, false, false)
+    local parent = self:GetParent()
+    if not IsValid(parent) then return end
+    local player = parent:GetPlayerOwner()
+    if player then
+        local effect_cast = ParticleManager:CreateParticleForPlayer( "particles/heroes/epstein/epstein_island_screen_overlay.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent, player )
+        ParticleManager:SetParticleControl( effect_cast, 1, Vector(1,0,0) )
+        self:AddParticle(effect_cast, false, false, -1, false, false)
+    end
     if not self.talent then return end
-    local bkb = ParticleManager:CreateParticle("particles/items_fx/black_king_bar_avatar.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local bkb = ParticleManager:CreateParticle("particles/items_fx/black_king_bar_avatar.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     self:AddParticle(bkb, false, false, -1, false, false)
 end
 
 function modifier_epstein_island_caster_buff:CheckState()
     return {
-        [MODIFIER_STATE_DEBUFF_IMMUNE] = self.talent
+        [MODIFIER_STATE_DEBUFF_IMMUNE] = self.talent or false
     }
 end
 
@@ -585,7 +634,7 @@ function modifier_epstein_island_caster_buff:DeclareFunctions()
 end
 
 function modifier_epstein_island_caster_buff:GetModifierIncomingDamage_Percentage()
-    return -self.damage_reduction_pct or 0
+    return -(self.damage_reduction_pct or 0)
 end
 
 function modifier_epstein_island_caster_buff:GetModifierStatusResistance()
@@ -597,10 +646,10 @@ modifier_epstein_island_enemy_aura_thinker = class({})
 function modifier_epstein_island_enemy_aura_thinker:IsHidden() return true end
 function modifier_epstein_island_enemy_aura_thinker:IsPurgable() return false end
 
-function modifier_epstein_island_enemy_aura_thinker:OnCreated()
+function modifier_epstein_island_enemy_aura_thinker:OnCreated(kv)
     if not IsServer() then return end
     self.ability = self:GetAbility()
-    self.radius = self.ability and self.ability:GetSpecialValueFor("island_effect_radius") or 0
+    self.radius = (kv and tonumber(kv.radius)) or (IsValid(self.ability) and self.ability:GetSpecialValueFor("island_effect_radius")) or 0
 end
 
 function modifier_epstein_island_enemy_aura_thinker:IsAura() return true end
@@ -611,14 +660,6 @@ function modifier_epstein_island_enemy_aura_thinker:GetAuraSearchTeam() return D
 function modifier_epstein_island_enemy_aura_thinker:GetAuraSearchType() return DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC end
 function modifier_epstein_island_enemy_aura_thinker:GetAuraSearchFlags() return DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES end
 
-function modifier_epstein_island_enemy_aura_thinker:OnDestroy()
-    if not IsServer() then return end
-    local parent = self:GetParent()
-    if parent and not parent:IsNull() and IsValidEntity(parent) then
-        UTIL_Remove(parent)
-    end
-end
-
 modifier_epstein_island_enemy_tethered = class({})
 
 function modifier_epstein_island_enemy_tethered:IsHidden() return true end
@@ -626,12 +667,17 @@ function modifier_epstein_island_enemy_tethered:IsDebuff() return true end
 function modifier_epstein_island_enemy_tethered:IsPurgable() return false end
 
 function modifier_epstein_island_enemy_tethered:OnCreated()
-    self.enemy_as = self:GetAbility():GetSpecialValueFor("enemy_as")
+    local ability = self:GetAbility()
+    self.enemy_as = IsValid(ability) and ability:GetSpecialValueFor("enemy_as") or 0
     if not IsServer() then return end
-    if not self:GetParent():IsRealHero() or self:GetParent():IsIllusion() then return end
-    local effect_cast = ParticleManager:CreateParticleForPlayer("particles/heroes/epstein/epstein_island_screen_overlay.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent(), self:GetParent():GetPlayerOwner())
-    ParticleManager:SetParticleControl(effect_cast, 1, Vector(1,0,0))
-    self:AddParticle(effect_cast, false, false, -1, false, false)
+    local parent = self:GetParent()
+    if not IsValid(parent) or not parent:IsRealHero() or parent:IsIllusion() then return end
+    local player = parent:GetPlayerOwner()
+    if player then
+        local effect_cast = ParticleManager:CreateParticleForPlayer("particles/heroes/epstein/epstein_island_screen_overlay.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent, player)
+        ParticleManager:SetParticleControl(effect_cast, 1, Vector(1,0,0))
+        self:AddParticle(effect_cast, false, false, -1, false, false)
+    end
 end
 
 function modifier_epstein_island_enemy_tethered:CheckState()
@@ -655,10 +701,10 @@ modifier_epstein_island_zone_thinker = class({})
 function modifier_epstein_island_zone_thinker:IsHidden() return true end
 function modifier_epstein_island_zone_thinker:IsPurgable() return false end
 
-function modifier_epstein_island_zone_thinker:OnCreated()
+function modifier_epstein_island_zone_thinker:OnCreated(kv)
     if not IsServer() then return end
     local ability = self:GetAbility()
-    self.radius = ability and ability:GetSpecialValueFor("island_effect_radius") or 0
+    self.radius = (kv and tonumber(kv.radius)) or (IsValid(ability) and ability:GetSpecialValueFor("island_effect_radius")) or 0
 end
 
 function modifier_epstein_island_zone_thinker:IsAura() return true end
@@ -668,14 +714,6 @@ function modifier_epstein_island_zone_thinker:GetAuraDuration() return 0.3 end
 function modifier_epstein_island_zone_thinker:GetAuraSearchTeam() return DOTA_UNIT_TARGET_TEAM_BOTH end
 function modifier_epstein_island_zone_thinker:GetAuraSearchType() return DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC end
 function modifier_epstein_island_zone_thinker:GetAuraSearchFlags() return DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES end
-
-function modifier_epstein_island_zone_thinker:OnDestroy()
-    if not IsServer() then return end
-    local parent = self:GetParent()
-    if parent and not parent:IsNull() and IsValidEntity(parent) then
-        UTIL_Remove(parent)
-    end
-end
 
 modifier_epstein_island_on_island = class({})
 

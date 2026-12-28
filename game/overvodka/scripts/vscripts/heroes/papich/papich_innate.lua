@@ -5,6 +5,7 @@ LinkLuaModifier("modifier_papich_innate_str", "heroes/papich/papich_innate", LUA
 papich_innate = class({})
 
 function papich_innate:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/papich_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/units/heroes/hero_spirit_breaker/spirit_breaker_haste_owner.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/dark_willow/dark_willow_immortal_2021/dw_2021_willow_wisp_spell_impact_filler_smoke.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/sven/sven_ti10_helmet/sven_ti10_helmet_gods_strength.vpcf", context)
@@ -40,8 +41,17 @@ modifier_papich_innate_ms = class({})
 function modifier_papich_innate_ms:IsPurgable() return true end
 
 function modifier_papich_innate_ms:OnCreated()
+    local ability = self:GetAbility()
+    self.ms = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("ms") or 0
     if not IsServer() then return end
     EmitSoundOn("papich_innate_1", self:GetParent())
+end
+
+function modifier_papich_innate_ms:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.ms = ability:GetSpecialValueFor("ms")
+    end
 end
 
 function modifier_papich_innate_ms:DeclareFunctions()
@@ -49,7 +59,7 @@ function modifier_papich_innate_ms:DeclareFunctions()
 end
 
 function modifier_papich_innate_ms:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("ms")
+    return self.ms or 0
 end
 
 function modifier_papich_innate_ms:GetEffectName()
@@ -66,8 +76,21 @@ modifier_papich_innate_amp = class({})
 function modifier_papich_innate_amp:IsPurgable() return true end
 
 function modifier_papich_innate_amp:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.base_amp = ability:GetSpecialValueFor("base_amp")
+        self.amp_level = ability:GetSpecialValueFor("amp_level")
+    end
     if not IsServer() then return end
     EmitSoundOn("papich_innate_2", self:GetParent())
+end
+
+function modifier_papich_innate_amp:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.base_amp = ability:GetSpecialValueFor("base_amp")
+        self.amp_level = ability:GetSpecialValueFor("amp_level")
+    end
 end
 
 function modifier_papich_innate_amp:DeclareFunctions()
@@ -75,7 +98,9 @@ function modifier_papich_innate_amp:DeclareFunctions()
 end
 
 function modifier_papich_innate_amp:GetModifierSpellAmplify_Percentage()
-    return self:GetAbility():GetSpecialValueFor("base_amp") + self:GetAbility():GetSpecialValueFor("amp_level") * self:GetParent():GetLevel()
+    local parent = self:GetParent()
+    local lvl = (parent and not parent:IsNull()) and parent:GetLevel() or 0
+    return (self.base_amp or 0) + (self.amp_level or 0) * lvl
 end
 
 function modifier_papich_innate_amp:GetEffectName()
@@ -92,8 +117,21 @@ modifier_papich_innate_str = class({})
 function modifier_papich_innate_str:IsPurgable() return true end
 
 function modifier_papich_innate_str:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.base_str = ability:GetSpecialValueFor("base_str")
+        self.str_level = ability:GetSpecialValueFor("str_level")
+    end
     if not IsServer() then return end
     EmitSoundOn("papich_innate_3", self:GetParent())
+end
+
+function modifier_papich_innate_str:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.base_str = ability:GetSpecialValueFor("base_str")
+        self.str_level = ability:GetSpecialValueFor("str_level")
+    end
 end
 
 function modifier_papich_innate_str:DeclareFunctions()
@@ -101,7 +139,9 @@ function modifier_papich_innate_str:DeclareFunctions()
 end
 
 function modifier_papich_innate_str:GetModifierBonusStats_Strength()
-    return self:GetAbility():GetSpecialValueFor("base_str") + self:GetAbility():GetSpecialValueFor("str_level") * self:GetParent():GetLevel()
+    local parent = self:GetParent()
+    local lvl = (parent and not parent:IsNull()) and parent:GetLevel() or 0
+    return (self.base_str or 0) + (self.str_level or 0) * lvl
 end
 
 function modifier_papich_innate_str:GetEffectName()

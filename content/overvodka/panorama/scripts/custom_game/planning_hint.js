@@ -109,6 +109,8 @@ function PlanningHintThink() {
 }
 
 (function () {
+    if (Game.IsInToolsMode && Game.IsInToolsMode()) return;
+
     GameEvents.Subscribe("game_rules_state_change", UpdatePlanningHintVisibility);
     GameEvents.Subscribe("dota_player_update_hero_selection", UpdatePlanningHintVisibility);
     CustomNetTables.SubscribeNetTableListener("players", function (_tableName, key) {

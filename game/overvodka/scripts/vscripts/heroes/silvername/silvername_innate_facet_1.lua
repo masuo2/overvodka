@@ -21,6 +21,10 @@ function modifier_silvername_innate_facet_1:OnCreated()
     self.ability = self:GetAbility()
 
     self.max_networth = 0
+    self.networth_step      = 2500
+    self.bonus_as_per_stack = 5
+    self.bonus_hp_per_stack = 50
+    self.bonus_ms_per_stack = 3
 
     if self.ability and not self.ability:IsNull() then
         self.networth_step      = self.ability:GetSpecialValueFor("networth_step")     or 2500
@@ -30,6 +34,7 @@ function modifier_silvername_innate_facet_1:OnCreated()
     end
 
     if not IsServer() then return end
+    if not self.parent or self.parent:IsNull() or self.parent:IsIllusion() then return end
 
     self:StartIntervalThink(1.0)
 end
@@ -72,13 +77,13 @@ function modifier_silvername_innate_facet_1:DeclareFunctions()
 end
 
 function modifier_silvername_innate_facet_1:GetModifierAttackSpeedBonus_Constant()
-    return self:GetStackCount() * self.bonus_as_per_stack
+    return self:GetStackCount() * (self.bonus_as_per_stack or 0)
 end
 
 function modifier_silvername_innate_facet_1:GetModifierHealthBonus()
-    return self:GetStackCount() * self.bonus_hp_per_stack
+    return self:GetStackCount() * (self.bonus_hp_per_stack or 0)
 end
 
 function modifier_silvername_innate_facet_1:GetModifierMoveSpeedBonus_Constant()
-    return self:GetStackCount() * self.bonus_ms_per_stack
+    return self:GetStackCount() * (self.bonus_ms_per_stack or 0)
 end

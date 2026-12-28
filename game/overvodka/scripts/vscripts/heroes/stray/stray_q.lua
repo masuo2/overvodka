@@ -19,7 +19,7 @@ end
 function stray_q:OnSpellStart()
     if not IsServer() then return end
     local duration = self:GetSpecialValueFor("duration")
-    gold = self:GetSpecialValueFor("gold_per_donate")
+    local gold = self:GetSpecialValueFor("gold_per_donate")
     if gold > 0 then
         self:GetCaster():ModifyGold(gold, false, 0)
         SendOverheadEventMessage(nil, OVERHEAD_ALERT_GOLD, self:GetCaster(), gold, nil)
@@ -30,21 +30,23 @@ function stray_q:OnSpellStart()
         local image_out_dmg = self:GetSpecialValueFor("outgoing_damage")
         local incoming_damage = self:GetSpecialValueFor("incoming_damage")
         local vRandomSpawnPos = {
-            Vector(108, 0, 0), Vector(108, 108, 0), Vector(108, 0, 0), Vector(0, 108, 0),
+            Vector(108, 0, 0), Vector(108, 108, 0), Vector(108, -108, 0), Vector(0, 108, 0),
             Vector(-108, 0, 0), Vector(-108, 108, 0), Vector(-108, -108, 0), Vector(0, -108, 0),
         }
-        for i = 1, image_count do
-            local illusions = OvervodkaCreateIllusions(
-                self:GetCaster(), self:GetCaster(),
-                {
-                    outgoing_damage = image_out_dmg,
-                    incoming_damage = incoming_damage,
-                    duration = duration,
-                },
-                1, 108, false, true
-            )
-            for k, illusion in pairs(illusions) do
-                local pos = self:GetCaster():GetAbsOrigin() + vRandomSpawnPos[i]
+        local caster = self:GetCaster()
+        local illusions = OvervodkaCreateIllusions(
+            caster, caster,
+            {
+                outgoing_damage = image_out_dmg,
+                incoming_damage = incoming_damage,
+                duration = duration,
+            },
+            image_count, 108, false, true
+        )
+        for i, illusion in ipairs(illusions or {}) do
+            if IsValid(illusion) then
+                local offset = vRandomSpawnPos[((i - 1) % #vRandomSpawnPos) + 1]
+                local pos = caster:GetAbsOrigin() + offset
                 FindClearSpaceForUnit(illusion, pos, true)
                 local particle_2 = ParticleManager:CreateParticle("particles/econ/items/naga/naga_ti8_immortal_tail/naga_ti8_immortal_riptide.vpcf", PATTACH_ABSORIGIN, illusion)
                 ParticleManager:ReleaseParticleIndex(particle_2)
@@ -83,17 +85,22 @@ end
 
 function modifier_stray_q_asu:OnAttackLanded( params )
     if not IsServer() then return end
-    if params.attacker ~= self:GetParent() then return end
-    if params.target:IsWard() then return end
-    local duration = self:GetAbility():GetSpecialValueFor("bashduration")
-    local chance = self:GetAbility():GetSpecialValueFor("bashchance")
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    local target = params.target
+    if not IsValid(parent, ability, target) then return end
+    if params.attacker ~= parent then return end
+    if target:IsWard() or target:IsBuilding() or not target:IsAlive() or target:IsDebuffImmune() then return end
+    if target:GetTeamNumber() == parent:GetTeamNumber() then return end
+    local duration = ability:GetSpecialValueFor("bashduration")
+    local chance = ability:GetSpecialValueFor("bashchance")
     if RollPercentage(chance) then 
-        params.target:AddNewModifier(params.attacker, self:GetAbility(), "modifier_generic_stunned_lua", {duration = duration})
-        local effect_cast = ParticleManager:CreateParticle("particles/heroes/stray/stray_q_2_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, params.target)
+        target:AddNewModifier(parent, ability, "modifier_generic_stunned_lua", {duration = duration})
+        local effect_cast = ParticleManager:CreateParticle("particles/heroes/stray/stray_q_2_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
             ParticleManager:SetParticleControlEnt(
                 effect_cast,
                 1,
-                params.target,
+                target,
                 PATTACH_POINT_FOLLOW,
                 "attach_hitloc",
                 Vector(0,0,0),
@@ -104,7 +111,9 @@ function modifier_stray_q_asu:OnAttackLanded( params )
 end
 
 function modifier_stray_q_asu:GetModifierEvasion_Constant()
-    return self:GetAbility():GetSpecialValueFor( "evasion" )
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor( "evasion" )
 end
 
 function modifier_stray_q_asu:GetEffectName()
@@ -120,19 +129,24 @@ modifier_stray_q_nemec = class({})
 function modifier_stray_q_nemec:IsPurgable() return true end
 
 function modifier_stray_q_nemec:OnCreated()
-    self.effect_cast = ParticleManager:CreateParticle("particles/heroes/stray/stray_q_3_shield.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControlEnt(self.effect_cast, 0, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_origin", self:GetParent():GetAbsOrigin(), true)
-    ParticleManager:SetParticleControlEnt(self.effect_cast, 1, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_origin", self:GetParent():GetAbsOrigin(), true)
-	self:AddParticle(self.effect_cast, false, false, -1, false, true)
-    self.shield_from_hp = self:GetAbility():GetSpecialValueFor("shield_from_hp")
-    self.max_shield  = self:GetParent():GetHealth() / 100 * self.shield_from_hp
+    local ability = self:GetAbility()
+    local parent = self:GetParent()
+    self.shield_from_hp = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("shield_from_hp") or 0
+    self.max_shield = (parent and not parent:IsNull()) and (parent:GetHealth() / 100 * self.shield_from_hp) or 0
     if not IsServer() then return end
+    if not IsValid(parent) then return end
+    self.effect_cast = ParticleManager:CreateParticle("particles/heroes/stray/stray_q_3_shield.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControlEnt(self.effect_cast, 0, parent, PATTACH_POINT_FOLLOW, "attach_origin", parent:GetAbsOrigin(), true)
+    ParticleManager:SetParticleControlEnt(self.effect_cast, 1, parent, PATTACH_POINT_FOLLOW, "attach_origin", parent:GetAbsOrigin(), true)
+	self:AddParticle(self.effect_cast, false, false, -1, false, true)
     self:SetStackCount(self.max_shield)
 end
 
 function modifier_stray_q_nemec:OnRefresh()
-    self.shield_from_hp = self:GetAbility():GetSpecialValueFor("shield_from_hp")
-    self.max_shield  = self:GetParent():GetHealth() / 100 * self.shield_from_hp
+    local ability = self:GetAbility()
+    local parent = self:GetParent()
+    self.shield_from_hp = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("shield_from_hp") or 0
+    self.max_shield = (parent and not parent:IsNull()) and (parent:GetHealth() / 100 * self.shield_from_hp) or 0
     if not IsServer() then return end
     self:SetStackCount(self.max_shield)
 end
@@ -147,20 +161,26 @@ end
 function modifier_stray_q_nemec:GetModifierIncomingDamageConstant( params )
     if IsClient() then 
         if params.report_max then 
-            return self.max_shield 
+            return self.max_shield or 0
         else 
             return self:GetStackCount()
         end 
     end
-    if params.damage>=self:GetStackCount() then
+    if params.damage_flags and bit.band(params.damage_flags, DOTA_DAMAGE_FLAG_HPLOSS) == DOTA_DAMAGE_FLAG_HPLOSS then
+        return 0
+    end
+    local block = self:GetStackCount()
+    if params.damage >= block then
         self:Destroy()
-        return -self:GetStackCount()
+        return -block
     else
-        self:SetStackCount(self:GetStackCount()-params.damage)
+        self:SetStackCount(block - params.damage)
         return -params.damage
     end
 end
 
 function modifier_stray_q_nemec:GetModifierConstantHealthRegen()
-    return self:GetAbility():GetSpecialValueFor("hpregen")
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("hpregen")
 end

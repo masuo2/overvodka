@@ -5,10 +5,13 @@ LinkLuaModifier( "modifier_litvin_litenergy", "heroes/litvin/modifier_litvin_lit
 
 function litvin_zhishi:Precache( context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_dark_seer.vsndevts", context )
+	PrecacheResource( "soundfile", "soundevents/heroes/litvin_sounds.vsndevts", context )
 	PrecacheResource( "particle", "particles/heroes/litvin/shared/litvin_zhishi_vacuum.vpcf", context )
-	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_queenofpain.vsndevts", context)
-	PrecacheResource("particle", "particles/units/heroes/hero_queenofpain/queen_blink_start.vpcf", context)
-	PrecacheResource("particle", "particles/units/heroes/hero_queenofpain/queen_blink_end.vpcf", context)
+	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_queenofpain.vsndevts", context )
+	PrecacheResource( "particle", "particles/units/heroes/hero_queenofpain/queen_blink_start.vpcf", context )
+	PrecacheResource( "particle", "particles/units/heroes/hero_queenofpain/queen_blink_end.vpcf", context )
+	PrecacheResource( "particle", "particles/units/heroes/hero_phoenix/phoenix_supernova_reborn.vpcf", context )
+	PrecacheResource( "particle", "particles/units/heroes/hero_ursa/ursa_enrage_buff.vpcf", context )
 end
 
 function litvin_zhishi:GetAOERadius()
@@ -16,14 +19,19 @@ function litvin_zhishi:GetAOERadius()
 end
 
 function litvin_zhishi:OnAbilityPhaseStart()
+	if not IsServer() then return true end
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return false end
 	local point = self:GetCursorPosition()
-	EmitSoundOnLocationWithCaster( point, "zhishi_start", self:GetCaster() )
+	EmitSoundOnLocationWithCaster( point, "zhishi_start", caster )
 
 	return true
 end
 
 function litvin_zhishi:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local point = self:GetCursorPosition()
 	local origin = caster:GetOrigin()
 	local radius = self:GetSpecialValueFor( "radius" )
@@ -43,46 +51,57 @@ function litvin_zhishi:OnSpellStart()
 		false
 	)
 	for _,enemy in pairs(enemies) do
-		enemy:AddNewModifier(
-			caster,
-			self,
-			"modifier_dark_seer_vacuum_lit",
-			{
-				duration = duration,
-				x = point.x,
-				y = point.y,
-			}
-		)
+		if enemy and not enemy:IsNull() and enemy:IsAlive() then
+			enemy:AddNewModifier(
+				caster,
+				self,
+				"modifier_dark_seer_vacuum_lit",
+				{
+					duration = duration,
+					x = point.x,
+					y = point.y,
+				}
+			)
+		end
 	end
 	GridNav:DestroyTreesAroundPoint( point, tree, false )
-	FindClearSpaceForUnit( caster, origin + direction, true )
-	self:GetCaster():AddNewModifier(
-		self:GetCaster(),
+	FindClearSpaceForUnit( caster, point, true )
+	if caster:IsNull() then return end
+	caster:AddNewModifier(
+		caster,
 		self,
 		"modifier_litvin_enrage",
 		{ duration = buff_dur }
 	)
-	if self:GetCaster():HasShard() then
-		self:GetCaster():AddNewModifier( self:GetCaster(), self, "modifier_litvin_litenergy", { duration = buff_dur } )
+	if caster:HasShard() then
+		caster:AddNewModifier( caster, self, "modifier_litvin_litenergy", { duration = buff_dur } )
 	end
 	self:PlayEffects( origin, direction, point, radius )
 end
 
 function litvin_zhishi:PlayEffects( origin, direction, point, radius )
-	local effect_cast_a = ParticleManager:CreateParticle( "particles/units/heroes/hero_queenofpain/queen_blink_start.vpcf", PATTACH_ABSORIGIN, self:GetCaster() )
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+	local forward = Vector( direction.x, direction.y, 0 )
+	if forward:Length2D() < 0.01 then
+		forward = caster:GetForwardVector()
+	else
+		forward = forward:Normalized()
+	end
+	local effect_cast_a = ParticleManager:CreateParticle( "particles/units/heroes/hero_queenofpain/queen_blink_start.vpcf", PATTACH_ABSORIGIN, caster )
 	ParticleManager:SetParticleControl( effect_cast_a, 0, origin )
-	ParticleManager:SetParticleControlForward( effect_cast_a, 0, direction:Normalized() )
-	ParticleManager:SetParticleControl( effect_cast_a, 1, origin + direction )
+	ParticleManager:SetParticleControlForward( effect_cast_a, 0, forward )
+	ParticleManager:SetParticleControl( effect_cast_a, 1, point )
 	ParticleManager:ReleaseParticleIndex( effect_cast_a )
-	local effect_cast_b = ParticleManager:CreateParticle( "particles/units/heroes/hero_phoenix/phoenix_supernova_reborn.vpcf", PATTACH_ABSORIGIN, self:GetCaster() )
-	ParticleManager:SetParticleControl( effect_cast_b, 0, self:GetCaster():GetOrigin() )
-	ParticleManager:SetParticleControlForward( effect_cast_b, 0, direction:Normalized() )
+	local effect_cast_b = ParticleManager:CreateParticle( "particles/units/heroes/hero_phoenix/phoenix_supernova_reborn.vpcf", PATTACH_ABSORIGIN, caster )
+	ParticleManager:SetParticleControl( effect_cast_b, 0, caster:GetOrigin() )
+	ParticleManager:SetParticleControlForward( effect_cast_b, 0, forward )
 	ParticleManager:ReleaseParticleIndex( effect_cast_b )
 	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/litvin/shared/litvin_zhishi_vacuum.vpcf", PATTACH_WORLDORIGIN, nil )
 	ParticleManager:SetParticleControl( effect_cast, 0, point )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( radius, radius, radius ) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 	if not global_sounds_muted then
-		EmitSoundOnLocationWithCaster( point, "zhishi", self:GetCaster() )
+		EmitSoundOnLocationWithCaster( point, "zhishi", caster )
 	end
 end

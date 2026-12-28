@@ -5,22 +5,37 @@ leon_q = class({})
 
 function leon_q:Precache(context)
     PrecacheResource("soundfile", "soundevents/heroes/leon_sounds.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/leon/leon_q_indicator.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/leon/leon_q_projectile.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/leon/skins/skin_8/leon_q_projectile.vpcf", context)
 end
 
 function leon_q:Spawn()
     if not IsServer() then
         if CustomIndicator and CustomIndicator.RegisterAbility then
-            CustomIndicator:RegisterAbility(self)
+            CustomIndicator:RegisterAbility(self, function()
+                if not self._ci_fx then return end
+                for k, fx in pairs(self._ci_fx) do
+                    if fx then
+                        ParticleManager:DestroyParticle(fx, true)
+                        ParticleManager:ReleaseParticleIndex(fx)
+                    end
+                    self._ci_fx[k] = nil
+                end
+            end)
         end
         return
     end
 end
 
 function leon_q:GetCastPoint()
-    if self:GetCaster():HasModifier("modifier_arsen_testosteron_debuff") or self:GetCaster():HasModifier("modifier_silvername_w_facet_2_forced") or self:GetCaster():HasModifier("modifier_vihor_r_debuff") or self:GetCaster():HasModifier("modifier_kachok_test") then
-        return 0
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        if caster:HasModifier("modifier_arsen_testosteron_debuff") or caster:HasModifier("modifier_silvername_w_facet_2_forced") or caster:HasModifier("modifier_vihor_r_debuff") or caster:HasModifier("modifier_kachok_test") then
+            return 0
+        end
     end
-	return self:GetSpecialValueFor( "total_cast_time_tooltip" )
+    return self:GetSpecialValueFor( "total_cast_time_tooltip" )
 end
 
 local function LeonQ_ConsumeOneCharge(ab)
@@ -52,12 +67,15 @@ end
 local function Leon_IsExternallyDisarmedAbility(unit)
     if not unit or unit:IsNull() then return false end
     if not unit:IsDisarmed() then return false end
+    local internal = LEON_INTERNAL_DISARM_MODS or { modifier_leon_q_controller = true }
     for _, mod in pairs(unit:FindAllModifiers()) do
-        local tables = {}
-        mod:CheckStateToTable(tables)
-        for state_name, mod_table in pairs(tables) do
-            if tostring(state_name) == tostring(MODIFIER_STATE_DISARMED) and LEON_INTERNAL_DISARM_MODS[mod:GetName()] == nil then
-                return true
+        if mod and not mod:IsNull() and mod.CheckStateToTable then
+            local tables = {}
+            mod:CheckStateToTable(tables)
+            for state_name, state_val in pairs(tables) do
+                if state_val and tostring(state_name) == tostring(MODIFIER_STATE_DISARMED) and internal[mod:GetName()] == nil then
+                    return true
+                end
             end
         end
     end
@@ -65,7 +83,7 @@ local function Leon_IsExternallyDisarmedAbility(unit)
 end
 
 function leon_q:CastFilterResultLocation(location)
-    if not IsServer() then return end
+    if not IsServer() then return UF_SUCCESS end
     local caster = self:GetCaster()
     if not caster or caster:IsNull() or not location then
         return UF_FAIL_CUSTOM
@@ -78,8 +96,8 @@ function leon_q:CastFilterResultLocation(location)
 end
 
 function leon_q:GetCustomCastErrorLocation(location)
-    if not IsServer() then return end
-    return self._cast_err
+    if not IsServer() then return "" end
+    return self._cast_err or ""
 end
 
 function leon_q:CreateCustomIndicator(pos, unit, behavior)
@@ -112,14 +130,16 @@ function leon_q:UpdateCustomIndicator(pos, unit, behavior)
     local origin = caster:GetAbsOrigin()
     origin.z = 0
 
-    local loc = pos or origin
-    loc.z = 0
+    local loc = pos and Vector(pos.x, pos.y, 0) or Vector(origin.x, origin.y, 0)
 
     local dir = (loc - origin)
     dir.z = 0
     if dir:Length2D() < 1 then
         dir = caster:GetForwardVector()
         dir.z = 0
+    end
+    if dir:Length2D() < 0.001 then
+        dir = Vector(1, 0, 0)
     end
     dir = dir:Normalized()
 
@@ -197,6 +217,7 @@ function leon_q:FireAttack(aim_point, manual)
     local spread = self:GetSpecialValueFor("spread_angle")
     local radius = self:GetSpecialValueFor("blade_radius")
     local dt     = self:GetSpecialValueFor("shot_interval")
+    if speed <= 0 then speed = 1400 end
     if dt <= 0 then dt = 0.03 end
     if radius <= 0 then radius = 14 end
 
@@ -214,62 +235,67 @@ function leon_q:FireAttack(aim_point, manual)
         if not timeout or timeout < 0 then timeout = 0 end
     end
 
+    local shot_idx = 1
     Timers:CreateTimer(timeout, function()
         if not caster or caster:IsNull() or (not caster:IsAlive()) then return end
         if not self or self:IsNull() then return end
 
-        for i = 1, attacks do
-            Timers:CreateTimer((i - 1) * dt, function()
-                if not caster or caster:IsNull() or (not caster:IsAlive()) then return end
-                if not self or self:IsNull() then return end
+        local spawn_origin = caster:GetAbsOrigin()
+        local attach = caster:ScriptLookupAttachment("attach_attack1")
+        if attach and attach > 0 then
+            spawn_origin = caster:GetAttachmentOrigin(attach)
+        end
 
-                local spawn_origin = caster:GetAbsOrigin()
-                local attach = caster:ScriptLookupAttachment("attach_attack1")
-                if attach and attach > 0 then
-                    spawn_origin = caster:GetAttachmentOrigin(attach)
-                end
+        local origin2d = Vector(spawn_origin.x, spawn_origin.y, 0)
 
-                local origin2d = Vector(spawn_origin.x, spawn_origin.y, 0)
+        local range = caster:Script_GetAttackRange()
+        if range <= 0 then range = 1 end
 
-                local range = caster:Script_GetAttackRange()
-                if range <= 0 then range = 1 end
+        local dir = (aim_point - origin2d); dir.z = 0
+        if dir:Length2D() < 1 then
+            dir = caster:GetForwardVector(); dir.z = 0
+        end
+        if dir:Length2D() < 0.001 then
+            dir = Vector(1, 0, 0)
+        end
+        dir = dir:Normalized()
 
-                local dir = (aim_point - origin2d); dir.z = 0
-                if dir:Length2D() < 1 then
-                    dir = caster:GetForwardVector(); dir.z = 0
-                end
-                dir = dir:Normalized()
+        local t   = (attacks == 1) and 0 or ((shot_idx - 1) / (attacks - 1))
+        local ang = half - spread * t
+        local dir_i = RotatePosition(Vector(0,0,0), QAngle(0, ang, 0), dir)
+        dir_i.z = 0
+        if dir_i:Length2D() < 0.001 then
+            dir_i = Vector(1, 0, 0)
+        end
+        dir_i = dir_i:Normalized()
 
-                local t   = (attacks == 1) and 0 or ((i - 1) / (attacks - 1))
-                local ang = half - spread * t
-                local dir_i = RotatePosition(Vector(0,0,0), QAngle(0, ang, 0), dir)
-                dir_i.z = 0
-                dir_i = dir_i:Normalized()
+        ProjectileManager:CreateLinearProjectile({
+            Ability = self,
+            EffectName = effect_name,
+            vSpawnOrigin = spawn_origin,
+            fDistance = range,
+            fStartRadius = radius,
+            fEndRadius   = radius,
+            Source = caster,
+            iUnitTargetTeam  = DOTA_UNIT_TARGET_TEAM_BOTH,
+            iUnitTargetType  = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_BUILDING + DOTA_UNIT_TARGET_COURIER + DOTA_UNIT_TARGET_OTHER,
+            iUnitTargetFlags = DOTA_UNIT_TARGET_FLAG_NOT_ATTACK_IMMUNE,
+            bDeleteOnHit = true,
+            bProvidesVision = true,
+            iVisionRadius = 100,
+            iVisionTeamNumber = caster:GetTeamNumber(),
+            vVelocity = dir_i * speed,
+            ExtraData = {
+                ox = spawn_origin.x, oy = spawn_origin.y, oz = spawn_origin.z,
+                range = range,
+                pct   = self:GetSpecialValueFor("attack_damage_pct"),
+                far   = self:GetSpecialValueFor("damage_far_pct"),
+            }
+        })
 
-                ProjectileManager:CreateLinearProjectile({
-                    Ability = self,
-                    EffectName = effect_name,
-                    vSpawnOrigin = spawn_origin,
-                    fDistance = range,
-                    fStartRadius = radius,
-                    fEndRadius   = radius,
-                    Source = caster,
-                    iUnitTargetTeam  = DOTA_UNIT_TARGET_TEAM_BOTH,
-                    iUnitTargetType  = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_BUILDING + DOTA_UNIT_TARGET_COURIER + DOTA_UNIT_TARGET_OTHER,
-                    iUnitTargetFlags = DOTA_UNIT_TARGET_FLAG_NOT_ATTACK_IMMUNE,
-                    bDeleteOnHit = true,
-                    bProvidesVision = true,
-                    iVisionRadius = 100,
-                    iVisionTeamNumber = caster:GetTeamNumber(),
-                    vVelocity = dir_i * speed,
-                    ExtraData = {
-                        ox = spawn_origin.x, oy = spawn_origin.y, oz = spawn_origin.z,
-                        range = range,
-                        pct   = self:GetSpecialValueFor("attack_damage_pct"),
-                        far   = self:GetSpecialValueFor("damage_far_pct"),
-                    }
-                })
-            end)
+        shot_idx = shot_idx + 1
+        if shot_idx <= attacks then
+            return dt
         end
     end)
 end
@@ -288,45 +314,23 @@ end
 
 function leon_q:OnProjectileHit_ExtraData(target, location, ExtraData)
     if not IsServer() then return end
-    if not target or target:IsNull() then return false end
+    if not target or target:IsNull() or (not target:IsAlive()) then return false end
     if target:IsInvulnerable() then return true end
 
     local caster = self:GetCaster()
     if not caster or caster:IsNull() then return true end
     if target == caster then return false end
 
-    if ExtraData and tonumber(ExtraData.lolli) == 1 then
-        local src   = tonumber(ExtraData.src) or 0
-        local tick  = tonumber(ExtraData.tick) or -1
-        local phase = tonumber(ExtraData.phase) or 0
-
-        if src > 0 and tick >= 0 then
-            self._lolliHit = self._lolliHit or {}
-
-            local pack = self._lolliHit[src]
-            if not pack or pack.tick ~= tick then
-                pack = { tick = tick, phases = {} }
-                self._lolliHit[src] = pack
-            end
-
-            pack.phases[phase] = pack.phases[phase] or {}
-            local hitSet = pack.phases[phase]
-
-            local tidx = target:entindex()
-            if hitSet[tidx] then
-            end
-            hitSet[tidx] = true
-        end
-    end
-
     if target:GetTeamNumber() == caster:GetTeamNumber() then
         if target.IsBuilding and target:IsBuilding() then
             return false
         end
-        if not target:Script_IsDeniable() then
+        if not target.Script_IsDeniable or not target:Script_IsDeniable() then
             return false
         end
     end
+
+    ExtraData = ExtraData or {}
 
     local pct = tonumber(ExtraData.pct) or self:GetSpecialValueFor("attack_damage_pct")
     local far_pct = tonumber(ExtraData.far) or self:GetSpecialValueFor("damage_far_pct")
@@ -343,7 +347,7 @@ function leon_q:OnProjectileHit_ExtraData(target, location, ExtraData)
     end
 
     local frac = math.min(math.max(traveled / range, 0), 1)
-    local far_mult = (far_pct / 100.0)
+    local far_mult = math.max(0.0, 1.0 - (far_pct / 100.0))
     local dist_mult = 1.0 + (far_mult - 1.0) * frac
 
     local desired_mult = (pct / 100.0) * dist_mult
@@ -355,7 +359,7 @@ function leon_q:OnProjectileHit_ExtraData(target, location, ExtraData)
 
     if mod and not mod:IsNull() then
         mod:Destroy()
-    else
+    elseif caster and not caster:IsNull() then
         caster:RemoveModifierByName("modifier_leon_q_attack_scale")
     end
 
@@ -377,7 +381,7 @@ function modifier_leon_q_controller:OnCreated()
     parent:SetIdleAcquire(false)
 
     self._nextForceCastTime = 0
-    self:StartIntervalThink(0.03)
+    self:StartIntervalThink(0.06)
 end
 
 function modifier_leon_q_controller:CheckState()
@@ -430,7 +434,10 @@ function modifier_leon_q_controller:OnDeath(params)
     if not parent:IsRealHero() then return end
     if parent:IsIllusion() then return end
     if parent == params.unit then
-        EmitSoundOnClient("Leon.Death", parent:GetPlayerOwner())
+        local player = parent:GetPlayerOwner()
+        if player and not player:IsNull() then
+            EmitSoundOnClient("Leon.Death", player)
+        end
         return
     end
 
@@ -470,10 +477,7 @@ function modifier_leon_q_controller:OnDestroy()
 
     if self._oldAcquire ~= nil then
         parent:SetAcquisitionRange(self._oldAcquire)
-    end
-
-    if self._oldAttackCap ~= nil then
-        parent:SetAttackCapability(self._oldAttackCap)
+        parent:SetIdleAcquire(true)
     end
 end
 
@@ -536,11 +540,16 @@ modifier_leon_q_attack_scale = class({})
 
 function modifier_leon_q_attack_scale:IsHidden() return true end
 function modifier_leon_q_attack_scale:IsPurgable() return false end
-function modifier_leon_q_attack_scale:RemoveOnDeath() return true end
+function modifier_leon_q_attack_scale:RemoveOnDeath() return false end
 
 function modifier_leon_q_attack_scale:OnCreated(kv)
     if not IsServer() then return end
-    self.out_pct = tonumber(kv.out_pct) or 0
+    self.out_pct = tonumber(kv and kv.out_pct) or 0
+end
+
+function modifier_leon_q_attack_scale:OnRefresh(kv)
+    if not IsServer() then return end
+    self.out_pct = tonumber(kv and kv.out_pct) or 0
 end
 
 function modifier_leon_q_attack_scale:DeclareFunctions()

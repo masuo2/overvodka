@@ -10,6 +10,7 @@ papich_e = class({})
 function papich_e:IsRefreshable() return false end
 
 function papich_e:Precache(context)
+    PrecacheResource( "soundfile", "soundevents/heroes/papich_sounds.vsndevts", context )
     PrecacheResource( "particle", "particles/common/indicators/charge_range_finder.vpcf", context )
 end
 
@@ -19,22 +20,15 @@ end
 
 function papich_e:OnChargeFinish( interrupt )
     local caster = self:GetCaster()
-    local max_duration = self:GetSpecialValueFor( "chargeup_time" )
-    local max_distance = self:GetSpecialValueFor( "max_distance" )
-    local speed = self:GetSpecialValueFor( "charge_speed" )
-    if GetMapName() == "overvodka_5x5" then
-        speed = speed + 500
-    end
-    local charge_duration = max_duration
+    if not caster or caster:IsNull() then return end
     local mod = caster:FindModifierByName( "modifier_papich_e_charge" )
-    if mod then
-        charge_duration = mod:GetElapsedTime()
+    if mod and not mod:IsNull() then
         mod.charge_finish = true
         mod:Destroy()
     end
 
-    if interrupted then return end
-    caster:AddNewModifier( caster, self, "modifier_papich_e", {duration = -1})
+    if interrupt or not caster:IsAlive() then return end
+    caster:AddNewModifier( caster, self, "modifier_papich_e", {duration = 30})
 end
 
 modifier_papich_e_passive = class({})
@@ -64,9 +58,11 @@ function modifier_papich_e_passive:OnIntervalThink()
         return
     end
     if not self:GetParent():IsAlive() then return end
-    if not self.ability or not self.parent or self.parent:IsIllusion() then return end
-    if not self.ability:IsCooldownReady() then
-        self.parent:RemoveModifierByName("modifier_custom_min_health")
+    if not self.ability or (self.ability.IsNull and self.ability:IsNull()) or not self.parent or self.parent:IsNull() or self.parent:IsIllusion() then return end
+    if self.ability:GetLevel() <= 0 or not self.ability:IsCooldownReady() then
+        if self.parent:HasModifier("modifier_custom_min_health") then
+            self.parent:RemoveModifierByName("modifier_custom_min_health")
+        end
         return
     end
 
@@ -106,10 +102,12 @@ function modifier_papich_e_passive:OnIntervalThink()
 		if self.parent:HasModifier("modifier_pantera_r_imprisoned") then
 			self.parent:RemoveModifierByName("modifier_pantera_r_imprisoned")
 		end
+        if self.parent:HasModifier("modifier_peacemaker_r_debuff") then
+            self.parent:RemoveModifierByName("modifier_peacemaker_r_debuff")
+        end
         self.parent:Stop()
         local caster = self:GetParent()
-        local team = caster:GetTeam()
-        local point = 0
+        local point = nil
         local fountainEntities = Entities:FindAllByClassname( "ent_dota_fountain")
         for _,fountainEnt in pairs( fountainEntities ) do
             if fountainEnt:GetTeamNumber() == caster:GetTeamNumber() then
@@ -117,9 +115,12 @@ function modifier_papich_e_passive:OnIntervalThink()
                break
             end
         end
+        if not point and caster.GetAbsOrigin then
+            point = caster:GetAbsOrigin()
+        end
         self.parent:StartGesture(ACT_DOTA_CAST_ABILITY_3)
         self.parent:Purge( true, true, false, true, true )
-        caster:FaceTowards(point)
+        if point then caster:FaceTowards(point) end
         local duration = self:GetAbility():GetSpecialValueFor( "chargeup_time" )
         caster:AddNewModifier(caster, self.ability, "modifier_papich_e_command", {duration = duration + 0.1})
         self.ability:StartCooldown(self.ability:GetCooldown(self.ability:GetLevel() - 1))
@@ -127,7 +128,7 @@ function modifier_papich_e_passive:OnIntervalThink()
         if self.parent:HasModifier("modifier_custom_min_health") then
             self.parent:RemoveModifierByName("modifier_custom_min_health")
         end
-        caster:FaceTowards(point)
+        if point then caster:FaceTowards(point) end
     end
 end
 
@@ -194,20 +195,22 @@ function modifier_papich_e_charge:OnCreated( kv )
 	if not IsServer() then return end
 	self.parent = self:GetParent()
 	self.ability = self:GetAbility()
+	if not IsValid(self.parent, self.ability) then
+		self:Destroy()
+		return
+	end
 	EmitSoundOn( "papich_e_start", self.parent )
 	local sound_cast = "papich_e_plane_start"
 	EmitSoundOn( sound_cast, self.parent )
-	self.speed = self:GetAbility():GetSpecialValueFor( "charge_speed" )
-	self.turn_speed = self:GetAbility():GetSpecialValueFor( "turn_rate" )
-	if not IsServer() then return end
-	self.origin = self.parent:GetOrigin()
+	self.speed = self.ability:GetSpecialValueFor( "charge_speed" )
+	self.turn_speed = self.ability:GetSpecialValueFor( "turn_rate" )
+	self.origin = self.parent:GetAbsOrigin()
 	self.charge_finish = false
 	self.target_angle = self.parent:GetAnglesAsVector().y
 	self.current_angle = self.target_angle
 	self.face_target = true
-	local caster = self:GetParent()
-    local team = caster:GetTeam()
-    self.point = 0
+	local caster = self.parent
+    self.point = caster:GetAbsOrigin()
     local fountainEntities = Entities:FindAllByClassname( "ent_dota_fountain")
     for _,fountainEnt in pairs( fountainEntities ) do
         if fountainEnt:GetTeamNumber() == caster:GetTeamNumber() then
@@ -225,7 +228,10 @@ end
 function modifier_papich_e_charge:OnRemoved()
 	if not IsServer() then return end
 	if not self.charge_finish then
-		self.ability:OnChargeFinish( false )
+		self.charge_finish = true
+		if IsValid(self.ability, self.parent) and self.parent:IsAlive() then
+			self.ability:OnChargeFinish( false )
+		end
 	end
 end
 
@@ -242,7 +248,10 @@ end
 
 
 function modifier_papich_e_charge:SetDirection( location )
-	local dir = ((location-self.parent:GetOrigin())*Vector(1,1,0)):Normalized()
+	local delta = location - self.parent:GetAbsOrigin()
+	delta.z = 0
+	if delta:Length2D() < 1 then return end
+	local dir = delta:Normalized()
 	self.target_angle = VectorToAngles( dir ).y
 	self.face_target = false
 end
@@ -261,6 +270,7 @@ function modifier_papich_e_charge:CheckState()
 end
 
 function modifier_papich_e_charge:OnIntervalThink()
+	if not IsValid(self.parent) then return end
 	self:TurnLogic( FrameTime() )
 	self:SetEffects()
 end
@@ -285,15 +295,18 @@ function modifier_papich_e_charge:TurnLogic( dt )
 end
 
 function modifier_papich_e_charge:PlayEffects1()
+	local owner = self.parent:GetPlayerOwner()
+	if not owner then return end
 	local particle_cast = "particles/common/indicators/charge_range_finder.vpcf"
-	local effect_cast = ParticleManager:CreateParticleForPlayer( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self.parent, self.parent:GetPlayerOwner() )
-	ParticleManager:SetParticleControl( effect_cast, 0, self.parent:GetOrigin() )
+	local effect_cast = ParticleManager:CreateParticleForPlayer( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self.parent, owner )
+	ParticleManager:SetParticleControl( effect_cast, 0, self.parent:GetAbsOrigin() )
 	self:AddParticle(effect_cast, false, false, -1, false, false)
 	self.effect_cast = effect_cast
 	self:SetEffects()
 end
 
 function modifier_papich_e_charge:SetEffects()
+	if not self.effect_cast then return end
 	local target_pos = self.origin + self.parent:GetForwardVector() * self.speed * self:GetElapsedTime()
 	ParticleManager:SetParticleControl( self.effect_cast, 1, target_pos )
 end
@@ -301,8 +314,8 @@ end
 function modifier_papich_e_charge:PlayEffects2()
 	local particle_cast = "particles/units/heroes/hero_primal_beast/primal_beast_onslaught_chargeup.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_POINT_FOLLOW, self.parent )
-	ParticleManager:SetParticleControl( effect_cast, 0, self.parent:GetOrigin() )
-	ParticleManager:SetParticleControlEnt(effect_cast, 1, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
+	ParticleManager:SetParticleControl( effect_cast, 0, self.parent:GetAbsOrigin() )
+	ParticleManager:SetParticleControlEnt(effect_cast, 1, self.parent, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
 	self:AddParticle(effect_cast, false, false, -1, false, false)
 end
 
@@ -317,16 +330,20 @@ function modifier_papich_e:OnCreated()
 	if not IsServer() then return end
 	self.parent = self:GetParent()
 	self.ability = self:GetAbility()
-	self.speed = self:GetAbility():GetSpecialValueFor( "charge_speed" )
-	self.turn_speed = self:GetAbility():GetSpecialValueFor( "turn_rate" )
-	self.return_turn_speed = self:GetAbility():GetSpecialValueFor( "return_turn_rate" )
-	self.gold = self:GetAbility():GetSpecialValueFor( "gold" )
+	if not IsValid(self.parent, self.ability) then
+		self:Destroy()
+		return
+	end
+	self.speed = self.ability:GetSpecialValueFor( "charge_speed" )
+	self.turn_speed = self.ability:GetSpecialValueFor( "turn_rate" )
+	self.return_turn_speed = self.ability:GetSpecialValueFor( "return_turn_rate" )
+	self.gold = self.ability:GetSpecialValueFor( "gold" )
 	self.flight_speed = 1600
 	if GetMapName() == "overvodka_5x5" then
 		self.flight_speed = 2000
 	end
-	self.point = 0
-	self.poss = self:GetParent():GetAbsOrigin()
+	self.poss = self.parent:GetAbsOrigin()
+	self.point = self.poss
 	local fountainEntities = Entities:FindAllByClassname( "ent_dota_fountain")
 	for _,fountainEnt in pairs( fountainEntities ) do
 		if fountainEnt:GetTeamNumber() == self.parent:GetTeamNumber() then
@@ -334,36 +351,46 @@ function modifier_papich_e:OnCreated()
 			break
 		end
     end
-	self:SetDirection( self.point )
     self.k = 0
+	self:SetStackCount(0)
 	self.tree_radius = 240
 	self.height = 50
 	self.duration = 0.3
 	self.target_angle = self.parent:GetAnglesAsVector().y
 	self.current_angle = self.target_angle
 	self.face_target = true
+	self:SetDirection( self.point )
 	self.reached_fountain = false
 	self.return_turn_started = false
 	self.rest_end_time = nil
 	self.return_finish_time = nil
+	self.next_tree_time = 0
+	self.motion_applied = false
 
 	if not self:ApplyHorizontalMotionController() then
 		self:Destroy()
 		return
 	end
-	EmitSoundOn( "papich_e_plane", self:GetCaster() )
+	self.motion_applied = true
+	EmitSoundOn( "papich_e_plane", self.parent )
 	if not global_sounds_muted then
-		EmitSoundOn( "papich_e_fly", self:GetCaster() )
+		EmitSoundOn( "papich_e_fly", self.parent )
 	end
 end
 
 function modifier_papich_e:OnDestroy()
 	if not IsServer() then return end
-	StopSoundOn( "papich_e_plane", self:GetCaster() )
-	StopSoundOn( "papich_e_fly", self:GetCaster() )
-	self.parent:RemoveHorizontalMotionController(self)
-	self.parent:StartGesture(ACT_DOTA_CAST_ABILITY_3_END)
-	FindClearSpaceForUnit( self.parent, self.parent:GetOrigin(), false )
+	if IsValid(self.parent) then
+		StopSoundOn( "papich_e_plane", self.parent )
+		StopSoundOn( "papich_e_fly", self.parent )
+		if self.motion_applied then
+			self.parent:RemoveHorizontalMotionController(self)
+		end
+		if self.parent:IsAlive() then
+			self.parent:StartGesture(ACT_DOTA_CAST_ABILITY_3_END)
+			FindClearSpaceForUnit( self.parent, self.parent:GetAbsOrigin(), false )
+		end
+	end
 end
 
 function modifier_papich_e:DeclareFunctions()
@@ -388,7 +415,8 @@ function modifier_papich_e:CheckState()
 		[MODIFIER_STATE_INVULNERABLE] = true,
 	}
 
-	if not (self.parent:HasTalent("special_bonus_unique_papich_8") and self.k >= 1) then
+	local parent = self:GetParent()
+	if not (parent and not parent:IsNull() and parent:HasTalent("special_bonus_unique_papich_8") and self:GetStackCount() >= 1) then
 		state[MODIFIER_STATE_COMMAND_RESTRICTED] = true
 	end
 
@@ -400,7 +428,10 @@ function modifier_papich_e:GetModifierDisableTurning()
 end
 
 function modifier_papich_e:SetDirection( location )
-	local dir = ((location-self.parent:GetOrigin())*Vector(1,1,0)):Normalized()
+	local delta = location - self.parent:GetAbsOrigin()
+	delta.z = 0
+	if delta:Length2D() < 1 then return end
+	local dir = delta:Normalized()
 	self.target_angle = VectorToAngles( dir ).y
 	self.face_target = false
 end
@@ -422,16 +453,10 @@ function modifier_papich_e:GetModifierModelScale()
 end
 
 function modifier_papich_e:OnOrder( params )
-	if params.unit ~= self:GetParent() then return end
+	if not IsServer() or not IsValid(self.parent) or params.unit ~= self.parent then return end
 	if not self.parent:HasTalent("special_bonus_unique_papich_8") or self.k < 1 then return end
 
-	if params.order_type == DOTA_UNIT_ORDER_MOVE_TO_POSITION then
-		ExecuteOrderFromTable({
-			UnitIndex = self.parent:entindex(),
-			OrderType = DOTA_UNIT_ORDER_MOVE_TO_DIRECTION,
-			Position = params.new_pos,
-		})
-	elseif params.order_type == DOTA_UNIT_ORDER_MOVE_TO_DIRECTION then
+	if params.order_type == DOTA_UNIT_ORDER_MOVE_TO_POSITION or params.order_type == DOTA_UNIT_ORDER_MOVE_TO_DIRECTION then
 		if params.new_pos then
 			self:SetDirection( params.new_pos )
 		end
@@ -466,12 +491,26 @@ function modifier_papich_e:TurnLogic( dt )
 	self.parent:SetLocalAngles( angles.x, self.current_angle, angles.z )
 end
 
-function modifier_papich_e:HitLogic()
-	GridNav:DestroyTreesAroundPoint( self.parent:GetOrigin(), self.tree_radius, false )
+function modifier_papich_e:HitLogic(now)
+	if now < (self.next_tree_time or 0) then return end
+	self.next_tree_time = now + 0.15
+	local pos = self.parent:GetAbsOrigin()
+	if GridNav:IsNearbyTree(pos, self.tree_radius, false) then
+		GridNav:DestroyTreesAroundPoint( pos, self.tree_radius, false )
+	end
+end
+
+local function ClampToWorld(pos, me)
+	local minX, maxX = GetWorldMinX() + 128, GetWorldMaxX() - 128
+	local minY, maxY = GetWorldMinY() + 128, GetWorldMaxY() - 128
+	local x = math.max(minX, math.min(maxX, pos.x))
+	local y = math.max(minY, math.min(maxY, pos.y))
+	return Vector(x, y, GetGroundHeight(Vector(x, y, pos.z), me))
 end
 
 function modifier_papich_e:UpdateHorizontalMotion( me, dt )
-	if self.parent:IsRooted() then
+	if not IsServer() then return end
+	if not IsValid(me) or not me:IsAlive() or me:IsRooted() then
 		self:Destroy()
 		return
 	end
@@ -479,7 +518,7 @@ function modifier_papich_e:UpdateHorizontalMotion( me, dt )
 
 	if self.k == 0 then
 		if not self.reached_fountain then
-			local distance = (self.point - self:GetParent():GetAbsOrigin()):Length2D()
+			local distance = (self.point - me:GetAbsOrigin()):Length2D()
 			if distance < 750 then
 				self.speed = 100
 			else
@@ -492,25 +531,24 @@ function modifier_papich_e:UpdateHorizontalMotion( me, dt )
 				self.rest_end_time = current_time + 4
 				self.return_turn_started = true
 				self:SetDirection( self.poss )
-				self:GetCaster():ModifyGold(self.gold, false, 0)
-				EmitSoundOn( "papich_e_plane_start", self:GetCaster() )
-				self:GetCaster():AddNewModifier(self.parent, self.ability,"modifier_papich_e_heal", { duration = 4 })
+				me:ModifyGold(self.gold, false, 0)
+				EmitSoundOn( "papich_e_plane_start", me )
+				me:AddNewModifier(me, IsValid(self.ability) and self.ability or nil, "modifier_papich_e_heal", { duration = 4 })
 				return
 			end
 
-			self:HitLogic()
+			self:HitLogic(current_time)
 			self:TurnLogic( dt )
-			local nextpos = me:GetOrigin() + me:GetForwardVector() * self.speed * dt
-			me:SetOrigin(nextpos)
+			local nextpos = ClampToWorld(me:GetAbsOrigin() + me:GetForwardVector() * self.speed * dt, me)
+			me:SetAbsOrigin(nextpos)
 			return
 		end
 
 		if current_time < self.rest_end_time then
 			self.speed = 70
-			self:HitLogic( )
 			self:TurnLogic( dt )
-			local nextpos = me:GetOrigin() + me:GetForwardVector() * self.speed * dt
-			me:SetOrigin(nextpos)
+			local nextpos = ClampToWorld(me:GetAbsOrigin() + me:GetForwardVector() * self.speed * dt, me)
+			me:SetAbsOrigin(nextpos)
 			return
 		end
 
@@ -521,23 +559,24 @@ function modifier_papich_e:UpdateHorizontalMotion( me, dt )
 		end
 
 		self.k = 1
-		self.return_finish_time = current_time + ((self.poss - self:GetParent():GetAbsOrigin()):Length2D() / self.flight_speed)
+		self:SetStackCount(1)
+		self.return_finish_time = current_time + ((self.poss - me:GetAbsOrigin()):Length2D() / self.flight_speed)
 	end
 
 	if current_time >= self.return_finish_time then
-		if not self.parent:HasTalent("special_bonus_unique_papich_8") then
-			me:SetOrigin(self.poss)
+		if not me:HasTalent("special_bonus_unique_papich_8") then
+			me:SetAbsOrigin(GetGroundPosition(self.poss, me))
 		end
-		EmitSoundOn( "papich_e_end", self:GetCaster() )
+		EmitSoundOn( "papich_e_end", me )
 		self:Destroy()
 		return
 	end
 
 	self.speed = self.flight_speed
-	self:HitLogic()
+	self:HitLogic(current_time)
 	self:TurnLogic( dt )
-	local nextpos = me:GetOrigin() + me:GetForwardVector() * self.speed * dt
-	me:SetOrigin(nextpos)
+	local nextpos = ClampToWorld(me:GetAbsOrigin() + me:GetForwardVector() * self.speed * dt, me)
+	me:SetAbsOrigin(nextpos)
 end
 
 function modifier_papich_e:OnHorizontalMotionInterrupted()

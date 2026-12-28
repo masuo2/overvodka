@@ -73,10 +73,11 @@ function modifier_misolo_shard_debuff:IsPurgable() return true end
 
 function modifier_misolo_shard_debuff:OnCreated(kv)
     local ability = self:GetAbility()
+    kv = kv or {}
 
     self._txData = self._txData or {}
     self.max_slow = 30
-    self.max_miss = 60
+    self.max_miss = 50
     self.miss = 0
 
     if IsValid(ability) then
@@ -96,10 +97,11 @@ end
 
 function modifier_misolo_shard_debuff:OnRefresh(kv)
     local ability = self:GetAbility()
+    kv = kv or {}
 
     self._txData = self._txData or {}
     self.max_slow = 30
-    self.max_miss = 60
+    self.max_miss = 50
 
     if IsValid(ability) then
         self.max_slow = ability:GetSpecialValueFor("max_slow")
@@ -111,8 +113,11 @@ function modifier_misolo_shard_debuff:OnRefresh(kv)
     end
 
     self:SetStackCount(math.min(self.max_slow, self:GetStackCount() + (tonumber(kv.slow) or 0)))
-    self.miss = math.min(self.max_miss, (self.miss or 0) + (tonumber(kv.miss) or 0))
-    self:SendBuffRefreshToClients()
+    local new_miss = math.min(self.max_miss, (self.miss or 0) + (tonumber(kv.miss) or 0))
+    if new_miss ~= self.miss then
+        self.miss = new_miss
+        self:SendBuffRefreshToClients()
+    end
 end
 
 function modifier_misolo_shard_debuff:AddCustomTransmitterData()

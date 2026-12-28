@@ -7,6 +7,10 @@ function modifier_stariy_lasers_linger_thinker:IsHidden()
 	return true
 end
 
+function modifier_stariy_lasers_linger_thinker:IsPurgable()
+	return false
+end
+
 --------------------------------------------------------------------------------
 
 function modifier_stariy_lasers_linger_thinker:IsAura()
@@ -34,35 +38,58 @@ end
 --------------------------------------------------------------------------------
 
 function modifier_stariy_lasers_linger_thinker:GetAuraRadius()
-	return self.beam_radius
+	return self.beam_radius or 200
 end
 
 --------------------------------------------------------------------------------
 
 function modifier_stariy_lasers_linger_thinker:OnCreated( kv )
-	self.beam_radius = self:GetAbility():GetSpecialValueFor( "beam_radius" )
+	local ability = self:GetAbility()
+	self.beam_radius = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "beam_radius" ) or 200
 	if IsServer() then
-		EmitSoundOn( "n_black_dragon.Fireball.Target", self:GetParent() )
+		local parent = self:GetParent()
+		if not parent or parent:IsNull() then return end
+		if not kv or kv.no_sound ~= 1 then
+			EmitSoundOn( "n_black_dragon.Fireball.Target", parent )
+			self.sound_started = true
+		end
 		self.nFXIndex = ParticleManager:CreateParticle( "particles/creatures/aghanim/staff_beam_linger.vpcf", PATTACH_CUSTOMORIGIN, nil )
-		ParticleManager:SetParticleControl( self.nFXIndex, 0, self:GetParent():GetAbsOrigin() + Vector(0,0,500) )
-		ParticleManager:SetParticleControl( self.nFXIndex, 1, Vector( self.beam_radius, 1, 1 )+ Vector(0,0,500) )
+		ParticleManager:SetParticleControl( self.nFXIndex, 0, parent:GetAbsOrigin() + Vector( 0, 0, 500 ) )
+		ParticleManager:SetParticleControl( self.nFXIndex, 1, Vector( self.beam_radius, 1, 1 ) + Vector( 0, 0, 500 ) )
 	end
 end
 
 --------------------------------------------------------------------------------
 
 function modifier_stariy_lasers_linger_thinker:OnDestroy()
-	if IsServer() then
-		StopSoundOn( "n_black_dragon.Fireball.Target", self:GetParent() )
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	if self.sound_started and parent and not parent:IsNull() then
+		StopSoundOn( "n_black_dragon.Fireball.Target", parent )
+	end
+	self.sound_started = false
+	if self.nFXIndex then
 		ParticleManager:DestroyParticle( self.nFXIndex, false )
-		UTIL_Remove( self:GetParent() )
+		ParticleManager:ReleaseParticleIndex( self.nFXIndex )
+		self.nFXIndex = nil
+	end
+	if parent and not parent:IsNull() then
+		parent:AddNoDraw()
+		Timers:CreateTimer( FrameTime(), function()
+			if parent and not parent:IsNull() then
+				UTIL_Remove( parent )
+			end
+		end )
 	end
 end
 
 --------------------------------------------------------------------------------
 
 function modifier_stariy_lasers_linger_thinker:OnRefresh( kv )
-	self.beam_radius = self:GetAbility():GetSpecialValueFor( "beam_radius" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.beam_radius = ability:GetSpecialValueFor( "beam_radius" )
+	end
 end
 
 --------------------------------------------------------------------------------

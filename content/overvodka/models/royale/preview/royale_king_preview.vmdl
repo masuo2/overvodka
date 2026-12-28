@@ -1,0 +1,49 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc28:version{fb63b6ca-f435-4aa0-a2c7-c66ddc651dca} -->
+{
+    rootNode =
+    {
+        _class = "RootNode"
+        children =
+        [
+            {
+                _class = "RenderMeshList"
+                children =
+                [
+                    {
+                        _class = "RenderMeshFile"
+                        name = "king"
+                        filename = "models/royale/preview/king_mesh.dmx"
+                    },
+                    {
+                        _class = "RenderMeshFile"
+                        name = "knight"
+                        filename = "models/royale/preview/knight_mesh.dmx"
+                    },
+                    {
+                        _class = "RenderMeshFile"
+                        name = "pedestal"
+                        filename = "models/royale/preview/pedestal_mesh.dmx"
+                    },
+                ]
+            },
+            {
+                _class = "AnimationList"
+                children =
+                [
+                    {
+                        _class = "AnimFile"
+                        name = "royale_preview_idle"
+                        source_filename = "models/royale/preview/royale_preview_idle.dmx"
+                        activity_name = "ACT_DOTA_IDLE"
+                        activity_weight = 1
+                        looping = true
+                        is_default_idle_anim = true
+                        start_frame = -1
+                        end_frame = -1
+                        framerate = -1.0
+                    },
+                ]
+            },
+        ]
+    }
+}

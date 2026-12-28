@@ -12,8 +12,9 @@ end
 
 function t2x2_q:OnSpellStart()
     if not IsServer() then return end
-    local target_point = self:GetCursorPosition()
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
+    local target_point = self:GetCursorPosition()
     local radius = self:GetSpecialValueFor("radius")
     GridNav:DestroyTreesAroundPoint( target_point, radius, false )
     FindClearSpaceForUnit(caster, target_point, true)
@@ -39,29 +40,35 @@ function t2x2_q:OnSpellStart()
     }
     local has_shard = caster:HasShard()
     for _, enemy in pairs(enemies) do
-        if has_shard and enemy:IsRealHero() and not enemy:IsIllusion() then
-            heroes = heroes + 1
+        if enemy and not enemy:IsNull() and enemy:IsAlive() then
+            if has_shard and enemy:IsRealHero() and not enemy:IsIllusion() then
+                heroes = heroes + 1
+            end
+            damageTable.victim = enemy
+            enemy:AddNewModifier(caster, self, "modifier_generic_stunned_lua", { duration = stun_duration })
+            ApplyDamage(damageTable)
         end
-        damageTable.victim = enemy
-        enemy:AddNewModifier(caster, self, "modifier_generic_stunned_lua", { duration = stun_duration })
-        ApplyDamage(damageTable)
     end
-    if has_shard and heroes > 0 then
-        local mod = caster:AddNewModifier(caster, self, "modifier_t2x2_q_shard", {duration = self:GetSpecialValueFor("shard_duration")})
-        mod:SetStackCount(heroes)
-        caster:CalculateStatBonus(true)
+    if has_shard and heroes > 0 and caster and not caster:IsNull() and caster:IsAlive() then
+        local mod = caster:AddNewModifier(caster, self, "modifier_t2x2_q_shard", { duration = self:GetSpecialValueFor("shard_duration") })
+        if mod and not mod:IsNull() then
+            mod:SetStackCount(heroes)
+            caster:CalculateStatBonus(true)
+        end
     end
     self:PlayEffects(target_point, radius)
 end
 
 function t2x2_q:PlayEffects(location, radius)
-    EmitSoundOn("t2x2_q_"..RandomInt(1,4), self:GetCaster())
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
+    EmitSoundOn("t2x2_q_"..RandomInt(1,4), caster)
     local particle_cast = "particles/heroes/t2x2/t2x2_q_impact.vpcf"
     local sound_cast = "Hero_Centaur.HoofStomp"
     local effect_cast = ParticleManager:CreateParticle(particle_cast, PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(effect_cast, 0, location)
     ParticleManager:ReleaseParticleIndex(effect_cast)
-    EmitSoundOnLocationWithCaster(location, sound_cast, self:GetCaster())
+    EmitSoundOnLocationWithCaster(location, sound_cast, caster)
 end
 
 modifier_t2x2_q_shard = class({})
@@ -69,7 +76,16 @@ function modifier_t2x2_q_shard:IsHidden() return false end
 function modifier_t2x2_q_shard:IsPurgable() return false end
 
 function modifier_t2x2_q_shard:OnCreated()
-    if not IsServer() then return end
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.strength_per_hero = ability:GetSpecialValueFor("strength_per_hero")
+    else
+        self.strength_per_hero = self.strength_per_hero or 0
+    end
+end
+
+function modifier_t2x2_q_shard:OnRefresh()
+    self:OnCreated()
 end
 
 function modifier_t2x2_q_shard:DeclareFunctions()
@@ -79,5 +95,7 @@ function modifier_t2x2_q_shard:DeclareFunctions()
 end
 
 function modifier_t2x2_q_shard:GetModifierBonusStats_Strength()
-    return self:GetStackCount() * self:GetAbility():GetSpecialValueFor("strength_per_hero")
+    local ability = self:GetAbility()
+    local str = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("strength_per_hero") or (self.strength_per_hero or 0)
+    return self:GetStackCount() * str
 end

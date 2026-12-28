@@ -233,7 +233,7 @@
 			m_ChildRef = resource:"particles/heroes/frisk/frisk_e_alt_slow_light.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/wraith_king_hellfire_slow_new.vpcf"
+			m_ChildRef = resource:"particles/common/debuffs/hellfire/hellfire_slow.vpcf"
 		},
 	]
 }

@@ -9,7 +9,10 @@ function eldzhey_q:Precache( context )
 end
 
 function eldzhey_q:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+
 	local duration = self:GetSpecialValueFor( "illusion_duration" )
 	if GetMapName() == "overvodka_5x5" then
 		duration = duration + self:GetSpecialValueFor( "dota_bonus_duration" )
@@ -18,6 +21,8 @@ function eldzhey_q:OnSpellStart()
 	local incoming = self:GetSpecialValueFor( "illusion_incoming_damage" )
 	local distance = 72
 	local num = self:GetSpecialValueFor( "num" )
+	if num <= 0 or duration <= 0 then return end
+
 	local illusions = OvervodkaCreateIllusions(
 		caster,
 		caster,
@@ -31,34 +36,27 @@ function eldzhey_q:OnSpellStart()
 		false,
 		true
 	)
-	local illusion = illusions[1]
-	self:SetContextThink( DoUniqueString( "eldzhey_q" ),function()
-		illusion:AddNewModifier(
-			caster,
-			self,
-			"modifier_eldzhey_q",
-			{ duration = duration }
-		)
+	if not illusions or #illusions == 0 then return end
 
-		local sound_cast = "tima"
-		EmitSoundOn( sound_cast, illusion )
-
-	end, FrameTime()*2)
-	if num == 2 then
-		local illusion_1 = illusions[2]
-		self:SetContextThink( DoUniqueString( "eldzhey_q" ),function()
-			illusion_1:AddNewModifier(
-				caster,
-				self,
-				"modifier_eldzhey_q",
-				{ duration = duration }
-			)
-
-			local sound_cast = "tima"
-			EmitSoundOn( sound_cast, illusion )
-
-		end, FrameTime()*2)
-	end
+	Timers:CreateTimer( FrameTime() * 2, function()
+		if not caster or caster:IsNull() then return end
+		local ability = (self and not self:IsNull()) and self or nil
+		local sound_played = false
+		for _, illusion in ipairs( illusions ) do
+			if illusion and not illusion:IsNull() and illusion:IsAlive() then
+				illusion:AddNewModifier(
+					caster,
+					ability,
+					"modifier_eldzhey_q",
+					{ duration = duration }
+				)
+				if not sound_played then
+					EmitSoundOn( "tima", illusion )
+					sound_played = true
+				end
+			end
+		end
+	end )
 end
 
 modifier_eldzhey_q = class({})

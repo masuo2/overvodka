@@ -1,4 +1,4 @@
-LinkLuaModifier("modifier_evelone_q", "heroes/evelone/evelone_q", LUA_MODIFIER_MOTION_HORIZONTAL)
+LinkLuaModifier("modifier_evelone_q", "heroes/evelone/evelone_q", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_evelone_q_damage", "heroes/evelone/evelone_q", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_evelone_q_debuff", "heroes/evelone/evelone_q", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_evelone_q_shard", "heroes/evelone/evelone_q", LUA_MODIFIER_MOTION_NONE)
@@ -6,10 +6,10 @@ LinkLuaModifier("modifier_evelone_q_shard", "heroes/evelone/evelone_q", LUA_MODI
 evelone_q = class({})
 
 function evelone_q:Spawn()
-    CustomIndicator:RegisterLinear(self, { range = "range", radius = "hit_radius", clamp_to_cursor = true })
+    if CustomIndicator then
+        CustomIndicator:RegisterLinear(self, { range = "range", radius = "hit_radius", clamp_to_cursor = true })
+    end
 end
-
-num = 0
 
 function evelone_q:Precache(context)
     PrecacheResource( "particle", "particles/heroes/evelone/evelone_q_movement.vpcf", context )
@@ -70,56 +70,83 @@ end
 function modifier_evelone_q_shard:OnHeroKilled( params )
     if not IsServer() then return end
     local parent = self:GetParent()
-    local target = params.target
-    if parent == params.attacker and target:GetTeamNumber() ~= parent:GetTeamNumber() then
-        if self:GetParent():IsIllusion() then return end
-        if not self:GetParent():HasShard() then return end
-        if self:GetAbility():GetMaxAbilityCharges(self:GetAbility():GetLevel()) > self:GetAbility():GetCurrentAbilityCharges() then
-            self:GetAbility():SetCurrentAbilityCharges(self:GetAbility():GetCurrentAbilityCharges()+1)
-        end
-        if self:GetAbility():GetCurrentAbilityCharges() >= self:GetAbility():GetMaxAbilityCharges(self:GetAbility():GetLevel()) then
-            self:GetAbility():RefreshCharges()
-        end
-        if self:GetAbility():GetMaxAbilityCharges(self:GetAbility():GetLevel()) == 0 then
-            self:GetAbility():EndCooldown()
+    local ability = self:GetAbility()
+    local target = params and params.target
+    local attacker = params and params.attacker
+    if not parent or parent:IsNull() or not ability or ability:IsNull() then return end
+    if not target or target:IsNull() or not attacker or attacker:IsNull() then return end
+    if parent == attacker and target:GetTeamNumber() ~= parent:GetTeamNumber() then
+        if parent:IsIllusion() then return end
+        if not parent:HasShard() then return end
+        local level = ability:GetLevel()
+        if level < 1 then return end
+        local max_charges = ability:GetMaxAbilityCharges(level)
+        if max_charges > 0 then
+            local cur_charges = ability:GetCurrentAbilityCharges()
+            if max_charges > cur_charges then
+                ability:SetCurrentAbilityCharges(cur_charges + 1)
+            end
+            if ability:GetCurrentAbilityCharges() >= max_charges then
+                ability:RefreshCharges()
+            end
+        else
+            ability:EndCooldown()
         end
     end
 end
 
 function evelone_q:OnSpellStart()
     if not IsServer() then return end
-    local point = self:GetCursorPosition()
-    if point == self:GetCaster():GetAbsOrigin() then
-        point = point + self:GetCaster():GetForwardVector()
-    end
-    local direction = point - self:GetCaster():GetAbsOrigin()
-    local length = direction:Length2D()
-    direction.z = 0
-    direction = direction:Normalized()
-    local speed = self:GetSpecialValueFor("speed")
-    local distance = math.min(length, self:GetSpecialValueFor("range"))
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
 
-    self:GetCaster():AddNewModifier(self:GetCaster(), self, "modifier_evelone_q", {duration = distance/speed})
-    self:GetCaster():AddNewModifier(
-        self:GetCaster(),
+    local origin = caster:GetAbsOrigin()
+    local point = self:GetCursorPosition()
+    local direction = point - origin
+    direction.z = 0
+    local length = direction:Length2D()
+    if length < 1 then
+        direction = caster:GetForwardVector()
+        direction.z = 0
+        if direction:Length2D() < 0.001 then
+            direction = Vector(1, 0, 0)
+        else
+            direction = direction:Normalized()
+        end
+        length = 1
+    else
+        direction = direction:Normalized()
+    end
+
+    local speed = self:GetSpecialValueFor("speed")
+    if speed <= 0 then speed = 2000 end
+    local range = self:GetSpecialValueFor("range")
+    local distance = math.min(length, range)
+    local duration = math.max(distance / speed, FrameTime())
+
+    caster:AddNewModifier(caster, self, "modifier_evelone_q", {duration = duration})
+    caster:AddNewModifier(
+        caster,
         self,
         "modifier_generic_knockback_lua",
         {
             direction_x = direction.x,
             direction_y = direction.y,
             distance = distance,
-            duration = distance/speed,
+            duration = duration,
         }
     )
-    if num == 0 then
-        self:GetCaster():EmitSound("evelone_q_1")
-        num = 1
-    elseif num == 1 then
-        self:GetCaster():EmitSound("evelone_q_2")
-        num = 2
-    elseif num == 2 then
-        self:GetCaster():EmitSound("evelone_q_3")
-        num = 0
+
+    local sound_idx = self._sound_idx or 0
+    if sound_idx == 0 then
+        caster:EmitSound("evelone_q_1")
+        self._sound_idx = 1
+    elseif sound_idx == 1 then
+        caster:EmitSound("evelone_q_2")
+        self._sound_idx = 2
+    else
+        caster:EmitSound("evelone_q_3")
+        self._sound_idx = 0
     end
 end
 
@@ -132,20 +159,40 @@ function modifier_evelone_q:GetAuraSearchTeam() return DOTA_UNIT_TARGET_TEAM_ENE
 function modifier_evelone_q:GetAuraSearchType() return DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO end
 function modifier_evelone_q:GetAuraSearchFlags() return DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES end
 function modifier_evelone_q:GetModifierAura() return "modifier_evelone_q_damage" end
-function modifier_evelone_q:GetAuraRadius() return self:GetAbility():GetSpecialValueFor("hit_radius") end
-function modifier_evelone_q:OnCreated()
-    if not IsServer() then return end
-    local base_damage = self:GetAbility():GetSpecialValueFor("base_damage")
-    self.percent_damage = self:GetAbility():GetSpecialValueFor("attack_damage")
-    self.damage = base_damage
-    local effect
-    if self:GetParent():HasModifier("modifier_evelone_r") then
-        effect = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_cast_ultimate.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    else
-        effect = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+function modifier_evelone_q:GetAuraRadius()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        return ability:GetSpecialValueFor("hit_radius")
     end
-    ParticleManager:SetParticleControl(effect, 0, self:GetParent():GetAbsOrigin())
+    return self.hit_radius or 0
+end
+
+function modifier_evelone_q:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.hit_radius = ability:GetSpecialValueFor("hit_radius")
+        self.damage = ability:GetSpecialValueFor("base_damage")
+        self.percent_damage = ability:GetSpecialValueFor("attack_damage")
+    else
+        self.hit_radius = 0
+        self.damage = 0
+        self.percent_damage = 0
+    end
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local effect
+    if parent:HasModifier("modifier_evelone_r") then
+        effect = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_cast_ultimate.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    else
+        effect = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    end
+    ParticleManager:SetParticleControl(effect, 0, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(effect)
+end
+
+function modifier_evelone_q:OnRefresh()
+    self:OnCreated()
 end
 
 function modifier_evelone_q:DeclareFunctions()
@@ -159,18 +206,21 @@ end
 
 function modifier_evelone_q:GetModifierDamageOutgoing_Percentage( params )
 	if IsServer() then
-		return self.percent_damage
+		return self.percent_damage or 0
 	end
 end
 
 function modifier_evelone_q:GetModifierPreAttack_BonusDamage( params )
 	if IsServer() then
-		return self.damage * 100 / ( 100 + self.percent_damage )
+		local denom = 100 + (self.percent_damage or 0)
+		if denom == 0 then return 0 end
+		return (self.damage or 0) * 100 / denom
 	end
 end
 
 function modifier_evelone_q:GetEffectName()
-    if self:GetParent():HasModifier("modifier_evelone_r") then
+    local parent = self:GetParent()
+    if parent and not parent:IsNull() and parent:HasModifier("modifier_evelone_r") then
         return "particles/heroes/evelone/evelone_q_movement_ultimate.vpcf"
     end
     return "particles/heroes/evelone/evelone_q_movement.vpcf"
@@ -178,13 +228,17 @@ end
 
 function modifier_evelone_q:OnDestroy()
     if not IsServer() then return end
-    FindClearSpaceForUnit(self:GetParent(), self:GetParent():GetAbsOrigin(), true)
-    ExecuteOrderFromTable({
-        UnitIndex = self:GetCaster():entindex(),
-        OrderType = DOTA_UNIT_ORDER_ATTACK_MOVE,
-        Position = self:GetCaster():GetAbsOrigin(),
-        Queue = true,
-    })
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
+    if parent:IsAlive() then
+        ExecuteOrderFromTable({
+            UnitIndex = parent:entindex(),
+            OrderType = DOTA_UNIT_ORDER_ATTACK_MOVE,
+            Position = parent:GetAbsOrigin(),
+            Queue = true,
+        })
+    end
 end
 
 modifier_evelone_q_damage = class({})
@@ -195,26 +249,49 @@ function modifier_evelone_q_damage:OnCreated()
 	if not IsServer() then return end
     local parent = self:GetParent()
     local caster = self:GetCaster()
-	local duration = self:GetAbility():GetSpecialValueFor("duration")
-    local hit_blood
+    local ability = self:GetAbility()
+    if not parent or parent:IsNull() or not caster or caster:IsNull() or not ability or ability:IsNull() then return end
+    if not parent:IsAlive() then return end
+	local duration = ability:GetSpecialValueFor("duration")
     if not parent:IsDebuffImmune() then
-        parent:AddNewModifier(caster, self:GetAbility(), "modifier_evelone_q_debuff", { duration = duration * (1 - parent:GetStatusResistance()) })
+        local debuff_duration = duration * (1 - parent:GetStatusResistance())
+        if debuff_duration > 0 then
+            parent:AddNewModifier(caster, ability, "modifier_evelone_q_debuff", { duration = debuff_duration })
+        end
     end
+    local hit_blood
     if caster:HasModifier("modifier_evelone_r") then
-        hit_blood = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_impact_ultimate.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+        hit_blood = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_impact_ultimate.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     else
-        hit_blood = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+        hit_blood = ParticleManager:CreateParticle("particles/heroes/evelone/evelone_q_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     end
     ParticleManager:SetParticleControl(hit_blood, 0, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(hit_blood)
-	self:GetParent():EmitSound("evelone_q_knife")
-    caster:PerformAttack(parent, true, true, true, true, false, false, true)
+	parent:EmitSound("evelone_q_knife")
+    if caster:IsAlive() and parent:IsAlive() then
+        caster:PerformAttack(parent, true, true, true, true, false, false, true)
+    end
 end
 
 modifier_evelone_q_debuff = class({})
 
 function modifier_evelone_q_debuff:IsPurgable()
     return true
+end
+
+function modifier_evelone_q_debuff:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.armor = ability:GetSpecialValueFor("armor")
+        self.slowing = ability:GetSpecialValueFor("slowing")
+    else
+        self.armor = 0
+        self.slowing = 0
+    end
+end
+
+function modifier_evelone_q_debuff:OnRefresh()
+    self:OnCreated()
 end
 
 function modifier_evelone_q_debuff:DeclareFunctions()
@@ -227,9 +304,9 @@ function modifier_evelone_q_debuff:DeclareFunctions()
 end
 
 function modifier_evelone_q_debuff:GetModifierPhysicalArmorBonus()
-    return self:GetAbility():GetSpecialValueFor("armor")
+    return self.armor or 0
 end
 
 function modifier_evelone_q_debuff:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("slowing")
+    return self.slowing or 0
 end

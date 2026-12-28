@@ -4,6 +4,72 @@ LinkLuaModifier("modifier_silvername_r_facet_1_scepter",   "heroes/silvername/si
 
 silvername_r_facet_1 = class({})
 
+local FORBIDDEN_SOLDIER_ITEMS = {
+    item_rapier = true,
+    item_ward_dispenser = true,
+    item_gem = true,
+    item_refresher = true,
+    item_lesh = true,
+    item_moon_shard = true,
+    item_hand_of_midas = true,
+    item_bablokrad = true,
+}
+
+local function _CopySoldierItems(fromHero, toHero)
+    if not fromHero or fromHero:IsNull() or not toHero or toHero:IsNull() then return end
+
+    for itemSlot = 0, 5 do
+        local item = fromHero:GetItemInSlot(itemSlot)
+        if item and not item:IsNull() then
+            local name = item:GetName()
+            if not FORBIDDEN_SOLDIER_ITEMS[name] and item:IsPermanent() then
+                local newItem = CreateItem(name, nil, nil)
+                if newItem and not newItem:IsNull() then
+                    local added = toHero:AddItem(newItem)
+                    if not added or added:IsNull() or added:GetParent() ~= toHero then
+                        if not newItem:IsNull() then
+                            UTIL_Remove(newItem)
+                        end
+                    else
+                        if item:GetCurrentCharges() > 0 then
+                            added:SetCurrentCharges(item:GetCurrentCharges())
+                        end
+                        local addedSlot = added:GetItemSlot()
+                        if addedSlot and addedSlot >= 0 and addedSlot ~= itemSlot then
+                            toHero:SwapItems(addedSlot, itemSlot)
+                        end
+                        added:SetSellable(false)
+                        added:SetDroppable(false)
+                        added:SetShareability(ITEM_FULLY_SHAREABLE)
+                        added:SetPurchaser(nil)
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function _DeferredRemoveSoldier(soldier)
+    if not soldier or soldier:IsNull() then return end
+    if soldier._overvodka_removing then return end
+    soldier._overvodka_removing = true
+
+    soldier:SetForceAttackTarget(nil)
+    for slot = 0, 8 do
+        local item = soldier:GetItemInSlot(slot)
+        if item and not item:IsNull() then
+            UTIL_Remove(item)
+        end
+    end
+    soldier:AddNoDraw()
+
+    Timers:CreateTimer(FrameTime(), function()
+        if soldier and not soldier:IsNull() then
+            UTIL_Remove(soldier)
+        end
+    end)
+end
+
 
 
 function silvername_r_facet_1:IsStealable() return true end
@@ -25,7 +91,7 @@ function modifier_silvername_r_facet_1_scepter:OnCreated()
 
     self.next_spawn_time = GameRules:GetGameTime()
 
-    self:StartIntervalThink(0.1)
+    self:StartIntervalThink(0.25)
 end
 
 function modifier_silvername_r_facet_1_scepter:OnRefresh()
@@ -98,7 +164,6 @@ function silvername_r_facet_1:SpawnScepterSoldier(caster)
 
     soldier:SetOwner(caster)
     soldier:SetControllableByPlayer(caster:GetPlayerOwnerID(), false)
-    soldier:SetHasInventory(false)
     soldier:RemoveModifierByName("modifier_fountain_invulnerability")
     soldier:SetCanSellItems(false)
     soldier:SetAttackCapability(DOTA_UNIT_CAP_MELEE_ATTACK)
@@ -107,43 +172,14 @@ function silvername_r_facet_1:SpawnScepterSoldier(caster)
     soldier.IsTempestDouble = function() return true end
     soldier:SetRenderColor(255, 255, 0)
 
-    local damage_min = caster:GetBaseDamageMin() * (self:GetSpecialValueFor("damage") / 100)
-    local damage_max = caster:GetBaseDamageMax() * (self:GetSpecialValueFor("damage") / 100) 
+    local damage_pct = (self:GetSpecialValueFor("damage") or 100) / 100
+    local damage_min = caster:GetBaseDamageMin() * damage_pct
+    local damage_max = caster:GetBaseDamageMax() * damage_pct
     soldier:SetBaseDamageMin(damage_min)
     soldier:SetBaseDamageMax(damage_max)
 
-    for itemSlot = 0, 16 do
-        local item = caster:GetItemInSlot(itemSlot)
-        if item then
-            local name = item:GetName()
-            if name ~= "item_rapier"
-                and name ~= "item_ward_dispenser"
-                and name ~= "item_gem"
-                and name ~= "item_refresher"
-                and name ~= "item_lesh"
-                and name ~= "item_moon_shard"
-                and name ~= "item_hand_of_midas"
-                and name ~= "item_bablokrad"
-                and item:IsPermanent()
-            then
-                local newItem = CreateItem(name, nil, nil)
-                if newItem then
-                    soldier:AddItem(newItem)
-
-                    if item:GetCurrentCharges() > 0 then
-                        newItem:SetCurrentCharges(item:GetCurrentCharges())
-                    end
-
-                    soldier:SwapItems(newItem:GetItemSlot(), itemSlot)
-
-                    newItem:SetSellable(false)
-                    newItem:SetDroppable(false)
-                    newItem:SetShareability(ITEM_FULLY_SHAREABLE)
-                    newItem:SetPurchaser(nil)
-                end
-            end
-        end
-    end
+    _CopySoldierItems(caster, soldier)
+    soldier:SetHasInventory(false)
 
     soldier:AddNewModifier(caster, self, "modifier_silvername_r_facet_1_soldier", {
         duration         = scepter_duration,
@@ -157,16 +193,26 @@ end
 
 
 function silvername_r_facet_1:OnAbilityPhaseStart()
-    if not IsServer() then return end
-    self:GetCaster():EmitSound("Hero_MonkeyKing.FurArmy.Channel")
-    self.castHandle = ParticleManager:CreateParticle("particles/silvername_r_facet_1_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
+    if not IsServer() then return true end
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return false end
+    if self.castHandle then
+        ParticleManager:DestroyParticle(self.castHandle, true)
+        ParticleManager:ReleaseParticleIndex(self.castHandle)
+        self.castHandle = nil
+    end
+    caster:EmitSound("Hero_MonkeyKing.FurArmy.Channel")
+    self.castHandle = ParticleManager:CreateParticle("particles/silvername_r_facet_1_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     return true
 end
 
 function silvername_r_facet_1:OnAbilityPhaseInterrupted()
     if not IsServer() then return end
 
-    self:GetCaster():StopSound("Hero_MonkeyKing.FurArmy.Channel")
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        caster:StopSound("Hero_MonkeyKing.FurArmy.Channel")
+    end
 
     if self.castHandle then
         ParticleManager:DestroyParticle(self.castHandle, true)
@@ -196,6 +242,72 @@ end
 
 
 modifier_silvername_r_facet_1 = class({})
+
+local FORBIDDEN_SOLDIER_ITEMS = {
+    item_rapier = true,
+    item_ward_dispenser = true,
+    item_gem = true,
+    item_refresher = true,
+    item_lesh = true,
+    item_moon_shard = true,
+    item_hand_of_midas = true,
+    item_bablokrad = true,
+}
+
+local function _CopySoldierItems(fromHero, toHero)
+    if not fromHero or fromHero:IsNull() or not toHero or toHero:IsNull() then return end
+
+    for itemSlot = 0, 5 do
+        local item = fromHero:GetItemInSlot(itemSlot)
+        if item and not item:IsNull() then
+            local name = item:GetName()
+            if not FORBIDDEN_SOLDIER_ITEMS[name] and item:IsPermanent() then
+                local newItem = CreateItem(name, nil, nil)
+                if newItem and not newItem:IsNull() then
+                    local added = toHero:AddItem(newItem)
+                    if not added or added:IsNull() or added:GetParent() ~= toHero then
+                        if not newItem:IsNull() then
+                            UTIL_Remove(newItem)
+                        end
+                    else
+                        if item:GetCurrentCharges() > 0 then
+                            added:SetCurrentCharges(item:GetCurrentCharges())
+                        end
+                        local addedSlot = added:GetItemSlot()
+                        if addedSlot and addedSlot >= 0 and addedSlot ~= itemSlot then
+                            toHero:SwapItems(addedSlot, itemSlot)
+                        end
+                        added:SetSellable(false)
+                        added:SetDroppable(false)
+                        added:SetShareability(ITEM_FULLY_SHAREABLE)
+                        added:SetPurchaser(nil)
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function _DeferredRemoveSoldier(soldier)
+    if not soldier or soldier:IsNull() then return end
+    if soldier._overvodka_removing then return end
+    soldier._overvodka_removing = true
+
+    soldier:SetForceAttackTarget(nil)
+    for slot = 0, 8 do
+        local item = soldier:GetItemInSlot(slot)
+        if item and not item:IsNull() then
+            UTIL_Remove(item)
+        end
+    end
+    soldier:AddNoDraw()
+
+    Timers:CreateTimer(FrameTime(), function()
+        if soldier and not soldier:IsNull() then
+            UTIL_Remove(soldier)
+        end
+    end)
+end
 
 function modifier_silvername_r_facet_1:IsPurgable() return false end
 function modifier_silvername_r_facet_1:IsDebuff()   return false end
@@ -247,17 +359,15 @@ function modifier_silvername_r_facet_1:OnDestroy()
 
     if self.soldiers then
         for _, soldier in ipairs(self.soldiers) do
-            if soldier and not soldier:IsNull() then
-                soldier:SetForceAttackTarget(nil)
-                soldier:ForceKill(false)
-                UTIL_Remove(soldier)
-            end
+            _DeferredRemoveSoldier(soldier)
         end
+        self.soldiers = nil
     end
 
     if self.particleHandler then
-      ParticleManager:DestroyParticle(self.particleHandler, false)
-      ParticleManager:ReleaseParticleIndex(self.particleHandler)
+        ParticleManager:DestroyParticle(self.particleHandler, false)
+        ParticleManager:ReleaseParticleIndex(self.particleHandler)
+        self.particleHandler = nil
     end
 end
 
@@ -291,7 +401,6 @@ function modifier_silvername_r_facet_1:CreateRing(radius, count)
         if soldier then
             soldier:SetOwner(self.caster)
             soldier:SetControllableByPlayer(self.caster:GetPlayerOwnerID(), false)
-            soldier:SetHasInventory(false)
             soldier:RemoveModifierByName("modifier_fountain_invulnerability")
             soldier:SetCanSellItems(false)
             soldier:SetAttackCapability( DOTA_UNIT_CAP_MELEE_ATTACK )
@@ -300,12 +409,14 @@ function modifier_silvername_r_facet_1:CreateRing(radius, count)
             soldier.IsTempestDouble = function() return true end
             soldier:SetRenderColor(255, 255, 0)
 
-            local damage_min = self.caster:GetBaseDamageMin() * (self.ability:GetSpecialValueFor("damage") / 100)
-            local damage_max = self.caster:GetBaseDamageMax() * (self.ability:GetSpecialValueFor("damage") / 100) 
+            local damage_pct = (self.ability and not self.ability:IsNull() and self.ability:GetSpecialValueFor("damage") or 100) / 100
+            local damage_min = self.caster:GetBaseDamageMin() * damage_pct
+            local damage_max = self.caster:GetBaseDamageMax() * damage_pct
             soldier:SetBaseDamageMin(damage_min)
             soldier:SetBaseDamageMax(damage_max)
 
             self:CopyAttackItems(self.caster, soldier)
+            soldier:SetHasInventory(false)
 
             soldier:AddNewModifier(self.caster, self.ability, "modifier_silvername_r_facet_1_soldier", {
                 radius          = radius,
@@ -319,27 +430,7 @@ function modifier_silvername_r_facet_1:CreateRing(radius, count)
 end
 
 function modifier_silvername_r_facet_1:CopyAttackItems(fromHero, toHero)
-    if not fromHero or fromHero:IsNull() or not toHero or toHero:IsNull() then return end
-
-    for itemSlot = 0,16 do
-        local itemName = fromHero:GetItemInSlot(itemSlot)
-        if itemName then 
-            if itemName:GetName() ~= "item_rapier" and itemName:GetName() ~= "item_ward_dispenser" and itemName:GetName() ~= "item_gem" and itemName:GetName() ~= "item_refresher" and itemName:GetName() ~= "item_lesh" and itemName:GetName() ~= "item_moon_shard" and itemName:GetName() ~= "item_hand_of_midas" and itemName:GetName() ~= "item_bablokrad" and itemName:IsPermanent() then
-                local newItem = CreateItem(itemName:GetName(), nil, nil)
-                toHero:AddItem(newItem)
-                if itemName and itemName:GetCurrentCharges() > 0 and newItem and not newItem:IsNull() then
-                    newItem:SetCurrentCharges(itemName:GetCurrentCharges())
-                end
-                if newItem and not newItem:IsNull() then
-                    toHero:SwapItems(newItem:GetItemSlot(), itemSlot)
-                end
-                newItem:SetSellable(false)
-                newItem:SetDroppable(false)
-                newItem:SetShareability( ITEM_FULLY_SHAREABLE )
-                newItem:SetPurchaser( nil )
-            end
-        end
-    end
+    _CopySoldierItems(fromHero, toHero)
 end
 
 
@@ -353,6 +444,7 @@ function modifier_silvername_r_facet_1_soldier:GetStatusEffectName()
 end
 
 function modifier_silvername_r_facet_1_soldier:OnCreated(kv)
+    kv = kv or {}
     self.parent  = self:GetParent()
     self.caster  = self:GetCaster()
     self.ability = self:GetAbility()
@@ -392,6 +484,8 @@ function modifier_silvername_r_facet_1_soldier:OnCreated(kv)
     self.fixed_attack_rate = self.attack_interval
 
     if not IsServer() then return end
+    
+    self.parent:AddNewModifier(self.caster, self.ability, "modifier_weaver_geminate_attack_bonus", {})
 
     self.w_ability          = nil
     self.gold_steal_amount  = 0
@@ -411,16 +505,19 @@ function modifier_silvername_r_facet_1_soldier:OnCreated(kv)
         end
     end
 
-    if self.caster and not self.caster:IsNull() then
+    if not self.follow_mode and self.caster and not self.caster:IsNull() then
         local center = self.caster:GetAbsOrigin()
         local ground = GetGroundPosition(center, self.parent)
         self.parent:SetAbsOrigin(ground)
     end
 
     self.spawn_time = GameRules:GetGameTime()
+    self.next_search_time = 0
+    self.settled = false
+    self.think_throttled = false
     self.parent:SetForceAttackTarget(nil)
 
-    self:StartIntervalThink(FrameTime())
+    self:StartIntervalThink(self.follow_mode and 0.05 or FrameTime())
 end
 
 function modifier_silvername_r_facet_1_soldier:OnIntervalThink()
@@ -443,58 +540,67 @@ function modifier_silvername_r_facet_1_soldier:OnIntervalThink()
         end
     end
 
+    local now = GameRules:GetGameTime()
     local angle_rad = math.rad(self.angle_deg)
-    local elapsed   = GameRules:GetGameTime() - (self.spawn_time or GameRules:GetGameTime())
+    local elapsed   = now - (self.spawn_time or now)
     local t         = 1.0
 
     if self.run_out_duration > 0 then
         t = math.min(math.max(elapsed / self.run_out_duration, 0), 1)
     end
 
-    local pos
+    local ground
+    if self.static_mode and self.settled then
+        ground = self.settled_ground or self.parent:GetAbsOrigin()
+    else
+        local pos
 
-    if self.follow_mode then
-        local center = self.follow_target:GetAbsOrigin()
-        local current_radius = self.radius
+        if self.follow_mode then
+            local center = self.follow_target:GetAbsOrigin()
+            local dx = math.cos(angle_rad) * self.radius
+            local dy = math.sin(angle_rad) * self.radius
+            pos = center + Vector(dx, dy, 0)
+        elseif self.static_mode then
+            if not self.static_anchor then
+                local center0 = self.caster:GetAbsOrigin()
+                local dx      = math.cos(angle_rad) * self.radius
+                local dy      = math.sin(angle_rad) * self.radius
+                self.static_anchor = center0 + Vector(dx, dy, 0)
+            end
 
-        local dx = math.cos(angle_rad) * current_radius
-        local dy = math.sin(angle_rad) * current_radius
-
-        pos = center + Vector(dx, dy, 0)
-
-    elseif self.static_mode then
-        if not self.static_anchor then
-            local center0 = self.caster:GetAbsOrigin()
-            local dx      = math.cos(angle_rad) * self.radius
-            local dy      = math.sin(angle_rad) * self.radius
-            self.static_anchor = center0 + Vector(dx, dy, 0)
-        end
-
-        if t < 1.0 then
-            local center_run = self.caster:GetAbsOrigin()
-            local dx = math.cos(angle_rad) * (self.radius * t)
-            local dy = math.sin(angle_rad) * (self.radius * t)
-            pos = center_run + Vector(dx, dy, 0)
+            if t < 1.0 then
+                local center_run = self.caster:GetAbsOrigin()
+                local dx = math.cos(angle_rad) * (self.radius * t)
+                local dy = math.sin(angle_rad) * (self.radius * t)
+                pos = center_run + Vector(dx, dy, 0)
+            else
+                pos = self.static_anchor
+            end
         else
-            pos = self.static_anchor
+            local center = self.caster:GetAbsOrigin()
+            local current_radius = self.radius * t
+            local dx = math.cos(angle_rad) * current_radius
+            local dy = math.sin(angle_rad) * current_radius
+            pos = center + Vector(dx, dy, 0)
         end
-    else
-        local center = self.caster:GetAbsOrigin()
-        local current_radius = self.radius * t
 
-        local dx = math.cos(angle_rad) * current_radius
-        local dy = math.sin(angle_rad) * current_radius
+        ground = GetGroundPosition(pos, self.parent)
+        self.parent:SetAbsOrigin(ground)
 
-        pos = center + Vector(dx, dy, 0)
-    end
+        if self.follow_mode then
+            self.parent:FaceTowards(self.follow_target:GetAbsOrigin())
+        else
+            self.parent:FaceTowards(self.caster:GetAbsOrigin())
+        end
 
-    local ground = GetGroundPosition(pos, self.parent)
-    self.parent:SetAbsOrigin(ground)
-
-    if self.follow_mode then
-        self.parent:FaceTowards(self.follow_target:GetAbsOrigin())
-    else
-        self.parent:FaceTowards(self.caster:GetAbsOrigin())
+        if self.static_mode and t >= 1.0 then
+            self.settled = true
+            self.settled_ground = ground
+            self:StartIntervalThink(0.2)
+        elseif not self.static_mode and not self.follow_mode and t >= 1.0 and not self.think_throttled then
+            self.think_throttled = true
+            self:StartIntervalThink(0.05)
+        end
     end
 
     if not self.follow_mode and not self.static_mode and t < 0.9 then
@@ -517,6 +623,11 @@ function modifier_silvername_r_facet_1_soldier:OnIntervalThink()
         self.disarmed = false
         self:ForceRefresh()
     end
+
+    if now < (self.next_search_time or 0) then
+        return
+    end
+    self.next_search_time = now + 0.2
 
     local range         = self.parent:Script_GetAttackRange()
     local search_radius = range
@@ -563,10 +674,7 @@ end
 
 function modifier_silvername_r_facet_1_soldier:OnDestroy()
     if not IsServer() then return end
-    if self.parent and not self.parent:IsNull() then
-        self.parent:SetForceAttackTarget(nil)
-        UTIL_Remove(self.parent)
-    end
+    _DeferredRemoveSoldier(self.parent)
 end
 
 function modifier_silvername_r_facet_1_soldier:CheckState()
@@ -600,6 +708,8 @@ end
 function modifier_silvername_r_facet_1_soldier:OnAttackLanded(keys)
     if not IsServer() then return end
 
+    if not self.parent or self.parent:IsNull() then return end
+    if not self.caster or self.caster:IsNull() then return end
     if keys.attacker ~= self.parent then return end
     if not self.w_ability then return end
 

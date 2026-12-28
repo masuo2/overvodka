@@ -46,12 +46,18 @@ function modifier_amor_q:OnCreated()
         self.has_facet = 0
     end
 
-    self.mod = caster:AddNewModifier(caster, ability, "modifier_item_vindicators_axe", {})
+    if self.mod and not self.mod:IsNull() then
+        self.mod:Destroy()
+    end
+    local rem_dur = self:GetRemainingTime()
+    self.mod = caster:AddNewModifier(caster, ability, "modifier_item_vindicators_axe", rem_dur > 0 and { duration = rem_dur } or {})
 
     if self.has_facet == 1 then
         self._last_drop = caster:GetAbsOrigin()
         self:StartIntervalThink(self.trail_interval)
         self:_DropTrail()
+    else
+        self:StartIntervalThink(-1)
     end
 end
 
@@ -60,6 +66,31 @@ function modifier_amor_q:OnRefresh()
     if not ability or ability:IsNull() then return end
 
     self.bonus_speed = ability:GetSpecialValueFor("bonus_speed") or 0
+    self.has_facet = (ability:GetSpecialValueFor("has_facet") or 0)
+    self.trail_duration = ability:GetSpecialValueFor("trail_duration") or 0
+
+    if not IsServer() then return end
+
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
+
+    local ult = caster:FindAbilityByName("amor_ultimate")
+    if (not ult or ult:IsNull()) or (ult:GetLevel() <= 0) then
+        self.has_facet = 0
+    end
+
+    if self.mod and not self.mod:IsNull() then
+        self.mod:Destroy()
+    end
+    local rem_dur = self:GetRemainingTime()
+    self.mod = caster:AddNewModifier(caster, ability, "modifier_item_vindicators_axe", rem_dur > 0 and { duration = rem_dur } or {})
+
+    if self.has_facet == 1 then
+        self._last_drop = self._last_drop or caster:GetAbsOrigin()
+        self:StartIntervalThink(self.trail_interval)
+    else
+        self:StartIntervalThink(-1)
+    end
 end
 
 function modifier_amor_q:OnDestroy()
@@ -116,6 +147,8 @@ function modifier_amor_q:_DropTrail()
         end
     end
 
+    if (self.trail_duration or 0) <= 0 then return end
+
     self._last_drop = pos
 
     CreateModifierThinker(
@@ -139,7 +172,7 @@ function modifier_amor_q_trail_thinker:OnCreated()
     if not ability or ability:IsNull() then return end
 
     self.radius = ability:GetSpecialValueFor("trail_radius") or 200
-    self.apply_interval = 0.1
+    self.apply_interval = 0.2
     self.debuff_dur = 1
 
     if not IsServer() then return end
@@ -149,7 +182,7 @@ function modifier_amor_q_trail_thinker:OnCreated()
 
     local p = ParticleManager:CreateParticle("particles/heroes/amor/amor_q_trail.vpcf", PATTACH_ABSORIGIN, parent)
     ParticleManager:SetParticleControl(p, 0, parent:GetAbsOrigin())
-    ParticleManager:SetParticleControl(p, 1, Vector(200,200,200))
+    ParticleManager:SetParticleControl(p, 1, Vector(self.radius, self.radius, self.radius))
     self:AddParticle(p, false, false, -1, false, false)
 
 	if RandomInt(1, 2) == 1 then
@@ -158,6 +191,7 @@ function modifier_amor_q_trail_thinker:OnCreated()
 		self:AddParticle(p2, false, false, -1, false, false)
 	end
 
+    self:OnIntervalThink()
     self:StartIntervalThink(self.apply_interval)
 end
 
@@ -167,9 +201,10 @@ function modifier_amor_q_trail_thinker:OnIntervalThink()
     local caster = self:GetCaster()
     local parent = self:GetParent()
     local q_ability = self:GetAbility()
-    if not caster or caster:IsNull() then return end
-    if not parent or parent:IsNull() then return end
-    if not q_ability or q_ability:IsNull() then return end
+    if not caster or caster:IsNull() or not parent or parent:IsNull() or not q_ability or q_ability:IsNull() then
+        self:StartIntervalThink(-1)
+        return
+    end
 
     local ult = caster:FindAbilityByName("amor_ultimate")
     if not ult or ult:IsNull() or (ult:GetLevel() or 0) <= 0 then
@@ -187,7 +222,13 @@ function modifier_amor_q_trail_thinker:OnIntervalThink()
     local beer_dps = ult:GetSpecialValueFor("beer_dps")
     for _, enemy in ipairs(enemies) do
         if enemy and not enemy:IsNull() and enemy:IsAlive() then
-            enemy:AddNewModifier(caster, ult, "modifier_amor_ultimate_beer", { duration = self.debuff_dur * (1 - enemy:GetStatusResistance()), dps = beer_dps })
+            local dur = self.debuff_dur * math.max(0, 1 - (enemy:GetStatusResistance() or 0))
+            if dur > 0 then
+                local existing = enemy:FindModifierByNameAndCaster("modifier_amor_ultimate_beer", caster)
+                if not existing or existing:IsNull() or existing:GetRemainingTime() < (dur - 0.15) then
+                    enemy:AddNewModifier(caster, ult, "modifier_amor_ultimate_beer", { duration = dur, dps = beer_dps })
+                end
+            end
         end
     end
 end

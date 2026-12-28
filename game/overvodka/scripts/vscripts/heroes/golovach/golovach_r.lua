@@ -7,6 +7,7 @@ LinkLuaModifier( "modifier_golovach_r_recovery", "heroes/golovach/modifier_golov
 
 function golovach_r:Precache( context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_marci.vsndevts", context )
+	PrecacheResource( "soundfile", "soundevents/heroes/golovach_sounds.vsndevts", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_marci/marci_unleash_cast.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_marci/marci_unleash_buff.vpcf", context )
 	PrecacheResource( "particle", "particles/common/counters/unleash_stack.vpcf", context )
@@ -21,7 +22,9 @@ function golovach_r:Spawn()
 end
 
 function golovach_r:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local duration = self:GetSpecialValueFor( "duration" )
 	caster:AddNewModifier(
 		caster, -- player source

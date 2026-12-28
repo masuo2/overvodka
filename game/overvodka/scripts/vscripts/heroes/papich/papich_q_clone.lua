@@ -1,10 +1,11 @@
-LinkLuaModifier( "modifier_papich_q_clone", 		"heroes/papich/papich_q_clone", LUA_MODIFIER_MOTION_BOTH )
-LinkLuaModifier( "modifier_papich_q_clone_debuff", 	"heroes/papich/papich_q_clone", LUA_MODIFIER_MOTION_BOTH )
+LinkLuaModifier( "modifier_papich_q_clone", 		"heroes/papich/papich_q_clone", LUA_MODIFIER_MOTION_NONE )
+LinkLuaModifier( "modifier_papich_q_clone_debuff", 	"heroes/papich/papich_q_clone", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_papich_q_clone_blood", 	"heroes/papich/papich_q_clone", LUA_MODIFIER_MOTION_NONE )
 
 papich_q_clone = class({})
 
 function papich_q_clone:Precache(context)
+	PrecacheResource( "soundfile", "soundevents/heroes/papich_sounds.vsndevts", context )
 	PrecacheResource( "particle", "particles/econ/items/bloodseeker/bloodseeker_crownfall_immortal/bloodseeker_crownfall_immortal_rupture.vpcf", context )
 	PrecacheResource( "particle", "particles/slark_ti6_pounce_trail_new.vpcf", context)
 	PrecacheResource( "particle", "particles/slark_ti6_pounce_start_new.vpcf", context)
@@ -37,13 +38,22 @@ function modifier_papich_q_clone_blood:IsStunDebuff() return false end
 function modifier_papich_q_clone_blood:RemoveOnDeath() return true end
 
 function modifier_papich_q_clone_blood:OnCreated(params)
-	self.blood_damage = self:GetAbility():GetSpecialValueFor("blood_damage")
+	local ability = self:GetAbility()
+	self.blood_damage = IsValid(ability) and ability:GetSpecialValueFor("blood_damage") or (self.blood_damage or 0)
+	if not IsServer() then return end
 	self:StartIntervalThink(1)
 end
 function modifier_papich_q_clone_blood:OnIntervalThink()
 	if not IsServer() then return end
-	self.dmg = self:GetParent():GetHealth() * self.blood_damage * 0.01
-	ApplyDamage({ victim = self:GetParent(), attacker = self:GetCaster(), damage = self.dmg, damage_type = DAMAGE_TYPE_PURE })
+	local parent = self:GetParent()
+	local caster = self:GetCaster()
+	if not IsValid(parent, caster) or not parent:IsAlive() then
+		self:Destroy()
+		return
+	end
+	local ability = self:GetAbility()
+	self.dmg = parent:GetHealth() * (self.blood_damage or 0) * 0.01
+	ApplyDamage({ victim = parent, attacker = caster, ability = IsValid(ability) and ability or nil, damage = self.dmg, damage_type = DAMAGE_TYPE_PURE })
 end
 
 function modifier_papich_q_clone_blood:OnRefresh(params)
@@ -76,20 +86,25 @@ end
 
 function modifier_papich_q_clone:OnCreated( kv )
 	self.parent = self:GetParent()
-	local speed = self:GetAbility():GetSpecialValueFor( "pounce_speed" )
-	local distance = self:GetAbility():GetSpecialValueFor( "pounce_distance" )
-	self.radius = self:GetAbility():GetSpecialValueFor( "pounce_radius" )
-	self.leash_radius = self:GetAbility():GetSpecialValueFor( "leash_radius" )
-	self.leash_duration = self:GetAbility():GetSpecialValueFor( "leash_duration" )
-	self.blood_duration = self:GetAbility():GetSpecialValueFor( "blood_duration" )
-	self.damage = self:GetAbility():GetSpecialValueFor( "end_damage" )
-	self.end_damage_radius = self:GetAbility():GetSpecialValueFor( "end_radius" )
-	local duration = distance/speed
+	local ability = self:GetAbility()
+	if not IsValid(self.parent, ability) then
+		if IsServer() then self:Destroy() end
+		return
+	end
+	local speed = math.max(ability:GetSpecialValueFor( "pounce_speed" ), 1)
+	local distance = ability:GetSpecialValueFor( "pounce_distance" )
+	self.radius = ability:GetSpecialValueFor( "pounce_radius" )
+	self.leash_radius = ability:GetSpecialValueFor( "leash_radius" )
+	self.leash_duration = ability:GetSpecialValueFor( "leash_duration" )
+	self.blood_duration = ability:GetSpecialValueFor( "blood_duration" )
+	self.damage = ability:GetSpecialValueFor( "end_damage" )
+	self.end_damage_radius = ability:GetSpecialValueFor( "end_radius" )
+	local duration = math.max(distance / speed, 0.05)
 	local height = 160
 	if not IsServer() then return end
 	self.arc = self.parent:AddNewModifier(
 		self.parent,
-		self:GetAbility(),
+		ability,
 		"modifier_generic_arc_lua",
 		{
 			speed = speed,
@@ -98,22 +113,31 @@ function modifier_papich_q_clone:OnCreated( kv )
 			height = height,
 		}
 	)
+	if not self.arc or self.arc:IsNull() then
+		self:Destroy()
+		return
+	end
 	self.arc:SetEndCallback(function( interrupted )
 		if self:IsNull() then return end
 		self.arc = nil
 		self:Destroy()
 	end)
 	self:SetDuration( duration, true )
-	self:GetAbility():SetActivated( false )
+	ability:SetActivated( false )
+	self:PlayEffects()
 	self:StartIntervalThink( 0.1 )
 	self:OnIntervalThink()
-	self:PlayEffects()
 end
 
 function modifier_papich_q_clone:OnDestroy()
 	if not IsServer() then return end
-	self:GetAbility():SetActivated( true )
-	GridNav:DestroyTreesAroundPoint( self.parent:GetOrigin(), 100, false )
+	local ability = self:GetAbility()
+	if IsValid(ability) then
+		ability:SetActivated( true )
+	end
+	if IsValid(self.parent) then
+		GridNav:DestroyTreesAroundPoint( self.parent:GetAbsOrigin(), 100, false )
+	end
 	if self.arc and not self.arc:IsNull() then
 		self.arc:Destroy()
 	end
@@ -126,9 +150,14 @@ function modifier_papich_q_clone:CheckState()
 end
 
 function modifier_papich_q_clone:OnIntervalThink()
+	if not IsServer() then return end
+	if not IsValid(self.parent) or not self.parent:IsAlive() then
+		self:Destroy()
+		return
+	end
 	local enemies = FindUnitsInRadius(
 		self.parent:GetTeamNumber(),
-		self.parent:GetOrigin(),
+		self.parent:GetAbsOrigin(),
 		nil,
 		self.radius,
 		DOTA_UNIT_TARGET_TEAM_ENEMY,
@@ -139,15 +168,17 @@ function modifier_papich_q_clone:OnIntervalThink()
 	)
 	local target
 	for _,enemy in pairs(enemies) do
-		if not enemy:IsIllusion() then
+		if IsValid(enemy) and enemy:IsAlive() and not enemy:IsIllusion() then
 			target = enemy
 			break
 		end
 	end
 	if not target then return end
+	local ability = self:GetAbility()
+	local safe_ab = IsValid(ability) and ability or nil
 	target:AddNewModifier(
 		self.parent,
-		self:GetAbility(),
+		safe_ab,
 		"modifier_papich_q_clone_debuff",
 		{
 			duration = self.leash_duration,
@@ -156,8 +187,8 @@ function modifier_papich_q_clone:OnIntervalThink()
 		}
 	)
 	self:PlayEffects1()
-	local targets = FindUnitsInRadius(self:GetParent():GetTeamNumber(),
-		self:GetParent():GetAbsOrigin(),
+	local targets = FindUnitsInRadius(self.parent:GetTeamNumber(),
+		self.parent:GetAbsOrigin(),
 		nil,
 		self.end_damage_radius,
 		DOTA_UNIT_TARGET_TEAM_ENEMY,
@@ -166,19 +197,20 @@ function modifier_papich_q_clone:OnIntervalThink()
 		FIND_ANY_ORDER,
 		false) 
 
-		local parent = self:GetParent()
-		local ability = self:GetAbility()
-		local damage_table = {attacker = parent, damage = self.damage, damage_type = DAMAGE_TYPE_PHYSICAL, ability = ability}
-		local blood_kv = {duration = self.blood_duration}
-		for _,unit in pairs(targets) do
+	local damage_table = {attacker = self.parent, damage = self.damage, damage_type = DAMAGE_TYPE_PHYSICAL, ability = safe_ab}
+	local blood_kv = {duration = self.blood_duration}
+	for _,unit in pairs(targets) do
+		if IsValid(unit) and unit:IsAlive() then
 			damage_table.victim = unit
 			ApplyDamage(damage_table)
-			if unit and not unit:IsNull() then
-				unit:AddNewModifier(parent, ability, "modifier_papich_q_clone_blood", blood_kv)
+			if IsValid(unit) and unit:IsAlive() then
+				unit:AddNewModifier(self.parent, safe_ab, "modifier_papich_q_clone_blood", blood_kv)
 			end
 		end
-	local sound_cast = "Hero_Slark.Pounce.Impact"
-	EmitSoundOn( sound_cast, target )
+	end
+	if IsValid(target) then
+		EmitSoundOn( "Hero_Slark.Pounce.Impact", target )
+	end
 	self:Destroy()
 end
 
@@ -223,13 +255,22 @@ end
 
 function modifier_papich_q_clone_debuff:OnCreated( kv )
 	if not IsServer() then return end
-	self.radius = kv.radius
-	self.leash = self:GetParent():AddNewModifier(
+	self.radius = tonumber(kv and kv.radius) or 250
+	local parent = self:GetParent()
+	if not IsValid(parent) then
+		self:Destroy()
+		return
+	end
+	self.leash = parent:AddNewModifier(
 		self:GetCaster(),
 		self:GetAbility(),
 		"modifier_generic_leashed_lua",
 		kv
 	)
+	if not self.leash or self.leash:IsNull() then
+		self:Destroy()
+		return
+	end
 	self.leash:SetEndCallback(function()
 		if self:IsNull() then return end
 		self.leash = nil
@@ -244,8 +285,10 @@ function modifier_papich_q_clone_debuff:OnDestroy()
 	if self.leash and not self.leash:IsNull() then
 		self.leash:Destroy()
 	end
-	local sound_cast = "papich_q_clone_success"
-	StopSoundOn( sound_cast, self:GetParent() )
+	local parent = self:GetParent()
+	if IsValid(parent) then
+		StopSoundOn( "papich_q_clone_success", parent )
+	end
 end
 
 function modifier_papich_q_clone_debuff:GetStatusEffectName()
@@ -259,33 +302,21 @@ function modifier_papich_q_clone_debuff:PlayEffects1()
 	local particle_cast = "particles/slark_ti6_pounce_ground_new.vpcf"
 	local sound_cast = "papich_q_clone_success"
 	local caster = self:GetCaster()
-	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, caster )
-	ParticleManager:SetParticleControlEnt(
-		effect_cast,
-		0,
-		caster,
-		PATTACH_WORLDORIGIN,
-		"attach_hitloc",
-		Vector(0,0,0),
-		true
-	)
-	ParticleManager:SetParticleControl( effect_cast, 3, self:GetParent():GetOrigin() )
+	local parent = self:GetParent()
+	if not IsValid(parent) then return end
+	local pos = parent:GetAbsOrigin()
+	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, IsValid(caster) and caster or parent )
+	ParticleManager:SetParticleControl( effect_cast, 0, pos )
+	ParticleManager:SetParticleControl( effect_cast, 3, pos )
 	ParticleManager:SetParticleControl( effect_cast, 4, Vector( self.radius, 0, 0 ) )
-	self:AddParticle(
-		effect_cast,
-		false,
-		false,
-		-1,
-		false,
-		false
-	)
-	EmitSoundOn( sound_cast, self:GetParent() )
+	self:AddParticle( effect_cast, false, false, -1, false, false )
+	EmitSoundOn( sound_cast, parent )
 end
 
 function modifier_papich_q_clone_debuff:PlayEffects2()
 	local particle_cast = "particles/slark_ti6_pounce_leash_new.vpcf"
-	local caster = self:GetCaster()
 	local parent = self:GetParent()
+	if not IsValid(parent) then return end
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, parent )
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
@@ -296,13 +327,6 @@ function modifier_papich_q_clone_debuff:PlayEffects2()
 		Vector(0,0,0),
 		true
 	)
-	ParticleManager:SetParticleControl( effect_cast, 3, self:GetParent():GetOrigin() )
-	self:AddParticle(
-		effect_cast,
-		false,
-		false,
-		-1,
-		false,
-		false
-	)
+	ParticleManager:SetParticleControl( effect_cast, 3, parent:GetAbsOrigin() )
+	self:AddParticle( effect_cast, false, false, -1, false, false )
 end

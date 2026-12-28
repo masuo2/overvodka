@@ -1,8 +1,14 @@
+let _cachedAbilitiesPanel = null
+
 function GameUpdater()
 {
-    let hero = Players.GetLocalPlayerPortraitUnit()
-    UpdateLevelPanel(hero)
-    $.Schedule(1/144, GameUpdater)
+    try
+    {
+        let hero = Players.GetLocalPlayerPortraitUnit()
+        UpdateLevelPanel(hero)
+    }
+    catch (e) {}
+    $.Schedule(0.1, GameUpdater)
 }
 
 function EnsureScenePanel(parent, panelId, mapName)
@@ -37,19 +43,37 @@ function EnsureScenePanel(parent, panelId, mapName)
 function UpdateLevelPanelMax(ability_panel, hero)
 {
     let ButtonSize = ability_panel.FindChildTraverse("ButtonSize")
-    if (ButtonSize)
+    if (!ButtonSize)
     {
-        let max_effect = EnsureScenePanel(ButtonSize, "max_effect", FindModifierByName(hero, "modifier_sans_arcana") != "none" ? "maps/sans_arcana.vmap" : "maps/max_level.vmap")
-        let ability_name = ability_panel.FindChildTraverse("AbilityImage").abilityname
-        let ability = Entities.GetAbilityByName( hero, ability_name )
-        if (ability && FindModifierByName(hero, "modifier_sans_r") != "none")
-        {
-            max_effect.style.opacity = "1"
-        }
-        else
+        return
+    }
+
+    let max_effect = ButtonSize.FindChildTraverse("max_effect")
+    let hasSansR = hero != null && hero !== -1 && FindModifierByName(hero, "modifier_sans_r") != "none"
+    if (!hasSansR)
+    {
+        if (max_effect)
         {
             max_effect.style.opacity = "0"
         }
+        return
+    }
+
+    let abilityImage = ability_panel.FindChildTraverse("AbilityImage")
+    let ability_name = abilityImage ? abilityImage.abilityname : null
+    let ability = ability_name ? Entities.GetAbilityByName( hero, ability_name ) : -1
+    if (ability && ability !== -1)
+    {
+        let mapName = FindModifierByName(hero, "modifier_sans_arcana") != "none" ? "maps/sans_arcana.vmap" : "maps/max_level.vmap"
+        max_effect = EnsureScenePanel(ButtonSize, "max_effect", mapName)
+        if (max_effect)
+        {
+            max_effect.style.opacity = "1"
+        }
+    }
+    else if (max_effect)
+    {
+        max_effect.style.opacity = "0"
     }
 }
 
@@ -141,12 +165,16 @@ function FindDotaHudElementZ(sId)
 
 function UpdateLevelPanel(hero)
 {
-    let AbilitiesAndStatBranch = FindDotaHudElementZ("AbilitiesAndStatBranch")
-    if (AbilitiesAndStatBranch == null) { return }
-    let abilities = AbilitiesAndStatBranch.FindChildTraverse("abilities")
-    if (abilities == null) { return }
+    if (!_cachedAbilitiesPanel || !_cachedAbilitiesPanel.IsValid())
+    {
+        let AbilitiesAndStatBranch = FindDotaHudElementZ("AbilitiesAndStatBranch")
+        if (AbilitiesAndStatBranch == null) { return }
+        _cachedAbilitiesPanel = AbilitiesAndStatBranch.FindChildTraverse("abilities")
+    }
+    let abilities = _cachedAbilitiesPanel
+    if (abilities == null || !abilities.IsValid()) { return }
     let childCount = abilities.GetChildCount ? abilities.GetChildCount() : 0
-    for (var i = 0; i < 3; i++)
+    for (var i = 0; i < 3 && i < childCount; i++)
     {
         let ability_panel = abilities.GetChild(i)
         if (ability_panel)
@@ -162,7 +190,6 @@ function UpdateLevelPanel(hero)
             UpdateNixPanel(ability_panel, hero)
         }
     }
-    current_selected_hero = hero
 }
 
 GameUpdater()

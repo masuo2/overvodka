@@ -42,7 +42,6 @@
 		<CustomUIElement type="HeroSelection" 		layoutfile="file://{resources}/layout/custom_game/overvodka_hud.xml" />
 		<CustomUIElement type="PregameStrategy" 	layoutfile="file://{resources}/layout/custom_game/overvodka_menu.xml" />
 		<!-- <CustomUIElement type="GameInfo" 			layoutfile="file://{resources}/layout/custom_game/overthrow_game_info.xml" /> -->
-		<Image src="file://{images}/custom_game/error_sans_effect.png" />
 		<Image src="file://{images}/custom_game/daily_roulette/coins_15.png" />
 		<Image src="file://{images}/custom_game/daily_roulette/coins_30.png" />
 		<Image src="file://{images}/custom_game/daily_roulette/coins_50.png" />
@@ -56,6 +55,16 @@
 		<Image src="file://{images}/custom_game/donate/prime_30.png" />
 		<Image src="file://{images}/custom_game/donate/prime_90.png" />
 		<Image src="file://{images}/custom_game/donate/prime_180.png" />
+		<Image src="file://{images}/heroes/npc_dota_hero_error_sans.png" />
+		<Image src="file://{images}/heroes/icons/sans_error_loadout_picks.png" />
+		<Image src="file://{images}/spellicons/gaster_blaster_error.png" />
+		<Image src="file://{images}/spellicons/sans_w_error.png" />
+		<Image src="file://{images}/spellicons/sans_e_error.png" />
+		<Image src="file://{images}/spellicons/sans_e_2_error.png" />
+		<Image src="file://{images}/spellicons/sans_r_error.png" />
+		<Image src="file://{images}/spellicons/sans_shard_error.png" />
+		<Image src="file://{images}/spellicons/sans_scepter_error.png" />
+		<Image src="file://{images}/spellicons/sans_innate_error.png" />
 		<Image src="file://{images}/heroes/npc_dota_hero_pantera.png" />
 		<Image src="file://{images}/custom_game/store/skins/skin_pantera.png" />
 	</Panel>

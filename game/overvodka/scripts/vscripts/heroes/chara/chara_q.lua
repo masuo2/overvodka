@@ -16,6 +16,9 @@ function chara_q:Precache(ctx)
 end
 
 function chara_q:DoSlash(caster, target, is_repeat)
+    if not IsServer() then return end
+    if not caster or caster:IsNull() or not target or target:IsNull() then return end
+
     local pct      = self:GetSpecialValueFor("attack_damage_pct")
     local flat     = self:GetSpecialValueFor("damage")
     local avgTrue  = caster:GetAverageTrueAttackDamage(nil)
@@ -36,44 +39,50 @@ function chara_q:DoSlash(caster, target, is_repeat)
         ability     = self
     })
 
+    if self:IsNull() then return end
+
     self:TryApplyBleed(caster, target, true)
     local dur = self:GetSpecialValueFor("armor_duration")
     if dur and dur > 0 then
         local per   = self:GetSpecialValueFor("hp_loss_armor")
         local decr  = self:GetSpecialValueFor("armor_decrease")
-        if per > 0 and decr > 0 and target and target:IsAlive() and (not target:IsBuilding()) then
+        if per > 0 and decr > 0 and not caster:IsNull() and target and not target:IsNull() and target:IsAlive() and (not target:IsBuilding()) then
             local missing = math.max(0, 100 - target:GetHealthPercent())
             local stacks  = math.floor(missing / per) * decr
             if stacks > 0 then
                 local mod = target:AddNewModifier(caster, self, "modifier_chara_q_armor_shred", {
                     duration = dur * (1 - target:GetStatusResistance()),
                 })
-                if mod then
+                if mod and not mod:IsNull() then
                     mod:SetStackCount(stacks)
                 end
             end
         end
     end
     local attachEnt = is_repeat and target or caster
-    local p = ParticleManager:CreateParticle("particles/heroes/chara/chara_q_slash.vpcf", PATTACH_ABSORIGIN_FOLLOW, attachEnt)
-    if attachEnt == target then
-        ParticleManager:SetParticleControlEnt(p, 0, attachEnt, PATTACH_POINT_FOLLOW, "attach_hitloc", attachEnt:GetAbsOrigin(), true)
+    if attachEnt and not attachEnt:IsNull() then
+        local p = ParticleManager:CreateParticle("particles/heroes/chara/chara_q_slash.vpcf", PATTACH_ABSORIGIN_FOLLOW, attachEnt)
+        if attachEnt == target then
+            ParticleManager:SetParticleControlEnt(p, 0, attachEnt, PATTACH_POINT_FOLLOW, "attach_hitloc", attachEnt:GetAbsOrigin(), true)
+        end
+        ParticleManager:ReleaseParticleIndex(p)
     end
-    ParticleManager:ReleaseParticleIndex(p)
-    EmitSoundOn(is_repeat and "chara_q_scepter" or "chara_q", caster)
+    if not caster:IsNull() then
+        EmitSoundOn(is_repeat and "chara_q_scepter" or "chara_q", caster)
+    end
 end
 
 function chara_q:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
     local target = self:GetCursorTarget()
-    if not target or target:IsNull() then return end
+    if not caster or caster:IsNull() or not target or target:IsNull() then return end
     if target:TriggerSpellAbsorb(self) then return end
 
     self:DoSlash(caster, target, false)
 
-    if caster:HasScepter() then
-        local delay = self:GetSpecialValueFor("scepter_repeat_delay")
+    if not self:IsNull() and not caster:IsNull() and caster:HasScepter() then
+        local delay = math.max(0.03, self:GetSpecialValueFor("scepter_repeat_delay"))
         local th1   = self:GetSpecialValueFor("scepter_repeat_threshold1")
         local th2   = self:GetSpecialValueFor("scepter_repeat_threshold2")
 
@@ -105,7 +114,7 @@ end
 
 function chara_q:TryApplyBleed(attacker, target, activeHit)
     if not IsServer() then return end
-    if not attacker or attacker:IsNull() or not target or target:IsNull() then return end
+    if not attacker or attacker:IsNull() or not target or target:IsNull() or not target:IsAlive() then return end
     if target:IsBuilding() then return end
     if attacker:IsIllusion() then return end
     if target:IsMagicImmune() then return end
@@ -114,9 +123,13 @@ function chara_q:TryApplyBleed(attacker, target, activeHit)
     if chance <= 0 or not RollPercentage(chance) then return end
 
     local dur = self:GetSpecialValueFor("bleed_duration")
+    if not dur or dur <= 0 then return end
+    local final_dur = dur * (1 - target:GetStatusResistance())
+    if final_dur <= 0 then return end
+
     local mod_name = attacker:HasScepter() and "modifier_chara_q_bleed_stack" or "modifier_chara_q_bleed"
     target:AddNewModifier(attacker, self, mod_name, {
-        duration = dur * (1 - target:GetStatusResistance())
+        duration = final_dur
     })
 end
 
@@ -133,14 +146,14 @@ end
 function modifier_chara_q_handler:OnAttackLanded(params)
     if not IsServer() then return end
     local parent = self:GetParent()
-    if params.attacker ~= parent then return end
+    if not parent or parent:IsNull() or not params or params.attacker ~= parent then return end
     if parent:PassivesDisabled() then return end
 
     local ability = self:GetAbility()
     if not ability or ability:IsNull() then return end
 
     local target = params.target
-    if not target or target:IsNull() or target:GetTeamNumber() == parent:GetTeamNumber() then return end
+    if not target or target:IsNull() or not target:IsAlive() or target:GetTeamNumber() == parent:GetTeamNumber() then return end
 
     ability:TryApplyBleed(parent, target, false)
 end
@@ -154,8 +167,9 @@ function modifier_chara_q_bleed:IsPurgable() return true end
 function modifier_chara_q_bleed:OnCreated()
     if not IsServer() then return end
     local ability = self:GetAbility()
-    if not ability or ability:IsNull() then return end
+    if not ability or ability:IsNull() then self:Destroy(); return end
     self.interval = ability:GetSpecialValueFor("bleed_interval")
+    if not self.interval or self.interval <= 0 then self.interval = 0.5 end
     self.dps      = ability:GetSpecialValueFor("bleed_dps")
     self.damage_per_tick = math.max(0, self.dps * self.interval)
     self:StartIntervalThink(self.interval)
@@ -167,6 +181,7 @@ function modifier_chara_q_bleed:OnRefresh()
     local ability = self:GetAbility()
     if ability and not ability:IsNull() then
         self.interval = ability:GetSpecialValueFor("bleed_interval")
+        if not self.interval or self.interval <= 0 then self.interval = 0.5 end
         self.dps      = ability:GetSpecialValueFor("bleed_dps")
         self.damage_per_tick = math.max(0, self.dps * self.interval)
     end
@@ -175,13 +190,13 @@ end
 function modifier_chara_q_bleed:OnIntervalThink()
     if not IsServer() then return end
     local ability = self:GetAbility(); if not ability or ability:IsNull() then self:Destroy(); return end
-    local caster  = self:GetCaster();  if not caster  or caster:IsNull()  then return end
-    local victim  = self:GetParent();  if not victim  or victim:IsNull()  or not victim:IsAlive() then return end
+    local caster  = self:GetCaster();  if not caster  or caster:IsNull()  then self:Destroy(); return end
+    local victim  = self:GetParent();  if not victim  or victim:IsNull()  or not victim:IsAlive() then self:Destroy(); return end
 
     ApplyDamage({
         victim      = victim,
         attacker    = caster,
-        damage      = self.damage_per_tick,
+        damage      = self.damage_per_tick or 0,
         damage_type = DAMAGE_TYPE_PHYSICAL,
         ability     = ability
     })

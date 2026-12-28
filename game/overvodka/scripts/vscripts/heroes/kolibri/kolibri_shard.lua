@@ -44,8 +44,9 @@ end
 kolibri_d = class({})
 
 function kolibri_d:Precache(ctx)
+	PrecacheResource("soundfile", "soundevents/heroes/kolibri_sounds.vsndevts", ctx)
 	PrecacheResource("particle", "particles/econ/events/fall_2021/force_staff_fall_2021.vpcf", ctx)
-	PrecacheResource("particle", "particles/shemelis_slash.vpcf", ctx)
+	PrecacheResource("particle", "particles/common/attacks/shemelis_slash.vpcf", ctx)
 end
 
 function kolibri_d:OnSpellStart()
@@ -55,8 +56,9 @@ end
 kolibri_f = class({})
 
 function kolibri_f:Precache(ctx)
+	PrecacheResource("soundfile", "soundevents/heroes/kolibri_sounds.vsndevts", ctx)
 	PrecacheResource("particle", "particles/econ/events/fall_2021/force_staff_fall_2021.vpcf", ctx)
-	PrecacheResource("particle", "particles/shemelis_slash.vpcf", ctx)
+	PrecacheResource("particle", "particles/common/attacks/shemelis_slash.vpcf", ctx)
 end
 
 function kolibri_f:OnSpellStart()
@@ -96,7 +98,7 @@ function modifier_kolibri_shard_movement:OnDestroy()
 	if not IsServer() then return end
 
 	local parent = self:GetParent()
-	if not parent or parent:IsNull() then return end
+	if not parent or parent:IsNull() or not parent:IsAlive() then return end
 
 	if parent:GetUnitName() ~= "npc_dota_hero_nyx_assassin" then
 		FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
@@ -116,11 +118,11 @@ function modifier_kolibri_shard_movement_damage:OnCreated()
 	local caster = self:GetCaster()
 	local ability = self:GetAbility()
 
-	if not parent or parent:IsNull() then return end
+	if not parent or parent:IsNull() or not parent:IsAlive() then return end
 	if not caster or caster:IsNull() then return end
 	if not ability or ability:IsNull() then return end
 
-	local hit_fx = ParticleManager:CreateParticle("particles/shemelis_slash.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+	local hit_fx = ParticleManager:CreateParticle("particles/common/attacks/shemelis_slash.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
 	ParticleManager:SetParticleControl(hit_fx, 0, parent:GetAbsOrigin())
 	ParticleManager:ReleaseParticleIndex(hit_fx)
 

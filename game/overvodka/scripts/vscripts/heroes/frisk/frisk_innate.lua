@@ -3,7 +3,9 @@ LinkLuaModifier("modifier_frisk_innate_buff", "heroes/frisk/frisk_innate", LUA_M
 
 frisk_innate = class({})
 
-
+function frisk_innate:Precache(context)
+    PrecacheResource("particle", "particles/econ/events/seasonal_reward_line_fall_2025/lotus_orb_fallrewardline_2025_shield_fallrewardline_2025.vpcf", context)
+end
 
 function frisk_innate:GetIntrinsicModifierName()
     return "modifier_frisk_innate"
@@ -21,16 +23,19 @@ end
 
 function modifier_frisk_innate:OnTakeDamage(params)
     if not IsServer() then return end
-    if not self:GetParent() or not params.attacker or not params.unit then return end
-    if not self:GetAbility() then return end
-    if not self:GetAbility():IsCooldownReady() then return end
-    if params.attacker == self:GetParent() then return end
-    if params.unit ~= self:GetParent() then return end
-    if self:GetParent():IsIllusion() or self:GetParent():PassivesDisabled() then return end
-    self:GetParent():AddNewModifier(self:GetParent(), self:GetAbility(), "modifier_frisk_innate_buff", {duration = self:GetAbility():GetSpecialValueFor("duration")})
-    self.cooldown = self:GetAbility():GetCooldown( self:GetAbility():GetLevel() )
-    self:GetAbility():StartCooldown(self.cooldown)
-    EmitSoundOn("sans_damage", self:GetParent())
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
+    if not ability or ability:IsNull() then return end
+    if not params or not params.attacker or params.attacker:IsNull() or not params.unit or params.unit:IsNull() then return end
+    if not ability:IsCooldownReady() then return end
+    if params.attacker == parent then return end
+    if params.unit ~= parent then return end
+    if parent:IsIllusion() or parent:PassivesDisabled() then return end
+    parent:AddNewModifier(parent, ability, "modifier_frisk_innate_buff", {duration = ability:GetSpecialValueFor("duration")})
+    self.cooldown = ability:GetCooldown( ability:GetLevel() )
+    ability:StartCooldown(self.cooldown)
+    EmitSoundOn("sans_damage", parent)
 end
 
 
@@ -41,8 +46,10 @@ function modifier_frisk_innate_buff:IsPurgable() return true end
 
 function modifier_frisk_innate_buff:OnCreated()
     if not IsServer() then return end
-    local p = ParticleManager:CreateParticle("particles/econ/events/seasonal_reward_line_fall_2025/lotus_orb_fallrewardline_2025_shield_fallrewardline_2025.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControlEnt(p, 0, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_hitloc", self:GetParent():GetAbsOrigin(), true)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local p = ParticleManager:CreateParticle("particles/econ/events/seasonal_reward_line_fall_2025/lotus_orb_fallrewardline_2025_shield_fallrewardline_2025.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControlEnt(p, 0, parent, PATTACH_POINT_FOLLOW, "attach_hitloc", parent:GetAbsOrigin(), true)
     self:AddParticle(p, false, false, -1, false, false)
 end
 

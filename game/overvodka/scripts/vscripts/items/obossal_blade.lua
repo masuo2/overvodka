@@ -69,9 +69,10 @@ end
 function modifier_item_obossal_blade:DeclareFunctions()
 	return {
 		MODIFIER_PROPERTY_STATS_STRENGTH_BONUS,
+		MODIFIER_PROPERTY_STATS_AGILITY_BONUS,
+		MODIFIER_PROPERTY_ATTACK_RANGE_BONUS,
 		MODIFIER_PROPERTY_PREATTACK_BONUS_DAMAGE,
 		MODIFIER_PROPERTY_HEALTH_BONUS,
-		MODIFIER_PROPERTY_HP_REGEN_AMPLIFY_PERCENTAGE,
 		MODIFIER_EVENT_ON_ATTACK,
 		MODIFIER_EVENT_ON_ATTACK_LANDED,
 		MODIFIER_PROPERTY_PROCATTACK_BONUS_DAMAGE_PHYSICAL
@@ -96,10 +97,15 @@ function modifier_item_obossal_blade:GetModifierHealthBonus()
 	end
 end
 
-function modifier_item_obossal_blade:GetModifierHPRegenAmplify_Percentage()
+function modifier_item_obossal_blade:GetModifierBonusStats_Agility()
 	if self:GetAbility() then
-		return self:GetAbility():GetSpecialValueFor("hp_regen_amp")
+		return self:GetAbility():GetSpecialValueFor("bonus_agility")
 	end
+end
+
+function modifier_item_obossal_blade:GetModifierAttackRangeBonus()
+	if not self:GetAbility() or self:GetParent():IsRangedAttacker() then return end
+	return self:GetAbility():GetSpecialValueFor("bonus_range")
 end
 
 function modifier_item_obossal_blade:OnAttack(keys)

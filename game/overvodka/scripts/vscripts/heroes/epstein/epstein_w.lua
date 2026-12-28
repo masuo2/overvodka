@@ -14,9 +14,15 @@ epstein_w_pantera = class(epstein_w)
 
 
 
+function epstein_w:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/epstein_sounds.vsndevts", ctx)
+    PrecacheResource("particle", "particles/generic_gameplay/generic_muted.vpcf", ctx)
+end
+
 function epstein_w:OnSpellStart()
     if not IsServer() then return end
     local target = self:GetCursorTarget()
+    if not IsValid(target) then return end
     if target:TriggerSpellAbsorb(self) then return end
     local modifierName = self:GetAbilityName() == "epstein_w_pantera" and "modifier_pantera_w_debuff" or "modifier_epstein_w_debuff"
     target:AddNewModifier(self:GetCaster(), self, modifierName, { duration = self:GetSpecialValueFor("duration") * (1 - target:GetStatusResistance()) })
@@ -29,28 +35,39 @@ modifier_epstein_w_debuff = class({})
 function modifier_epstein_w_debuff:IsHidden() return false end
 function modifier_epstein_w_debuff:IsDebuff() return true end
 function modifier_epstein_w_debuff:IsPurgable()
-    return not (self:GetCaster():HasTalent("special_bonus_unique_epstein_5") or self:GetCaster():HasTalent("special_bonus_unique_epstein_5_pantera"))
+    local caster = self:GetCaster()
+    if not IsValid(caster) then return true end
+    return not (caster:HasTalent("special_bonus_unique_epstein_5") or caster:HasTalent("special_bonus_unique_epstein_5_pantera"))
 end
 
 function modifier_epstein_w_debuff:OnCreated()
     self.ability = self:GetAbility()
     self.caster = self:GetCaster()
+    self.armor = 0
+    self.damage = 0
+    self.damage_interval = 0.25
+    self.add_duration = 0
+    self.add_armor = 0
+    self.silence_duration = 0
 
     if not IsValid(self.ability) then
-        self:Destroy()
+        if IsServer() then self:Destroy() end
         return
     end
 
     self.armor = self.ability:GetSpecialValueFor("armor")
     self.damage = self.ability:GetSpecialValueFor("damage")
-    self.damage_interval = self.ability:GetSpecialValueFor("damage_interval")
+    self.damage_interval = math.max(0.03, self.ability:GetSpecialValueFor("damage_interval") or 0.25)
     self.add_duration = self.ability:GetSpecialValueFor("add_duration")
     self.add_armor = self.ability:GetSpecialValueFor("add_armor")
     self.silence_duration = self.ability:GetSpecialValueFor("silence_duration")
 
-    self:SetStackCount(0)
     if not IsServer() then return end
-    CustomGameEventManager:Send_ServerToAllClients("epstein_w_square_start", {entindex = self:GetParent():entindex()})
+    self:SetStackCount(0)
+    local parent = self:GetParent()
+    if IsValid(parent) then
+        CustomGameEventManager:Send_ServerToAllClients("epstein_w_square_start", {entindex = parent:entindex()})
+    end
     self:StartIntervalThink(self.damage_interval)
 end
 
@@ -69,12 +86,15 @@ end
 
 function modifier_epstein_w_debuff:OnDestroy()
     if not IsServer() then return end
-    CustomGameEventManager:Send_ServerToAllClients("epstein_w_square_end", {entindex = self:GetParent():entindex()})
+    local parent = self:GetParent()
+    if IsValid(parent) then
+        CustomGameEventManager:Send_ServerToAllClients("epstein_w_square_end", {entindex = parent:entindex()})
+    end
 end
 
 function modifier_epstein_w_debuff:CheckState()
     return {
-        [MODIFIER_STATE_UNTARGETABLE_ALLIED] = (self.silence_duration > 0)
+        [MODIFIER_STATE_UNTARGETABLE_ALLIED] = ((self.silence_duration or 0) > 0)
     }
 end
 
@@ -91,6 +111,7 @@ function modifier_epstein_w_debuff:GetModifierPhysicalArmorBonus()
 end
 
 function modifier_epstein_w_debuff:OnIntervalThink()
+    if not IsServer() then return end
     local parent = self:GetParent()
     if not IsValid(parent) or not parent:IsAlive() then
         self:Destroy()
@@ -101,7 +122,7 @@ function modifier_epstein_w_debuff:OnIntervalThink()
     if not IsValid(caster) then
         caster = parent
     end
-    ApplyDamage({victim = parent, attacker = caster, ability = self.ability, damage = self.damage * self.damage_interval, damage_type = DAMAGE_TYPE_PHYSICAL})
+    ApplyDamage({victim = parent, attacker = caster, ability = IsValid(self.ability) and self.ability or nil, damage = self.damage * self.damage_interval, damage_type = DAMAGE_TYPE_PHYSICAL})
 end
 
 function modifier_epstein_w_debuff:OnAbilityFullyCast(params)
@@ -137,7 +158,7 @@ function modifier_epstein_w_debuff:OnAbilityFullyCast(params)
             caster = parent
         end
 
-        parent:AddNewModifier(caster, self.ability, "modifier_generic_muted_lua", { duration = silence })
+        parent:AddNewModifier(caster, IsValid(self.ability) and self.ability or nil, "modifier_generic_muted_lua", { duration = silence })
     end
 end
 

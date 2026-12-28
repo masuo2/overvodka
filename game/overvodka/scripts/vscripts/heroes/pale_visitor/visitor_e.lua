@@ -8,19 +8,22 @@ function visitor_e:GetIntrinsicModifierName()
 end
 
 function visitor_e:GetCastRange(vLocation, hTarget)
-    return self:GetCaster():Script_GetAttackRange()
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return 0 end
+    return caster:Script_GetAttackRange()
 end
 
 function visitor_e:Precache(ctx)
     PrecacheResource("particle", "particles/econ/items/venomancer/mechamancer/mechamancer_gale_impact.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_venomancer/venomancer_noxious_plague_slow.vpcf", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/pale_visitor_sounds.vsndevts", ctx)
 end
 
 function visitor_e:OnOrbImpact(params)
     if not IsServer() then return end
     local caster = params.attacker
     local target = params.target
-    if not caster or not target or target:IsNull() or not target:IsAlive() then return end
+    if not caster or caster:IsNull() or not target or target:IsNull() or not target:IsAlive() then return end
 
     local bonus_damage  = self:GetSpecialValueFor("bonus_damage")
     local amp_per_stack = self:GetSpecialValueFor("amp_per_stack")
@@ -45,7 +48,7 @@ function visitor_e:OnOrbImpact(params)
         if not mod then
             mod = target:AddNewModifier(caster, self, "modifier_visitor_e_amp", { duration = dur })
         end
-        if mod then
+        if mod and not mod:IsNull() then
             mod.amp_per_stack = amp_per_stack
             mod:SetDuration(dur, true)
             local new_count = math.min(max_stacks, (mod:GetStackCount() or 0) + 1)
@@ -67,6 +70,11 @@ function modifier_visitor_e_orb:OnCreated()
     self.records = {}
 end
 
+function modifier_visitor_e_orb:OnRefresh()
+    self.ability = self:GetAbility()
+    self.records = self.records or {}
+end
+
 function modifier_visitor_e_orb:DeclareFunctions()
     return {
         MODIFIER_EVENT_ON_ATTACK,
@@ -80,9 +88,11 @@ function modifier_visitor_e_orb:DeclareFunctions()
 end
 
 function modifier_visitor_e_orb:GetModifierPreAttack_CriticalStrike(params)
+    if not IsServer() then return end
     if params.attacker ~= self:GetParent() then return end
+    if not self.ability or self.ability:IsNull() then return end
     if self:ShouldLaunch(params.target) then
-        local crit_mult = (self.ability and self.ability:GetSpecialValueFor("crit_mult"))
+        local crit_mult = self.ability:GetSpecialValueFor("crit_mult")
         self.records[params.record] = { fire = true, crit_mult = crit_mult }
         return crit_mult
     end
@@ -90,8 +100,13 @@ end
 
 
 function modifier_visitor_e_orb:OnAttack(params)
+    if not IsServer() then return end
     if params.attacker ~= self:GetParent() then return end
     if params.no_attack_cooldown then return end
+    if not self.ability or self.ability:IsNull() then
+        self.cast = false
+        return
+    end
 
     local rec = self.records[params.record]
     if rec and rec.fire then
@@ -103,6 +118,9 @@ function modifier_visitor_e_orb:OnAttack(params)
 end
 
 function modifier_visitor_e_orb:GetModifierProcAttack_Feedback(params)
+    if not IsServer() then return end
+    if params.attacker ~= self:GetParent() then return end
+    if not self.ability or self.ability:IsNull() then return end
     local rec = self.records[params.record]
     if rec and rec.fire then
         if self.ability.OnOrbImpact then self.ability:OnOrbImpact(params) end
@@ -110,6 +128,9 @@ function modifier_visitor_e_orb:GetModifierProcAttack_Feedback(params)
 end
 
 function modifier_visitor_e_orb:OnAttackFail(params)
+    if not IsServer() then return end
+    if params.attacker ~= self:GetParent() then return end
+    if not self.ability or self.ability:IsNull() then return end
     local rec = self.records[params.record]
     if rec and rec.fire and self.ability.OnOrbFail then
         self.ability:OnOrbFail(params)
@@ -117,13 +138,17 @@ function modifier_visitor_e_orb:OnAttackFail(params)
 end
 
 function modifier_visitor_e_orb:OnAttackRecordDestroy(params)
-    self.records[params.record] = nil
+    if not IsServer() then return end
+    if params.record and self.records then
+        self.records[params.record] = nil
+    end
 end
 
 function modifier_visitor_e_orb:OnOrder(params)
+    if not IsServer() then return end
     if params.unit ~= self:GetParent() then return end
 
-    if params.ability then
+    if params.ability and not params.ability:IsNull() then
         if params.ability == self:GetAbility() then
             self.cast = true
             return
@@ -150,13 +175,21 @@ function modifier_visitor_e_orb:OnOrder(params)
 end
 
 function modifier_visitor_e_orb:GetModifierProjectileName()
-    if not self.ability.GetProjectileName then return end
-    if self:ShouldLaunch(self:GetCaster():GetAggroTarget()) then
+    if not self.ability or self.ability:IsNull() or not self.ability.GetProjectileName then return end
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
+    if self:ShouldLaunch(caster:GetAggroTarget()) then
         return self.ability:GetProjectileName()
     end
 end
 
 function modifier_visitor_e_orb:ShouldLaunch(target)
+    if not target or target:IsNull() then return false end
+    if not self.ability or self.ability:IsNull() then return false end
+    local parent = self:GetParent()
+    local caster = self:GetCaster()
+    if not parent or parent:IsNull() or not caster or caster:IsNull() then return false end
+
     if self.ability:GetAutoCastState() then
         if self.ability.CastFilterResultTarget ~= CDOTA_Ability_Lua.CastFilterResultTarget then
             if self.ability:CastFilterResultTarget(target) == UF_SUCCESS then
@@ -168,7 +201,7 @@ function modifier_visitor_e_orb:ShouldLaunch(target)
                 self.ability:GetAbilityTargetTeam(),
                 self.ability:GetAbilityTargetType(),
                 self.ability:GetAbilityTargetFlags(),
-                self:GetCaster():GetTeamNumber()
+                caster:GetTeamNumber()
             )
             if nResult == UF_SUCCESS then
                 self.cast = true
@@ -176,13 +209,14 @@ function modifier_visitor_e_orb:ShouldLaunch(target)
         end
     end
 
-    if self.cast and self.ability:IsFullyCastable() and (not self:GetParent():IsSilenced()) then
+    if self.cast and self.ability:IsFullyCastable() and (not parent:IsSilenced()) then
         return true
     end
     return false
 end
 
 function modifier_visitor_e_orb:FlagExist(a,b)
+    if not a or not b then return false end
     local p,c,d=1,0,b
     while a>0 and b>0 do
         local ra,rb=a%2,b%2
@@ -199,10 +233,15 @@ function modifier_visitor_e_amp:IsPurgable() return false end
 function modifier_visitor_e_amp:IsDebuff() return true end
 
 function modifier_visitor_e_amp:OnCreated()
-    self.amp_per_stack = self.amp_per_stack or (self:GetAbility() and self:GetAbility():GetSpecialValueFor("amp_per_stack") or 0)
+    local ability = self:GetAbility()
+    self.amp_per_stack = self.amp_per_stack or ((ability and not ability:IsNull()) and ability:GetSpecialValueFor("amp_per_stack") or 0)
 end
 
 function modifier_visitor_e_amp:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.amp_per_stack = ability:GetSpecialValueFor("amp_per_stack")
+    end
 end
 
 function modifier_visitor_e_amp:DeclareFunctions()

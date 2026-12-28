@@ -3,14 +3,17 @@ LinkLuaModifier( "modifier_ejovik", "heroes/nix/ejovik", LUA_MODIFIER_MOTION_NON
 ejovik = class({})
 
 function ejovik:Precache( context )
-	PrecacheResource("soundfile", "soundevents/heroes/nix_sounds.vsndevts", context)
+	PrecacheResource( "soundfile", "soundevents/heroes/nix_sounds.vsndevts", context )
 	PrecacheResource( "particle", "particles/heroes/nix/ejovik_roll.vpcf", context )
+	PrecacheResource( "model", "models/nix/pc_nightmare_mushroom.vmdl", context )
 end
 
 function ejovik:OnSpellStart()
 	if not IsServer() then return end
-	EmitSoundOn( "ejovik", self:GetCaster() )
-	self:GetCaster():AddNewModifier( self:GetCaster(), self, "modifier_ejovik", { duration = self:GetSpecialValueFor( "duration" ) } )
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+	EmitSoundOn( "ejovik", caster )
+	caster:AddNewModifier( caster, self, "modifier_ejovik", { duration = self:GetSpecialValueFor( "duration" ) } )
 end
 
 
@@ -19,16 +22,38 @@ modifier_ejovik = class({})
 function modifier_ejovik:IsPurgable() return true end
 
 function modifier_ejovik:OnCreated()
-	self.shard = self:GetParent():HasShard()
-	self.armor = self:GetAbility():GetSpecialValueFor( "armor" )
-	self:StartIntervalThink(1)
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	self.shard = parent and not parent:IsNull() and parent:HasShard() or false
+	self.armor = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "armor" ) or 0
+	self._txData = self._txData or {}
+	if not IsServer() then return end
+	self:SetHasCustomTransmitterData( true )
+	self:StartIntervalThink( 1 )
+end
+
+function modifier_ejovik:AddCustomTransmitterData()
+	self._txData = self._txData or {}
+	self._txData.armor = self.armor or 0
+	return self._txData
+end
+
+function modifier_ejovik:HandleCustomTransmitterData( data )
+	if not data then return end
+	self.armor = tonumber( data.armor ) or 0
 end
 
 function modifier_ejovik:OnIntervalThink()
-	self.shard = self:GetParent():HasShard()
-	local armor_step = self:GetAbility():GetSpecialValueFor( "armor" )
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not parent or parent:IsNull() then return end
+	self.shard = parent:HasShard()
+	if not ability or ability:IsNull() then return end
+	local armor_step = ability:GetSpecialValueFor( "armor" )
 	if armor_step > 0 then
-		self.armor = self.armor + armor_step
+		self.armor = (self.armor or 0) + armor_step
+		self:SendBuffRefreshToClients()
 	end
 end
 
@@ -48,47 +73,67 @@ function modifier_ejovik:DeclareFunctions()
 end
 
 function modifier_ejovik:CheckState()
+	local parent = self:GetParent()
+	local has_shard = parent and not parent:IsNull() and parent:HasShard() or false
 	return {
 		[MODIFIER_STATE_ROOTED] = true,
 		[MODIFIER_STATE_FORCED_FLYING_VISION] = true,
-		[MODIFIER_STATE_DEBUFF_IMMUNE] = self:GetParent():HasShard(),
+		[MODIFIER_STATE_DEBUFF_IMMUNE] = has_shard,
 	}
 end
 
 function modifier_ejovik:GetModifierPhysicalArmorBonus()
-	if not self:GetParent():HasShard() then return end
-	return self.armor
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or not parent:HasShard() then return 0 end
+	return self.armor or 0
 end
 function modifier_ejovik:GetBonusDayVision()
-	return self:GetAbility():GetSpecialValueFor( "bonus_vision" )
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return ability:GetSpecialValueFor( "bonus_vision" )
 end
 function modifier_ejovik:GetBonusNightVision()
-	return self:GetAbility():GetSpecialValueFor( "bonus_vision" )
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return ability:GetSpecialValueFor( "bonus_vision" )
 end
 function modifier_ejovik:GetModifierConstantManaRegen()
-	return self:GetAbility():GetSpecialValueFor( "bonus_mp" )
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return ability:GetSpecialValueFor( "bonus_mp" )
 end
 function modifier_ejovik:GetModifierAttackRangeBonus()
-	return self:GetAbility():GetSpecialValueFor( "bonus_range" )
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return ability:GetSpecialValueFor( "bonus_range" )
 end
 function modifier_ejovik:GetModifierSpellAmplify_Percentage()
-	return self:GetAbility():GetSpecialValueFor( "bonus_mag" )
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return ability:GetSpecialValueFor( "bonus_mag" )
 end
 function modifier_ejovik:GetModifierMagicalResistanceBonus()
-	return self:GetAbility():GetSpecialValueFor( "bonus_resist" )
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return ability:GetSpecialValueFor( "bonus_resist" )
 end
 function modifier_ejovik:GetModifierEvasion_Constant()
-	return self:GetAbility():GetSpecialValueFor( "evasion" )
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return ability:GetSpecialValueFor( "evasion" )
 end
 function modifier_ejovik:GetModifierAttackSpeedBonus_Constant()
-	return self:GetAbility():GetSpecialValueFor( "bonus_as" )
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return ability:GetSpecialValueFor( "bonus_as" )
 end
 function modifier_ejovik:GetModifierModelChange()
 	return "models/nix/pc_nightmare_mushroom.vmdl"
 end
 
 function modifier_ejovik:GetEffectName()
-	if not self:GetParent():HasShard() then return end
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or not parent:HasShard() then return end
 	return "particles/heroes/nix/ejovik_roll.vpcf"
 end
 

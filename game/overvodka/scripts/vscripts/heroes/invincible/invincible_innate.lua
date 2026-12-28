@@ -5,7 +5,8 @@ invincible_innate = class({})
 
 
 function invincible_innate:GetAbilityTextureName()
-    if self:GetCaster():HasArcana() then
+    local caster = self:GetCaster()
+    if IsValid(caster) and caster:HasArcana() then
         return "invincible_innate_arcana"
     end
     return "invincible_innate"
@@ -22,8 +23,10 @@ function modifier_invincible_innate_aura:IsAura()         return true  end
 function modifier_invincible_innate_aura:IsAuraActiveOnDeath() return false end
 
 function modifier_invincible_innate_aura:GetAuraRadius()
-    if self:GetParent():PassivesDisabled() then return 0 end
-    return self:GetAbility():GetSpecialValueFor("radius") 
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not IsValid(parent, ability) or parent:PassivesDisabled() then return 0 end
+    return ability:GetSpecialValueFor("radius") 
 end
 
 function modifier_invincible_innate_aura:GetAuraSearchTeam() 
@@ -49,7 +52,14 @@ function modifier_invincible_innate_debuff:IsDebuff() return true end
 function modifier_invincible_innate_debuff:IsPurgable() return false end
 
 function modifier_invincible_innate_debuff:OnCreated()
-    if not IsServer() then return end
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        self.heal_pct = ability:GetSpecialValueFor("heal_pct")
+    end
+end
+
+function modifier_invincible_innate_debuff:OnRefresh()
+    self:OnCreated()
 end
 
 function modifier_invincible_innate_debuff:DeclareFunctions()
@@ -59,5 +69,9 @@ function modifier_invincible_innate_debuff:DeclareFunctions()
 end
 
 function modifier_invincible_innate_debuff:GetModifierHPRegenAmplify_Percentage()
-    return self:GetAbility():GetSpecialValueFor("heal_pct")
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        return ability:GetSpecialValueFor("heal_pct")
+    end
+    return self.heal_pct or 0
 end

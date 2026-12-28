@@ -58,35 +58,62 @@ const HEROES_TO_DELETE = [
     "npc_dota_hero_broodmother",
 ]
 
-function FixModelScene(){
-    let StrategyScreen = DotaHUD.FindChildTraverse("StrategyScreen")
-    if(StrategyScreen){
-        let Preview = StrategyScreen.FindChildTraverse("Preview")
-        if(Preview){
-            let Preview3DItems = Preview.FindChildTraverse("Preview3DItems")
-            if(Preview3DItems){
-                let LocalPlayerInfo = Game.GetPlayerInfo( LocalPIDPlayer )
-                if(Preview3DItems && Preview3DItems.IsValid() && Preview3DItems.BHasClass("SceneLoaded") && HEROES_TO_DELETE.includes(LocalPlayerInfo.player_selected_hero) && Fixed == false){
-                    Fixed = true
-                    if(Preview3DItems && Preview3DItems.IsValid()){
-                        Preview3DItems.FireEntityInput(
-                            "*",
-                            "RunScriptCode",
-                            `
-                            if thisEntity:GetClassname() == 'dota_item_wearable' then
-                                thisEntity:SetContextThink('delete',function() UTIL_Remove(thisEntity) end,0)
-                            end
-                        `
-                        );
-                        $.Msg("Setted")
-                    }
-                }
-            }
-        }
+function FixModelScene() {
+    if (Fixed || !Game.GameStateIsBefore(DOTA_GameState.DOTA_GAMERULES_STATE_PRE_GAME)) {
+        return;
     }
-    
-    if(!Fixed && Game.GameStateIsBefore( DOTA_GameState.DOTA_GAMERULES_STATE_PRE_GAME )){
-        $.Schedule(0.1, FixModelScene)
+
+    const heroName = Game.GetPlayerInfo(LocalPIDPlayer)?.player_selected_hero;
+    const strategyScreen = DotaHUD.FindChildTraverse("StrategyScreen");
+    const preview = strategyScreen?.FindChildTraverse("Preview");
+    const heroScene = preview?.FindChildTraverse("Preview3DItems");
+    if (!heroScene || !HEROES_TO_DELETE.includes(heroName)) {
+        $.Schedule(0.1, FixModelScene);
+        return;
+    }
+
+    let royaleScene;
+    if (heroName === "npc_dota_hero_warlock") {
+        const sceneParent = heroScene.GetParent();
+        royaleScene = sceneParent.FindChild("RoyaleKingPreview");
+        if (!royaleScene) {
+            heroScene.style.opacity = "0";
+            royaleScene = $.CreatePanel("DOTAScenePanel", sceneParent, "RoyaleKingPreview", {
+                unit: "npc_royale_king_preview",
+                drawbackground: "false",
+                particleonly: "false",
+                renderdeferred: "false",
+                allowrotation: "true",
+                style: "width: 100%; height: 100%; opacity: 0; transform: translateX(8px) translateY(-63px) scale3d(0.87, 0.87, 1);"
+            });
+            sceneParent.MoveChildBefore(royaleScene, heroScene);
+        }
+        if (!royaleScene.BHasClass("SceneLoaded")) {
+            $.Schedule(0.05, FixModelScene);
+            return;
+        }
+
+    }
+
+    if (!heroScene.BHasClass("SceneLoaded")) {
+        $.Schedule(0.1, FixModelScene);
+        return;
+    }
+
+    Fixed = true;
+    heroScene.FireEntityInput("*", "RunScriptCode", `
+        if thisEntity:GetClassname() == 'dota_item_wearable' then
+            thisEntity:SetContextThink('delete',function() UTIL_Remove(thisEntity) end,0)
+        end
+    `);
+
+    if (royaleScene) {
+        $.Schedule(0, () => {
+            if (heroScene.IsValid() && royaleScene.IsValid()) {
+                heroScene.style.visibility = "collapse";
+                royaleScene.style.opacity = "1";
+            }
+        });
     }
 }
 

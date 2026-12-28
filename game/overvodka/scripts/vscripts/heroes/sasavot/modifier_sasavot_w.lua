@@ -31,12 +31,13 @@ end
 
 function modifier_sasavot_w:OnAttack( params )
 	if IsServer() then
-		pass = false
+		local pass = false
 		if params.attacker==self:GetParent() then
 			pass = true
 		end
 		if pass then
-			if params.target:HasModifier("modifier_sasavot_r_new_secondary") then
+			local mark = params.target:FindModifierByNameAndCaster("modifier_sasavot_r_new_secondary", self:GetParent())
+			if IsValid(mark) then
 				for i=1,10 do
 					self:AddStack()
 				end

@@ -1,7 +1,7 @@
-LinkLuaModifier( "modifier_stray_w_facet_damage", "heroes/stray/stray_w_facet", LUA_MODIFIER_MOTION_BOTH )
-LinkLuaModifier( "modifier_stray_w_facet", "heroes/stray/stray_w_facet", LUA_MODIFIER_MOTION_BOTH )
+LinkLuaModifier( "modifier_stray_w_facet_damage", "heroes/stray/stray_w_facet", LUA_MODIFIER_MOTION_NONE )
+LinkLuaModifier( "modifier_stray_w_facet", "heroes/stray/stray_w_facet", LUA_MODIFIER_MOTION_NONE )
 stray_w_facet = class({})
-k = 0
+local k = 0
 function stray_w_facet:Precache(context)
     PrecacheResource("particle", "particles/econ/items/bloodseeker/bloodseeker_ti7/bloodseeker_ti7_thirst_owner.vpcf", context)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_lion.vsndevts", context)
@@ -11,25 +11,31 @@ end
 
 function stray_w_facet:OnSpellStart()
     if not IsServer() then return end
+    local caster = self:GetCaster()
     local target = self:GetCursorTarget()
+    if not IsValid(caster, target) then return end
     local target_origin = target:GetAbsOrigin()
     if target:TriggerSpellAbsorb(self) then return end
     self:PlayEffects( target )
     if k == 0 then
-        EmitSoundOn("stray_w_1", self:GetCaster())
+        EmitSoundOn("stray_w_1", caster)
         k = 1
     elseif k == 1 then
-        EmitSoundOn("stray_w_2", self:GetCaster())
+        EmitSoundOn("stray_w_2", caster)
         k = 2
     elseif k == 2 then
-        EmitSoundOn("stray_w_3", self:GetCaster())
+        EmitSoundOn("stray_w_3", caster)
         k = 0
     end
     local damage = self:GetSpecialValueFor("damage")
 
-    local vector = (target_origin-self:GetCaster():GetOrigin())
+    local vector = (target_origin - caster:GetAbsOrigin())
     local dist = vector:Length2D() + 30
     vector.z = 0
+    if vector:Length2D() < 1e-3 then
+        vector = caster:GetForwardVector()
+        vector.z = 0
+    end
     vector = vector:Normalized()
 
     local duration = 0.1
@@ -38,8 +44,8 @@ function stray_w_facet:OnSpellStart()
         duration = 0.3
     end
 
-    local knockback = self:GetCaster():AddNewModifier(
-        self:GetCaster(),
+    local knockback = caster:AddNewModifier(
+        caster,
         self,
         "modifier_generic_knockback_lua",
         {
@@ -52,21 +58,26 @@ function stray_w_facet:OnSpellStart()
             IsFlail = false,
         }
     )
+    if not IsValid(knockback) then return end
 
-    local particle = ParticleManager:CreateParticle("particles/econ/items/bloodseeker/bloodseeker_ti7/bloodseeker_ti7_thirst_owner.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
+    local particle = ParticleManager:CreateParticle("particles/econ/items/bloodseeker/bloodseeker_ti7/bloodseeker_ti7_thirst_owner.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     knockback:AddParticle(particle, false, false, -1, false, false)
 
-    local modifier_stray_w_facet_damage = self:GetCaster():AddNewModifier(self:GetCaster(), self, "modifier_stray_w_facet_damage", {duration = duration, target = target:entindex()})
+    local damage_mod = caster:AddNewModifier(caster, self, "modifier_stray_w_facet_damage", {duration = duration, target = target:entindex()})
 
     local callback = function( bInterrupted )
+        if IsValid(damage_mod) then
+            damage_mod:Destroy()
+        end
         if bInterrupted then return end
+        if not IsValid(caster, self) or not caster:IsAlive() then return end
+        FindClearSpaceForUnit(caster, caster:GetAbsOrigin(), true)
+        if not IsValid(target) or not target:IsAlive() then return end
         target:EmitSound("Hero_Riki.Attack")
-        self:GetCaster():SetForwardVector(vector)
-        self:GetCaster():FaceTowards(target:GetAbsOrigin())
-        FindClearSpaceForUnit(self:GetCaster(), self:GetCaster():GetAbsOrigin(), true)
-        ApplyDamage({ victim = target, attacker = self:GetCaster(), ability = self, damage = damage, damage_type = DAMAGE_TYPE_MAGICAL })
-        if target and not target:IsNull() then
-            target:AddNewModifier(self:GetCaster(), self, "modifier_stray_w_facet",{duration = self:GetSpecialValueFor("debuff_duration") * (1 - target:GetStatusResistance())})
+        caster:FaceTowards(target:GetAbsOrigin())
+        ApplyDamage({ victim = target, attacker = caster, ability = self, damage = damage, damage_type = DAMAGE_TYPE_MAGICAL })
+        if IsValid(target) and target:IsAlive() then
+            target:AddNewModifier(caster, self, "modifier_stray_w_facet", {duration = self:GetSpecialValueFor("debuff_duration") * (1 - target:GetStatusResistance())})
             FindClearSpaceForUnit(target, target:GetAbsOrigin(), true)
         end
     end
@@ -77,7 +88,7 @@ function stray_w_facet:PlayEffects( target )
 	local particle_cast = "particles/units/heroes/hero_rubick/rubick_finger_of_death.vpcf"
 	local sound_cast = "Hero_Lion.FingerOfDeathImpact"
 	local caster = self:GetCaster()
-	local direction = (caster:GetOrigin()-target:GetOrigin()):Normalized()
+	local direction = (caster:GetAbsOrigin() - target:GetAbsOrigin()):Normalized()
 
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN, caster )
 	local attach = "attach_attack1"
@@ -99,8 +110,8 @@ function stray_w_facet:PlayEffects( target )
 		Vector(0,0,0),
 		true
 	)
-	ParticleManager:SetParticleControl( effect_cast, 2, target:GetOrigin() )
-	ParticleManager:SetParticleControl( effect_cast, 3, target:GetOrigin() + direction )
+	ParticleManager:SetParticleControl( effect_cast, 2, target:GetAbsOrigin() )
+	ParticleManager:SetParticleControl( effect_cast, 3, target:GetAbsOrigin() + direction )
 	ParticleManager:SetParticleControlForward( effect_cast, 3, -direction )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 	EmitSoundOn( sound_cast, target )
@@ -112,16 +123,28 @@ function modifier_stray_w_facet_damage:IsPurgeException() return false end
 function modifier_stray_w_facet_damage:IsHidden() return true end
 function modifier_stray_w_facet_damage:OnCreated(params)
     if not IsServer() then return end
-    self.target = EntIndexToHScript(params.target)
+    local ability = self:GetAbility()
+    if not IsValid(ability) then
+        self:Destroy()
+        return
+    end
+    self.target = params and params.target and EntIndexToHScript(params.target) or nil
     self.targets = {}
-    self.damage = self:GetAbility():GetSpecialValueFor("damage")
-    self:StartIntervalThink(FrameTime())
+    self.damage = ability:GetSpecialValueFor("damage")
+    self:StartIntervalThink(0.05)
+end
+function modifier_stray_w_facet_damage:OnRefresh(params)
+    self:OnCreated(params)
 end
 function modifier_stray_w_facet_damage:OnIntervalThink()
     if not IsServer() then return end
     local caster = self:GetCaster()
     local ability = self:GetAbility()
-    local units = FindUnitsInRadius(caster:GetTeamNumber(), caster:GetAbsOrigin(), nil, 200, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES, 0, false)
+    if not IsValid(caster, ability) or not caster:IsAlive() then
+        self:Destroy()
+        return
+    end
+    local units = FindUnitsInRadius(caster:GetTeamNumber(), caster:GetAbsOrigin(), nil, 200, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_NONE, 0, false)
     local damage_table = {
         attacker = caster,
         ability = ability,
@@ -129,7 +152,7 @@ function modifier_stray_w_facet_damage:OnIntervalThink()
         damage_type = DAMAGE_TYPE_MAGICAL,
     }
     for _, unit in pairs(units) do
-        if unit and unit ~= self.target and self.targets[unit:entindex()] == nil then
+        if IsValid(unit) and unit:IsAlive() and unit ~= self.target and self.targets[unit:entindex()] == nil then
             self.targets[unit:entindex()] = true
             damage_table.victim = unit
             ApplyDamage(damage_table)
@@ -143,22 +166,44 @@ function modifier_stray_w_facet:IsDebuff() return true end
 function modifier_stray_w_facet:IsPurgable() return true end
 
 function modifier_stray_w_facet:OnCreated()
+    local ability = self:GetAbility()
+    self.slow = IsValid(ability) and ability:GetSpecialValueFor("slow") or 0
     if not IsServer() then return end
+    if not IsValid(ability) then
+        self:Destroy()
+        return
+    end
     self.interval = 0.5
-    self.damage = self:GetAbility():GetSpecialValueFor("damage_per_second") * self.interval
+    self.damage = ability:GetSpecialValueFor("damage_per_second") * self.interval
     self:StartIntervalThink(self.interval)
+end
+
+function modifier_stray_w_facet:OnRefresh()
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        self.slow = ability:GetSpecialValueFor("slow")
+        if IsServer() then
+            self.damage = ability:GetSpecialValueFor("damage_per_second") * (self.interval or 0.5)
+        end
+    end
 end
 
 function modifier_stray_w_facet:OnIntervalThink()
     if not IsServer() then return end
-    self.damage_table = self.damage_table or {
-        attacker = self:GetCaster(),
-        ability = self:GetAbility(),
+    local caster = self:GetCaster()
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not IsValid(caster, parent, ability) or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
+    ApplyDamage({
+        victim = parent,
+        attacker = caster,
+        ability = ability,
+        damage = self.damage,
         damage_type = DAMAGE_TYPE_MAGICAL,
-    }
-    self.damage_table.victim = self:GetParent()
-    self.damage_table.damage = self.damage
-    ApplyDamage(self.damage_table)
+    })
 end
 
 function modifier_stray_w_facet:DeclareFunctions()
@@ -170,7 +215,11 @@ function modifier_stray_w_facet:DeclareFunctions()
 end
 
 function modifier_stray_w_facet:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("slow")
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        return ability:GetSpecialValueFor("slow")
+    end
+    return self.slow or 0
 end
 
 function modifier_stray_w_facet:GetEffectName()

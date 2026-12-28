@@ -6,7 +6,9 @@ modifier_misolo_q_debuff = class({})
 
 function misolo_q:Precache(context)
     PrecacheResource("particle", "particles/heroes/misolo/misolo_q_debuff.vpcf", context)
+    PrecacheResource("particle", "particles/items2_fx/orchid_pop.vpcf", context)
     PrecacheResource("soundfile", "soundevents/heroes/misolo_sounds.vsndevts", context)
+    PrecacheResource("soundfile", "soundevents/game_sounds_items.vsndevts", context)
 end
 
 function misolo_q:OnSpellStart()
@@ -28,18 +30,26 @@ function modifier_misolo_q_debuff:IsDebuff() return true end
 function modifier_misolo_q_debuff:IsPurgable() return true end
 
 function modifier_misolo_q_debuff:OnCreated()
-    self.bonus_magic_damage = self:GetAbility():GetSpecialValueFor("bonus_magic_damage")
+    local ability = self:GetAbility()
+    self.bonus_magic_damage = IsValid(ability) and ability:GetSpecialValueFor("bonus_magic_damage") or 0
     self.damage_received = 0
+    self.next_mkb_sound = 0
 
     if not IsServer() then return end
 
-    CustomGameEventManager:Send_ServerToAllClients("misolo_q_marker_start", {
-        entindex = self:GetParent():entindex()
-    })
+    local parent = self:GetParent()
+    if IsValid(parent) then
+        CustomGameEventManager:Send_ServerToAllClients("misolo_q_marker_start", {
+            entindex = parent:entindex()
+        })
+    end
 end
 
 function modifier_misolo_q_debuff:OnRefresh()
-    self.bonus_magic_damage = self:GetAbility():GetSpecialValueFor("bonus_magic_damage")
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        self.bonus_magic_damage = ability:GetSpecialValueFor("bonus_magic_damage")
+    end
 end
 
 function modifier_misolo_q_debuff:DeclareFunctions()
@@ -73,7 +83,11 @@ function modifier_misolo_q_debuff:OnAttackLanded(params)
     if attacker:IsBuilding() or attacker:IsWard() or attacker:IsOther() then return end
     if self.bonus_magic_damage <= 0 then return end
 
-    EmitSoundOn("DOTA_Item.MKB.melee", parent)
+    local now = GameRules:GetGameTime()
+    if now >= (self.next_mkb_sound or 0) then
+        self.next_mkb_sound = now + 0.1
+        EmitSoundOn("DOTA_Item.MKB.melee", parent)
+    end
 
     ApplyDamage({victim = parent, attacker = attacker, damage = self.bonus_magic_damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = ability})
 end
@@ -98,14 +112,16 @@ end
 function modifier_misolo_q_debuff:OnDestroy()
     if not IsServer() then return end
 
-    CustomGameEventManager:Send_ServerToAllClients("misolo_q_marker_end", {
-        entindex = self:GetParent():entindex()
-    })
+    local parent = self:GetParent()
+    if IsValid(parent) then
+        CustomGameEventManager:Send_ServerToAllClients("misolo_q_marker_end", {
+            entindex = parent:entindex()
+        })
+    end
 
     local caster = self:GetCaster()
     local ability = self:GetAbility()
-    local parent = self:GetParent()
-    if not IsValid(caster, ability, parent) or not parent:IsAlive() then return end
+    if not IsValid(caster, ability, parent) or not parent:IsAlive() or parent:IsInvulnerable() then return end
 
     if not caster:HasTalent("special_bonus_unique_misolo_5") or self.damage_received <= 0 then return end
     local p = ParticleManager:CreateParticle("particles/items2_fx/orchid_pop.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)

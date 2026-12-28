@@ -4,6 +4,7 @@ ashab_shard = class({})
 
 function ashab_shard:Precache(context)
     PrecacheResource("particle", "particles/econ/items/sniper/sniper_fall20_immortal/sniper_fall20_immortal_crosshair.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/ashab_sounds.vsndevts", context)
 end
 
 function ashab_shard:OnSpellStart()
@@ -28,7 +29,10 @@ function ashab_shard:OnSpellStart()
     if not target or target:IsNull() then
         self:RefundManaCost()
         self:EndCooldown()
-        SendErrorToPlayer(caster:GetPlayerOwnerID(), "#CUSTOM_ERROR_no_enemies_found")
+        local pid = caster:GetPlayerOwnerID()
+        if pid and pid >= 0 and SendErrorToPlayer then
+            SendErrorToPlayer(pid, "#CUSTOM_ERROR_no_enemies_found")
+        end
         return
     end
 
@@ -49,24 +53,42 @@ function modifier_ashab_shard_vision:OnCreated()
 
     if not IsServer() then return end
 
+    local parent = self:GetParent()
     local ability = self:GetAbility()
     local caster = self:GetCaster()
     if ability and not ability:IsNull() then
-        self.radius = ability:GetSpecialValueFor("vision_radius")
-        self.interval = ability:GetSpecialValueFor("vision_interval")
+        local radius = ability:GetSpecialValueFor("vision_radius")
+        local interval = ability:GetSpecialValueFor("vision_interval")
+        if radius and radius > 0 then self.radius = radius end
+        if interval and interval > 0 then self.interval = math.max(0.03, interval) end
     end
 
-    if not caster or caster:IsNull() then
+    if not parent or parent:IsNull() or not caster or caster:IsNull() then
         self:Destroy()
         return
     end
 
     self.team = caster:GetTeamNumber()
-    self.particle = ParticleManager:CreateParticleForTeam("particles/econ/items/sniper/sniper_fall20_immortal/sniper_fall20_immortal_crosshair.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent(), self.team)
+    self.particle = ParticleManager:CreateParticleForTeam("particles/econ/items/sniper/sniper_fall20_immortal/sniper_fall20_immortal_crosshair.vpcf", PATTACH_OVERHEAD_FOLLOW, parent, self.team)
     self:AddParticle(self.particle, false, false, -1, false, true)
 
     self:StartIntervalThink(self.interval)
     self:OnIntervalThink()
+end
+
+function modifier_ashab_shard_vision:OnRefresh()
+    if not IsServer() then return end
+
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        local radius = ability:GetSpecialValueFor("vision_radius")
+        local interval = ability:GetSpecialValueFor("vision_interval")
+        if radius and radius > 0 then self.radius = radius end
+        if interval and interval > 0 then
+            self.interval = math.max(0.03, interval)
+            self:StartIntervalThink(self.interval)
+        end
+    end
 end
 
 function modifier_ashab_shard_vision:OnIntervalThink()

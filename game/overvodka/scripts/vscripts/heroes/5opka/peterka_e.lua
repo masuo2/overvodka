@@ -1,6 +1,6 @@
-LinkLuaModifier("modifier_peterka_e_cast", "heroes/5opka/peterka_e", LUA_MODIFIER_MOTION_BOTH)
-LinkLuaModifier("modifier_peterka_e_charge", "heroes/5opka/peterka_e", LUA_MODIFIER_MOTION_BOTH)
-LinkLuaModifier("modifier_peterka_e_debuff", "heroes/5opka/peterka_e", LUA_MODIFIER_MOTION_BOTH)
+LinkLuaModifier("modifier_peterka_e_cast", "heroes/5opka/peterka_e", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_peterka_e_charge", "heroes/5opka/peterka_e", LUA_MODIFIER_MOTION_HORIZONTAL)
+LinkLuaModifier("modifier_peterka_e_debuff", "heroes/5opka/peterka_e", LUA_MODIFIER_MOTION_HORIZONTAL)
 LinkLuaModifier("modifier_peterka_e_cooldown", "heroes/5opka/peterka_e", LUA_MODIFIER_MOTION_NONE)
 
 peterka_e = class({})
@@ -30,6 +30,7 @@ function peterka_e:OnChargeFinish( interrupt, target )
 	if not IsServer() then return end
 
 	local caster = self:GetCaster()
+	if not IsValid(caster) then return end
 
 	local max_duration = self:GetSpecialValueFor( "chargeup_time" )
 	local max_distance = self:GetSpecialValueFor( "max_distance" )
@@ -43,16 +44,18 @@ function peterka_e:OnChargeFinish( interrupt, target )
 		mod.charge_finish = true
 		mod:Destroy()
 	end
-	local distance = max_distance * charge_duration/max_duration
+	if interrupt or not caster:IsAlive() or max_duration <= 0 or speed <= 0 then
+		return
+	end
 
-	local duration = distance/speed
-
-	if interrupt then
+	local distance = max_distance * charge_duration / max_duration
+	local duration = distance / speed
+	if duration <= 0 then
 		return
 	end
 
 	if not global_sounds_muted then
-		EmitSoundOn("5opka_e_cast", self:GetCaster())
+		EmitSoundOn("5opka_e_cast", caster)
 	end
 
 	caster:AddNewModifier( caster, self, "modifier_peterka_e_charge", { duration = duration } )
@@ -78,19 +81,25 @@ modifier_peterka_e_cast = class({})
 function modifier_peterka_e_cast:IsPurgable() return false end
 
 function modifier_peterka_e_cast:OnCreated( kv )
-	self.speed = self:GetAbility():GetSpecialValueFor( "charge_speed" )
-	self.turn_speed = self:GetAbility():GetSpecialValueFor( "turn_rate" )
-	self.max_time = self:GetAbility():GetSpecialValueFor( "chargeup_time" ) 
+	local ability = self:GetAbility()
+	self.speed = IsValid(ability) and ability:GetSpecialValueFor( "charge_speed" ) or 1000
+	self.turn_speed = IsValid(ability) and ability:GetSpecialValueFor( "turn_rate" ) or 85
+	self.max_time = IsValid(ability) and math.max(ability:GetSpecialValueFor( "chargeup_time" ), 0.1) or 1.5
 
 	if not IsServer() then return end
+	local parent = self:GetParent()
+	if not IsValid(parent, ability) or self.speed <= 0 then
+		self:Destroy()
+		return
+	end
 	self.anim_return = 0
-	self.origin = self:GetParent():GetOrigin()
+	self.origin = parent:GetAbsOrigin()
 	self.charge_finish = false
-	self.target_angle = self:GetParent():GetAnglesAsVector().y
+	self.target_angle = parent:GetAnglesAsVector().y
 	self.current_angle = self.target_angle
 	self.face_target = true
 
-	self.time = (self:GetAbility():GetSpecialValueFor( "max_distance" ) / self:GetAbility():GetSpecialValueFor( "charge_speed" ))
+	self.time = ability:GetSpecialValueFor( "max_distance" ) / self.speed
 
 	self:StartIntervalThink( FrameTime() )
 	
@@ -102,12 +111,19 @@ end
 
 function modifier_peterka_e_cast:OnRemoved()
 	if not IsServer() then return end
+	local parent = self:GetParent()
+	local caster = self:GetCaster()
+	local ability = self:GetAbility()
 
-	self:GetParent():RemoveGesture(ACT_DOTA_CAST_ABILITY_2)
-	self:GetCaster():SwapAbilities( "peterka_e_release", "peterka_e", false, true )
+	if IsValid(parent) then
+		parent:RemoveGesture(ACT_DOTA_CAST_ABILITY_2)
+	end
+	if IsValid(caster) then
+		caster:SwapAbilities( "peterka_e_release", "peterka_e", false, true )
+	end
 
-	if not self.charge_finish then
-		self:GetAbility():OnChargeFinish( false, self.target )
+	if not self.charge_finish and IsValid(ability, parent) and parent:IsAlive() then
+		ability:OnChargeFinish( false, self.target )
 	end
 end
 
@@ -142,6 +158,7 @@ end
 function modifier_peterka_e_cast:SetDirection( location )
 	local dir = location-self:GetParent():GetAbsOrigin()
 	dir.z = 0
+	if dir:Length2D() < 1e-3 then return end
 	dir = dir:Normalized()
 	self.target_angle = VectorToAngles( dir ).y
 	self.face_target = false
@@ -160,22 +177,30 @@ function modifier_peterka_e_cast:CheckState()
 end
 
 function modifier_peterka_e_cast:OnIntervalThink()
-	if IsServer() then
-		self.anim_return = self.anim_return + FrameTime()
-		if self.anim_return >= 1 then
-			self.anim_return = 0
-			self:GetCaster():StartGesture(ACT_DOTA_CAST_ABILITY_2)
-		end
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not IsValid(parent, ability) or not parent:IsAlive() then
+		self.charge_finish = true
+		self:Destroy()
+		return
 	end
 
-	if self.target and self.target:IsAlive() then 
+	self.anim_return = self.anim_return + FrameTime()
+	if self.anim_return >= 1 then
+		self.anim_return = 0
+		parent:StartGesture(ACT_DOTA_CAST_ABILITY_2)
+	end
+
+	if IsValid(self.target) and self.target:IsAlive() then 
 		self:SetDirection(self.target:GetAbsOrigin())
 	end
 
-	if self:GetParent():IsRooted() or self:GetParent():IsStunned() or self:GetParent():IsSilenced() or
-		self:GetParent():IsCurrentlyHorizontalMotionControlled() or self:GetParent():IsCurrentlyVerticalMotionControlled()
+	if parent:IsRooted() or parent:IsStunned() or parent:IsSilenced() or
+		parent:IsCurrentlyHorizontalMotionControlled() or parent:IsCurrentlyVerticalMotionControlled()
 	then
-		self:GetAbility():OnChargeFinish( true, self.target )
+		ability:OnChargeFinish( true, self.target )
+		return
 	end
 
 	self:TurnLogic( FrameTime() )
@@ -202,13 +227,17 @@ function modifier_peterka_e_cast:TurnLogic( dt )
 end
 
 function modifier_peterka_e_cast:PlayEffects1()
-	self.effect_cast = ParticleManager:CreateParticleForPlayer( "particles/units/heroes/hero_primal_beast/primal_beast_onslaught_range_finder.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent(), self:GetParent():GetPlayerOwner() )
-	ParticleManager:SetParticleControl( self.effect_cast, 0, self:GetParent():GetOrigin() )
+	local parent = self:GetParent()
+	local owner = parent:GetPlayerOwner()
+	if not owner then return end
+	self.effect_cast = ParticleManager:CreateParticleForPlayer( "particles/units/heroes/hero_primal_beast/primal_beast_onslaught_range_finder.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent, owner )
+	ParticleManager:SetParticleControl( self.effect_cast, 0, parent:GetAbsOrigin() )
 	self:AddParticle( self.effect_cast, false, false, -1, false, false )
 	self:SetEffects()
 end
 
 function modifier_peterka_e_cast:SetEffects()
+	if not self.effect_cast then return end
 	local time = self:GetElapsedTime()
 	local k = time / self.max_time
 	local speed_time = k * self.time
@@ -218,7 +247,7 @@ end
 
 function modifier_peterka_e_cast:PlayEffects2()
 	local effect_cast = ParticleManager:CreateParticle( "particles/heroes/5opka/peterka_e_chargeup.vpcf", PATTACH_POINT_FOLLOW, self:GetParent() )
-	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )
+	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetAbsOrigin() )
 	ParticleManager:SetParticleControlEnt( effect_cast, 1, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true )
 	self:AddParticle( effect_cast, false, false, -1, false, false )
 end
@@ -260,13 +289,12 @@ function modifier_peterka_e_charge:OnCreated( kv )
 	end
 
 	self.distance_pass = 0
+	self.hit_timer = 0
 end
 
 function modifier_peterka_e_charge:DeclareFunctions()
 	return {
 		MODIFIER_PROPERTY_DISABLE_TURNING,
-		MODIFIER_PROPERTY_OVERRIDE_ANIMATION,
-		MODIFIER_PROPERTY_TRANSLATE_ACTIVITY_MODIFIERS,
 		MODIFIER_PROPERTY_MODEL_CHANGE,
 	}
 end
@@ -301,6 +329,7 @@ end
 function modifier_peterka_e_charge:SetDirection( location )
 	local dir = location-self:GetParent():GetAbsOrigin()
 	dir.z = 0
+	if dir:Length2D() < 1e-3 then return end
 	dir = dir:Normalized()
 	self.target_angle = VectorToAngles( dir ).y
 	self.face_target = false
@@ -326,12 +355,16 @@ function modifier_peterka_e_charge:TurnLogic( dt )
 end
 
 function modifier_peterka_e_charge:HitLogic()
-	GridNav:DestroyTreesAroundPoint( self:GetParent():GetOrigin(), self.tree_radius, false )
+	local parent = self:GetParent()
+	local pos = parent:GetAbsOrigin()
+	if GridNav:IsNearbyTree( pos, self.tree_radius, false ) then
+		GridNav:DestroyTreesAroundPoint( pos, self.tree_radius, false )
+	end
 	
-	local units = FindUnitsInRadius( self:GetParent():GetTeamNumber(), self:GetParent():GetOrigin(), nil, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO, 0, 0, false )
+	local units = FindUnitsInRadius( parent:GetTeamNumber(), pos, nil, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO, 0, 0, false )
 
 	for _,unit in pairs(units) do
-		if not self.knockback_units[unit] then
+		if IsValid(unit) and not self.knockback_units[unit] then
 			self.knockback_units[unit] = true
 			self:PlayEffects( unit, self.radius )
 		end
@@ -339,14 +372,25 @@ function modifier_peterka_e_charge:HitLogic()
 end
 
 function modifier_peterka_e_charge:UpdateHorizontalMotion( me, dt )
-	if self:GetParent():IsRooted() or self:GetParent():IsStunned() or self:GetParent():IsHexed() or self:GetParent():IsFeared() then
+	if not IsServer() then return end
+	if not IsValid(me) or not me:IsAlive() or me:IsRooted() or me:IsStunned() or me:IsHexed() or me:IsFeared() then
 		self:Destroy()
+		return
 	end
 
-	self:HitLogic()
+	self.hit_timer = (self.hit_timer or 0) + dt
+	if self.hit_timer >= 0.09 then
+		self.hit_timer = 0
+		self:HitLogic()
+	end
 	self:TurnLogic( dt )
-	local nextpos = me:GetOrigin() + me:GetForwardVector() * self.speed * dt
-	me:SetOrigin(nextpos)
+	local fwd = me:GetForwardVector()
+	fwd.z = 0
+	local nextpos = me:GetAbsOrigin() + fwd * self.speed * dt
+	nextpos.x = math.max(GetWorldMinX() + 64, math.min(GetWorldMaxX() - 64, nextpos.x))
+	nextpos.y = math.max(GetWorldMinY() + 64, math.min(GetWorldMaxY() - 64, nextpos.y))
+	nextpos = GetGroundPosition(nextpos, me)
+	me:SetAbsOrigin(nextpos)
 end
 
 function modifier_peterka_e_charge:OnHorizontalMotionInterrupted()
@@ -370,17 +414,26 @@ end
 
 function modifier_peterka_e_charge:OnDestroy()
 	if not IsServer() then return end
-	self:GetParent():RemoveHorizontalMotionController(self)
-	FindClearSpaceForUnit( self:GetParent(), self:GetParent():GetOrigin(), false )
+	local parent = self:GetParent()
+	if IsValid(parent) then
+		parent:RemoveHorizontalMotionController(self)
+		FindClearSpaceForUnit( parent, parent:GetAbsOrigin(), false )
+	end
 end
 
 function modifier_peterka_e_charge:IsAura() return true end
 function modifier_peterka_e_charge:GetModifierAura() return "modifier_peterka_e_debuff" end
-function modifier_peterka_e_charge:GetAuraRadius() return self:GetAbility():GetSpecialValueFor("knockback_radius") end
+function modifier_peterka_e_charge:GetAuraRadius()
+	local ability = self:GetAbility()
+	if IsValid(ability) then
+		return ability:GetSpecialValueFor("knockback_radius")
+	end
+	return self.radius or 0
+end
 function modifier_peterka_e_charge:GetAuraDuration() return 0.1 end
 function modifier_peterka_e_charge:GetAuraSearchTeam() return DOTA_UNIT_TARGET_TEAM_ENEMY end
 function modifier_peterka_e_charge:GetAuraSearchType() return DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC end
-function modifier_peterka_e_charge:GetAuraSearchFlags() return DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES end
+function modifier_peterka_e_charge:GetAuraSearchFlags() return DOTA_UNIT_TARGET_FLAG_NONE end
 function modifier_peterka_e_charge:GetAuraEntityReject(target) return false end
 
 modifier_peterka_e_debuff = class({})
@@ -389,23 +442,35 @@ function modifier_peterka_e_debuff:IsPurgable() return false end
 
 function modifier_peterka_e_debuff:OnCreated( kv )
 	if not IsServer() then return end
+	self.motion_started = false
 	if not self:ApplyHorizontalMotionController() then
 		self:Destroy()
 		return
 	end
+	self.motion_started = true
 end
 
 function modifier_peterka_e_debuff:OnDestroy()
 	if not IsServer() then return end
-	self:GetParent():RemoveHorizontalMotionController( self )
-	if self:GetParent():IsDebuffImmune() or self:GetParent():IsMagicImmune() then return end
-	local damage = self:GetAbility():GetSpecialValueFor("knockback_damage")
-	if not self:GetParent():HasModifier("modifier_peterka_e_cooldown") then
-		ApplyDamage({ attacker = self:GetCaster(), victim = self:GetParent(), damage = damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = self:GetAbility() })
+	local parent = self:GetParent()
+	local caster = self:GetCaster()
+	local ability = self:GetAbility()
+	if not IsValid(parent) then return end
+	parent:RemoveHorizontalMotionController( self )
+	if not self.motion_started then return end
+	if parent:IsAlive() then
+		FindClearSpaceForUnit( parent, parent:GetAbsOrigin(), true )
 	end
-	if self:GetParent() and not self:GetParent():IsNull() then
-		self:GetParent():AddNewModifier( self:GetCaster(), self:GetAbility(), "modifier_peterka_e_cooldown", { duration = self:GetAbility():GetSpecialValueFor("stun_duration") * (1 - self:GetParent():GetStatusResistance()) } )
-		self:GetParent():AddNewModifier( self:GetCaster(), self:GetAbility(), "modifier_generic_stunned_lua", { duration = self:GetAbility():GetSpecialValueFor("stun_duration") } )
+	if not parent:IsAlive() or parent:IsDebuffImmune() or parent:IsMagicImmune() then return end
+	if not IsValid(caster, ability) then return end
+	local damage = ability:GetSpecialValueFor("knockback_damage")
+	if not parent:HasModifier("modifier_peterka_e_cooldown") then
+		ApplyDamage({ attacker = caster, victim = parent, damage = damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = ability })
+	end
+	if IsValid(parent) and parent:IsAlive() then
+		local stun_duration = ability:GetSpecialValueFor("stun_duration")
+		parent:AddNewModifier( caster, ability, "modifier_peterka_e_cooldown", { duration = stun_duration * (1 - parent:GetStatusResistance()) } )
+		parent:AddNewModifier( caster, ability, "modifier_generic_stunned_lua", { duration = stun_duration } )
 	end
 end
 
@@ -426,10 +491,16 @@ function modifier_peterka_e_debuff:CheckState()
 end
 
 function modifier_peterka_e_debuff:UpdateHorizontalMotion( me, dt )
+	if not IsServer() then return end
 	local caster = self:GetCaster()
-	local target = caster:GetOrigin() + caster:GetForwardVector() * 190
-	self:GetParent():AddNewModifier( self:GetCaster(), self:GetAbility(), "modifier_generic_stunned_lua", { duration = 0.1 } )
-	me:SetOrigin( target )
+	if not IsValid(me, caster) or not me:IsAlive() or not caster:IsAlive() or not caster:HasModifier("modifier_peterka_e_charge") then
+		self:Destroy()
+		return
+	end
+	local fwd = caster:GetForwardVector()
+	fwd.z = 0
+	local target = GetGroundPosition(caster:GetAbsOrigin() + fwd * 190, me)
+	me:SetAbsOrigin( target )
 end
 
 function modifier_peterka_e_debuff:OnHorizontalMotionInterrupted()

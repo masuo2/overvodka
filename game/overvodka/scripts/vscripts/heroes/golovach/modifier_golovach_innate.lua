@@ -6,48 +6,82 @@ end
 
 function modifier_golovach_innate:OnCreated( kv )
 	if not IsServer() then return end
-	if self:GetAbility():GetSpecialValueFor("has_facet") == 1 then
-		self:GetParent():AddNewModifier(self:GetParent(), self:GetAbility(), "modifier_golovach_innate_facet_bonus", {})
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not parent or parent:IsNull() or not ability or ability:IsNull() then return end
+	if parent:IsIllusion() then return end
+	if ability:GetSpecialValueFor("has_facet") == 1 then
+		parent:AddNewModifier(parent, ability, "modifier_golovach_innate_facet_bonus", {})
 	end
-	self.reincarnate_time = self:GetAbility():GetSpecialValueFor( "reincarnate_time" )
-	self.slow_radius = self:GetAbility():GetSpecialValueFor( "slow_radius" )
-	self.slow_duration = self:GetAbility():GetSpecialValueFor( "slow_duration" )
-	self.cooldown = self:GetAbility():GetCooldown( self:GetAbility():GetLevel() )
-	local interval = 0.2
-	self:StartIntervalThink( interval )
+	self.reincarnate_time = ability:GetSpecialValueFor( "reincarnate_time" )
+	self.pending_scepter_respawn = false
 end
 
 function modifier_golovach_innate:OnRefresh( kv )
-	self.reincarnate_time = self:GetAbility():GetSpecialValueFor( "reincarnate_time" )
-	self.slow_radius = self:GetAbility():GetSpecialValueFor( "slow_radius" )
-	self.slow_duration = self:GetAbility():GetSpecialValueFor( "slow_duration" )
-	self.cooldown = self:GetAbility():GetCooldown( self:GetAbility():GetLevel() )
+	if not IsServer() then return end
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return end
+	self.reincarnate_time = ability:GetSpecialValueFor( "reincarnate_time" )
 end
 
 function modifier_golovach_innate:OnIntervalThink()
-	if self:GetParent():HasScepter() and (self:GetAbility():GetCooldownTimeRemaining() >= 135.4 and self:GetAbility():GetCooldownTimeRemaining() <= 136) then
-		self:GetParent():AddNewModifier(self:GetParent(), self:GetAbility(), "modifier_black_king_bar_immune", {duration = 4})
-		local enemies = FindUnitsInRadius(
-			self:GetParent():GetTeamNumber(),
-			self:GetParent():GetOrigin(),
-			nil,
-			self.slow_radius,
-			DOTA_UNIT_TARGET_TEAM_ENEMY,
-			DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-			0,
-			0,
-			false
-		)
-		for _,enemy in pairs(enemies) do
+	if not IsServer() then return end
+	if not self.pending_scepter_respawn then
+		self:StartIntervalThink(-1)
+		return
+	end
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not parent or parent:IsNull() or not ability or ability:IsNull() then
+		self.pending_scepter_respawn = false
+		self:StartIntervalThink(-1)
+		return
+	end
+	if not parent:IsAlive() then
+		if GameRules:GetGameTime() < (self.pending_scepter_deadline or 0) then
+			self:StartIntervalThink(0.05)
+			return
+		end
+		self.pending_scepter_respawn = false
+		self:StartIntervalThink(-1)
+		return
+	end
+
+	self.pending_scepter_respawn = false
+	self:StartIntervalThink(-1)
+
+	if not parent:HasScepter() then return end
+	local bkb_dur = ability:GetSpecialValueFor("magresist_dur")
+	if not bkb_dur or bkb_dur <= 0 then bkb_dur = 4 end
+	local silence_dur = ability:GetSpecialValueFor("silence_dur")
+	if not silence_dur or silence_dur <= 0 then silence_dur = 3 end
+	local radius = ability:GetSpecialValueFor("slow_radius")
+	if not radius or radius <= 0 then radius = 900 end
+
+	parent:AddNewModifier(parent, ability, "modifier_black_king_bar_immune", { duration = bkb_dur })
+	local enemies = FindUnitsInRadius(
+		parent:GetTeamNumber(),
+		parent:GetOrigin(),
+		nil,
+		radius,
+		DOTA_UNIT_TARGET_TEAM_ENEMY,
+		DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+		0,
+		0,
+		false
+	)
+	for _, enemy in pairs(enemies) do
+		if enemy and not enemy:IsNull() and enemy:IsAlive() then
 			enemy:AddNewModifier(
-				self:GetParent(),
-				self:GetAbility(),
+				parent,
+				ability,
 				"modifier_generic_silenced_lua",
-				{ duration = 3 }
+				{ duration = silence_dur }
 			)
 		end
 	end
 end
+
 function modifier_golovach_innate:DeclareFunctions()
 	local funcs = {
 		MODIFIER_PROPERTY_REINCARNATION,
@@ -56,110 +90,146 @@ function modifier_golovach_innate:DeclareFunctions()
 end
 
 function modifier_golovach_innate:ReincarnateTime( params )
-	if IsServer() then
-		if self:GetAbility():IsFullyCastable() then
-			self:Reincarnate()
-			if self:GetAbility():GetSpecialValueFor("has_facet") == 1 then
-				local bonusMod = self:GetParent():FindModifierByName("modifier_golovach_innate_facet_bonus")
-				if bonusMod then
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not parent or parent:IsNull() or parent:IsIllusion() then return 0 end
+	if not ability or ability:IsNull() then return 0 end
+	if ability:IsFullyCastable() then
+		local reincarnate_time = ability:GetSpecialValueFor("reincarnate_time")
+		if not reincarnate_time or reincarnate_time <= 0 then
+			reincarnate_time = self.reincarnate_time or 4.0
+		end
+		self.reincarnate_time = reincarnate_time
+		self:Reincarnate()
+		if ability:GetSpecialValueFor("has_facet") == 1 then
+			local bonusMod = parent:FindModifierByName("modifier_golovach_innate_facet_bonus")
+			if bonusMod and not bonusMod:IsNull() then
+				bonusMod:IncrementStackCount()
+				if parent:HasScepter() then
 					bonusMod:IncrementStackCount()
-					if self:GetParent():HasScepter() then
-						bonusMod:IncrementStackCount()
-					end
 				end
 			end
-			return self.reincarnate_time
 		end
-		return 0
+		return reincarnate_time
 	end
+	return 0
 end
 
 function modifier_golovach_innate:Reincarnate()
-	if self:GetParent():HasScepter() then
-		self.cooldown = 140
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not parent or parent:IsNull() or not ability or ability:IsNull() then return end
+
+	local has_scepter = parent:HasScepter()
+	local cooldown = ability:GetCooldown( ability:GetLevel() - 1 )
+	if not cooldown or cooldown <= 0 then
+		cooldown = has_scepter and 140 or 200
 	end
-	self:GetAbility():StartCooldown(self.cooldown)
-	AddFOWViewer( self:GetParent():GetTeamNumber(), self:GetParent():GetAbsOrigin(), 900, 4, false)
-	if self:GetParent():HasScepter() then
+	ability:StartCooldown(cooldown)
+
+	local reincarnate_time = self.reincarnate_time or 4.0
+	AddFOWViewer( parent:GetTeamNumber(), parent:GetAbsOrigin(), 900, reincarnate_time, false)
+	if has_scepter then
+		local slow_radius = ability:GetSpecialValueFor("slow_radius")
+		if not slow_radius or slow_radius <= 0 then slow_radius = 900 end
+		local slow_duration = ability:GetSpecialValueFor("slow_duration")
+		if not slow_duration or slow_duration <= 0 then slow_duration = 4 end
+
 		local enemies = FindUnitsInRadius(
-			self:GetParent():GetTeamNumber(),
-			self:GetParent():GetOrigin(),
+			parent:GetTeamNumber(),
+			parent:GetOrigin(),
 			nil,
-			self.slow_radius,
+			slow_radius,
 			DOTA_UNIT_TARGET_TEAM_ENEMY,
 			DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
 			0,
 			0,
 			false
 		)
-		for _,enemy in pairs(enemies) do
-			local direction = enemy:GetOrigin()-self:GetParent():GetOrigin()
-			local distance = (enemy:GetOrigin()-self:GetParent():GetOrigin()):Length2D()
-			direction.z = 0
-			direction = direction:Normalized()
-			enemy:AddNewModifier(
-				self:GetParent(),
-				self:GetAbility(),
-				"modifier_golovach_innate_debuff",
-				{ duration = self.slow_duration }
-			)
-			enemy:AddNewModifier(
-				self:GetParent(),
-				self:GetAbility(),
-				"modifier_generic_arc_lua",
-				{
-					dir_x = -direction.x,
-					dir_y = -direction.y,
-					duration = 0.5,
-					distance = distance,
-					height = 75,
-					activity = ACT_DOTA_FLAIL,
-				}
-			)
+		local parent_origin = parent:GetOrigin()
+		for _, enemy in pairs(enemies) do
+			if enemy and not enemy:IsNull() and enemy:IsAlive() then
+				local direction = enemy:GetOrigin() - parent_origin
+				direction.z = 0
+				local distance = direction:Length2D()
+				if distance > 0.001 then
+					direction = direction:Normalized()
+				else
+					direction = Vector(1, 0, 0)
+				end
+				enemy:AddNewModifier(
+					parent,
+					ability,
+					"modifier_golovach_innate_debuff",
+					{ duration = slow_duration }
+				)
+				if distance > 0.001 then
+					enemy:AddNewModifier(
+						parent,
+						ability,
+						"modifier_generic_arc_lua",
+						{
+							dir_x = -direction.x,
+							dir_y = -direction.y,
+							duration = 0.5,
+							distance = distance,
+							height = 75,
+							activity = ACT_DOTA_FLAIL,
+						}
+					)
+				end
+			end
 		end
+
+		self.pending_scepter_respawn = true
+		self.pending_scepter_deadline = GameRules:GetGameTime() + reincarnate_time + 1.0
+		self:StartIntervalThink( reincarnate_time )
 	end
-		self:PlayEffects()
+	self:PlayEffects()
 end
 
 function modifier_golovach_innate:PlayEffects()
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
 	local particle_cast = "particles/econ/items/wraith_king/wraith_king_arcana/wk_arc_reincarn.vpcf"
 	local sound_cast = "golovach_innate"
-	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN, self:GetParent() )
-	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )
-	ParticleManager:SetParticleControl( effect_cast, 1, Vector( self.reincarnate_time, 0, 0 ) )
+	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN, parent )
+	ParticleManager:SetParticleControl( effect_cast, 0, parent:GetOrigin() )
+	ParticleManager:SetParticleControl( effect_cast, 1, Vector( self.reincarnate_time or 4.0, 0, 0 ) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
-	EmitSoundOn( sound_cast, self:GetParent() )
+	EmitSoundOn( sound_cast, parent )
 end
 
 modifier_golovach_innate_facet_bonus = class({})
 
 function modifier_golovach_innate_facet_bonus:IsHidden()
-	if self:GetStackCount() > 0 then
-    	return false
-	else
-		return true
-	end
+	return self:GetStackCount() <= 0
 end
 
 function modifier_golovach_innate_facet_bonus:IsPurgable()
-    return false
+	return false
 end
 
 function modifier_golovach_innate_facet_bonus:RemoveOnDeath()
-    return false
+	return false
 end
 
 function modifier_golovach_innate_facet_bonus:DeclareFunctions()
-    return {
+	return {
 		MODIFIER_PROPERTY_PREATTACK_BONUS_DAMAGE,
 		MODIFIER_PROPERTY_ATTACKSPEED_BONUS_CONSTANT,
-    }
+	}
 end
 
 function modifier_golovach_innate_facet_bonus:GetModifierPreAttack_BonusDamage()
-	return self:GetStackCount() * self:GetAbility():GetSpecialValueFor("facet_damage")
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return self:GetStackCount() * ability:GetSpecialValueFor("facet_damage")
 end
 
 function modifier_golovach_innate_facet_bonus:GetModifierAttackSpeedBonus_Constant()
-	return self:GetStackCount() * self:GetAbility():GetSpecialValueFor("facet_as")
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return 0 end
+	return self:GetStackCount() * ability:GetSpecialValueFor("facet_as")
 end

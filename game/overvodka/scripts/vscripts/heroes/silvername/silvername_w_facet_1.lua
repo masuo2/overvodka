@@ -12,20 +12,19 @@ function silvername_w_facet_1:GetIntrinsicModifierName()
 end
 
 function silvername_w_facet_1:OnOwnerSpawned()
+	if not IsServer() then return end
 	if self.toggle_state then
 		self:ToggleAbility()
 	end
 end
 
 function silvername_w_facet_1:OnToggle()
-	local caster = self:GetCaster()
-	local toggle = self:GetToggleState()
-
 	if not IsServer() then return end
 	self:EndCooldown()
 end
 
 function silvername_w_facet_1:OnOwnerDied()
+	if not IsServer() then return end
 	self.toggle_state = self:GetToggleState()
 end
 
@@ -49,8 +48,22 @@ end
 
 function modifier_silvername_w_facet_1:OnIntervalThink()
 	if not IsServer() then return end
-	if not self.bRushChecking or not self.target or self.target:IsNull() then return end
+	if not self.bRushChecking or not self.target or self.target:IsNull() then
+		self.bRushChecking = false
+		self.target = nil
+		return
+	end
+	if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then
+		self.bRushChecking = false
+		self.target = nil
+		return
+	end
 	if not self.ability or self.ability:IsNull() then return end
+	if not self.target:IsAlive() or self.ability:GetToggleState() or self.parent:PassivesDisabled() or not self.ability:IsCooldownReady() then
+		self.bRushChecking = false
+		self.target = nil
+		return
+	end
 
 	if self.parent:GetAggroTarget() ~= self.target then
 		self.target = nil
@@ -182,6 +195,19 @@ function modifier_silvername_w_facet_1_boost:OnCreated(kv)
 	}
 end
 
+function modifier_silvername_w_facet_1_boost:OnRefresh(kv)
+	self.ability = self:GetAbility()
+	self.bonus_speed    = self.ability and not self.ability:IsNull() and self.ability:GetSpecialValueFor("bonus_speed") or 800
+	self.gold_steal     = self.ability and not self.ability:IsNull() and self.ability:GetSpecialValueFor("gold_steal") or 0
+	self.gold_steal_pct = self.ability and not self.ability:IsNull() and self.ability:GetSpecialValueFor("gold_steal_pct") or 0
+
+	if not IsServer() then return end
+	if kv and kv.target_entindex then
+		self.target = EntIndexToHScript(kv.target_entindex)
+	end
+	self.gold_stolen = false
+end
+
 function modifier_silvername_w_facet_1_boost:CheckState()
 	return {
 		[MODIFIER_STATE_NO_UNIT_COLLISION] = true,
@@ -198,7 +224,7 @@ function modifier_silvername_w_facet_1_boost:DeclareFunctions()
 end
 
 function modifier_silvername_w_facet_1_boost:GetModifierMoveSpeed_AbsoluteMin()
-	return self.bonus_speed
+	return self.bonus_speed or 0
 end
 
 function modifier_silvername_w_facet_1_boost:OnOrder(keys)

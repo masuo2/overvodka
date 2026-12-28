@@ -30,12 +30,14 @@ local NIX_DYNAMIC_SPECIALS = {
 }
 
 local function PlayLevinSwapParticle(caster)
+    if not caster or caster:IsNull() then return end
     local particle = ParticleManager:CreateParticle("particles/ui/ui_slark_goalburst_relic.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     ParticleManager:SetParticleControlEnt(particle, 0, caster, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0, 0, 0), true)
     ParticleManager:ReleaseParticleIndex(particle)
 end
 
 local function PlayPravinSwapParticle(caster)
+    if not caster or caster:IsNull() then return end
     local origin = caster:GetAbsOrigin()
     local particle = ParticleManager:CreateParticle("particles/heroes/nix/nix_swap_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     ParticleManager:SetParticleControl(particle, 1, Vector(100, 0, 0))
@@ -48,7 +50,7 @@ local function PlayNixSwapClientSound(caster)
     if not caster or caster:IsNull() then return end
 
     local player = caster:GetPlayerOwner()
-    if not player then return end
+    if not player or player:IsNull() then return end
 
     EmitSoundOnClient("ui.pick_repick", player)
 end
@@ -59,8 +61,11 @@ local function ApplyNixPrimaryAttribute(caster, is_pravin)
     if not caster.SetPrimaryAttribute then return end
 
     local primary_attribute = is_pravin and DOTA_ATTRIBUTE_AGILITY or DOTA_ATTRIBUTE_INTELLECT
+    if caster.GetPrimaryAttribute and caster:GetPrimaryAttribute() == primary_attribute then return end
     caster:SetPrimaryAttribute(primary_attribute)
-    caster:CalculateStatBonus(true)
+    if caster.CalculateStatBonus then
+        caster:CalculateStatBonus(true)
+    end
 end
 
 local function RefreshNixAbilityButtons(caster)
@@ -148,9 +153,10 @@ end
 
 local function SyncStanceAbilities(caster)
     if not IsServer() then return end
+    if not caster or caster:IsNull() then return end
 
     local levin, pravin = EnsureStanceAbilityLevels(caster)
-    if not levin or not pravin then return end
+    if not levin or levin:IsNull() or not pravin or pravin:IsNull() then return end
 
     if not caster:HasModifier("modifier_nix_swap_levin") and not caster:HasModifier("modifier_nix_swap_pravin") then
         caster:AddNewModifier(caster, levin, "modifier_nix_swap_levin", {})
@@ -181,6 +187,7 @@ function nix_levin:IsStealable() return false end
 function nix_pravin:IsStealable() return false end
 
 function nix_levin:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/nix_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/ui/ui_slark_goalburst_relic.vpcf", context)
     PrecacheResource("particle", "particles/heroes/nix/nix_swap_cast.vpcf", context)
     PrecacheResource("particle", "particles/custom_hud/nix_levin.vpcf", context)
@@ -190,28 +197,36 @@ function nix_levin:Precache(context)
     PrecacheResource("particle", "particles/units/heroes/hero_marci/marci_sidekick_self_buff.vpcf", context)
 end
 
+function nix_pravin:Precache(context)
+    nix_levin.Precache(self, context)
+end
+
 function nix_levin:Spawn()
     if not IsServer() then return end
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     if not self:IsTrained() then
         self:SetLevel(1)
     end
-    local pravin = self:GetCaster():FindAbilityByName("nix_pravin")
-    if pravin and not pravin:IsTrained() then
+    local pravin = caster:FindAbilityByName("nix_pravin")
+    if pravin and not pravin:IsNull() and not pravin:IsTrained() then
         pravin:SetLevel(1)
     end
-    SyncStanceAbilities(self:GetCaster())
+    SyncStanceAbilities(caster)
 end
 
 function nix_pravin:Spawn()
     if not IsServer() then return end
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     if not self:IsTrained() then
         self:SetLevel(1)
     end
-    local levin = self:GetCaster():FindAbilityByName("nix_levin")
-    if levin and not levin:IsTrained() then
+    local levin = caster:FindAbilityByName("nix_levin")
+    if levin and not levin:IsNull() and not levin:IsTrained() then
         levin:SetLevel(1)
     end
-    SyncStanceAbilities(self:GetCaster())
+    SyncStanceAbilities(caster)
 end
 
 function nix_levin:OnOwnerSpawned()
@@ -227,6 +242,7 @@ end
 function nix_levin:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local _, pravin = EnsureStanceAbilityLevels(caster)
     local bonus_duration = self:GetSpecialValueFor("bonus_duration")
 
@@ -248,6 +264,7 @@ end
 function nix_pravin:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local levin = EnsureStanceAbilityLevels(caster)
     local bonus_duration = self:GetSpecialValueFor("bonus_duration")
 
@@ -275,9 +292,11 @@ function modifier_nix_swap_levin:RemoveOnDeath() return false end
 
 function modifier_nix_swap_levin:OnCreated()
     if not IsServer() then return end
-    SyncStanceAbilities(self:GetParent())
-    ApplyNixPrimaryAttribute(self:GetParent(), false)
-    RefreshNixAbilityButtons(self:GetParent())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    SyncStanceAbilities(parent)
+    ApplyNixPrimaryAttribute(parent, false)
+    RefreshNixAbilityButtons(parent)
 end
 
 function modifier_nix_swap_levin:GetTexture()
@@ -296,6 +315,7 @@ function modifier_nix_swap_levin:GetModifierOverrideAbilitySpecial(params)
 end
 
 function modifier_nix_swap_levin:GetModifierOverrideAbilitySpecialValue(params)
+    if not params then return nil end
     return GetNixDynamicSpecialValue(self:GetParent(), params.ability, params.ability_special_value, params.ability_special_level)
 end
 
@@ -305,9 +325,11 @@ function modifier_nix_swap_pravin:RemoveOnDeath() return false end
 
 function modifier_nix_swap_pravin:OnCreated()
     if not IsServer() then return end
-    SyncStanceAbilities(self:GetParent())
-    ApplyNixPrimaryAttribute(self:GetParent(), true)
-    RefreshNixAbilityButtons(self:GetParent())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    SyncStanceAbilities(parent)
+    ApplyNixPrimaryAttribute(parent, true)
+    RefreshNixAbilityButtons(parent)
 end
 
 function modifier_nix_swap_pravin:GetTexture()
@@ -326,6 +348,7 @@ function modifier_nix_swap_pravin:GetModifierOverrideAbilitySpecial(params)
 end
 
 function modifier_nix_swap_pravin:GetModifierOverrideAbilitySpecialValue(params)
+    if not params then return nil end
     return GetNixDynamicSpecialValue(self:GetParent(), params.ability, params.ability_special_value, params.ability_special_level)
 end
 
@@ -365,23 +388,28 @@ end
 
 function modifier_nix_swap_levin_bonus:OnTakeDamage(params)
     if not IsServer() then return end
+    if not params then return end
     if not self.spell_lifesteal or self.spell_lifesteal <= 0 then return end
 
     local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
     if params.attacker ~= parent then return end
     if parent == params.unit then return end
     if not params.inflictor then return end
     if parent:IsIllusion() then return end
     if not params.unit or params.unit:IsNull() then return end
     if params.unit:IsBuilding() or params.unit:IsWard() or params.unit:IsOther() then return end
-    if params.damage <= 0 then return end
+    if not params.damage or params.damage <= 0 then return end
     if bit.band(params.damage_flags or 0, DOTA_DAMAGE_FLAG_REFLECTION) == DOTA_DAMAGE_FLAG_REFLECTION then return end
     if bit.band(params.damage_flags or 0, DOTA_DAMAGE_FLAG_NO_SPELL_LIFESTEAL) == DOTA_DAMAGE_FLAG_NO_SPELL_LIFESTEAL then return end
 
     local bonus_percentage = 0
     for _, mod in pairs(parent:FindAllModifiers()) do
-        if mod ~= self and mod.GetModifierSpellLifestealRegenAmplify_Percentage and mod:GetModifierSpellLifestealRegenAmplify_Percentage() then
-            bonus_percentage = bonus_percentage + mod:GetModifierSpellLifestealRegenAmplify_Percentage()
+        if mod and not mod:IsNull() and mod ~= self and mod.GetModifierSpellLifestealRegenAmplify_Percentage then
+            local amp = mod:GetModifierSpellLifestealRegenAmplify_Percentage()
+            if amp then
+                bonus_percentage = bonus_percentage + amp
+            end
         end
     end
 
@@ -389,9 +417,16 @@ function modifier_nix_swap_levin_bonus:OnTakeDamage(params)
     heal = heal * (bonus_percentage * 0.01 + 1)
     if heal <= 0 then return end
 
-    parent:HealWithParams(heal, self:GetAbility(), false, true, parent, true)
-    local particle = ParticleManager:CreateParticle("particles/items3_fx/octarine_core_lifesteal.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
-    ParticleManager:ReleaseParticleIndex(particle)
+    local ability = self:GetAbility()
+    local valid_ability = (ability and not ability:IsNull()) and ability or nil
+    parent:HealWithParams(heal, valid_ability, false, true, parent, true)
+
+    local now = GameRules:GetGameTime()
+    if (self._last_fx_time or -1) <= now - 0.15 then
+        self._last_fx_time = now
+        local particle = ParticleManager:CreateParticle("particles/items3_fx/octarine_core_lifesteal.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+        ParticleManager:ReleaseParticleIndex(particle)
+    end
 end
 
 function modifier_nix_swap_levin_bonus:OnTooltip()
@@ -416,12 +451,14 @@ function modifier_nix_swap_pravin_bonus:OnCreated()
     end
 
     if not IsServer() then return end
+    if not self.parent or self.parent:IsNull() then return end
     local particle = ParticleManager:CreateParticle("particles/units/heroes/hero_marci/marci_sidekick_self_buff.vpcf", PATTACH_OVERHEAD_FOLLOW, self.parent)
     ParticleManager:SetParticleControl(particle, 1, self.parent:GetOrigin())
     self:AddParticle(particle, false, false, 1, false, true)
 end
 
 function modifier_nix_swap_pravin_bonus:OnRefresh()
+    self.parent = self:GetParent()
     self.ability = self:GetAbility()
     self.lifesteal = 0
 
@@ -440,7 +477,7 @@ end
 
 function modifier_nix_swap_pravin_bonus:GetModifierProcAttack_Feedback(params)
     if not IsServer() then return end
-    if not self.parent or self.parent:IsNull() then return end
+    if not params or not self.parent or self.parent:IsNull() then return end
     if params.attacker ~= self.parent then return end
     if not params.target or params.target:IsNull() then return end
     if params.target:GetTeamNumber() == self.parent:GetTeamNumber() then return end
@@ -451,18 +488,22 @@ end
 
 function modifier_nix_swap_pravin_bonus:OnTakeDamage(params)
     if not IsServer() then return end
-    if self.attack_record ~= params.record then return end
+    if not params or not self.attack_record or self.attack_record ~= params.record then return end
     if not self.lifesteal or self.lifesteal <= 0 then return end
+    if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then return end
     if params.attacker ~= self.parent then return end
     if not params.unit or params.unit:IsNull() then return end
+    if not params.damage or params.damage <= 0 then return end
 
+    self.attack_record = nil
     local heal = params.damage * self.lifesteal
     if params.unit:IsCreep() then
         heal = heal * 0.6
     end
     if heal <= 0 then return end
 
-    self.parent:HealWithParams(heal, self.ability, true, true, self.parent, false)
+    local valid_ability = (self.ability and not self.ability:IsNull()) and self.ability or nil
+    self.parent:HealWithParams(heal, valid_ability, true, true, self.parent, false)
     local particle = ParticleManager:CreateParticle("particles/generic_gameplay/generic_lifesteal.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
     ParticleManager:ReleaseParticleIndex(particle)
 end

@@ -26,7 +26,8 @@ function peterka_xxl:OnSpellStart()
 
     local duration = self:GetSpecialValueFor("fly_time")
     local direction = (point - origin)
-    local max_range = self:GetSpecialValueFor("cast_range") + self:GetCaster():GetCastRangeBonus()
+    direction.z = 0
+    local max_range = self:GetSpecialValueFor("cast_range") + caster:GetCastRangeBonus()
     if direction:Length2D() > max_range then
         direction = direction:Normalized() * max_range
     end
@@ -65,8 +66,8 @@ function peterka_xxl:OnSpellStart()
 
     if arc then
         arc:SetEndCallback(function(interrupted)
-            if not IsServer() then return end
-            if interrupted then return end
+            if not IsServer() or interrupted then return end
+            if not IsValid(caster, self) or not caster:IsAlive() then return end
 
             local landing_pos = GetGroundPosition(point, caster)
             GridNav:DestroyTreesAroundPoint(landing_pos, 250, false)
@@ -83,6 +84,7 @@ function peterka_xxl:OnSpellStart()
             ParticleManager:SetParticleControl(particle, 0, Vector(landing_pos.x,landing_pos.y,landing_pos.z))
             ParticleManager:SetParticleControl(particle, 1, Vector(250,250,landing_pos.z))
             ParticleManager:SetParticleControl(particle, 2, Vector(landing_pos.x,landing_pos.y,landing_pos.z))
+            ParticleManager:ReleaseParticleIndex(particle)
             local units = FindUnitsInRadius(caster:GetTeamNumber(), landing_pos, nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0, 0, false)
             if #units == 0 then
                 return
@@ -90,7 +92,7 @@ function peterka_xxl:OnSpellStart()
             local hero_count = 0
             local unit_count = 0
             for _, enemy in ipairs(units) do
-                if enemy and not enemy:IsNull() then
+                if enemy and not enemy:IsNull() and enemy:IsAlive() then
                     if enemy:IsRealHero() and not enemy:IsIllusion() then
                         hero_count = hero_count + 1
                     else
@@ -110,9 +112,11 @@ function peterka_xxl:OnSpellStart()
             local stun_kv = {duration = stun_duration}
 
             for _,enemy in ipairs(units) do
-                enemy:AddNewModifier(caster, self, "modifier_generic_stunned_lua", stun_kv)
-                damage_table.victim = enemy
-                ApplyDamage(damage_table)
+                if enemy and not enemy:IsNull() and enemy:IsAlive() then
+                    enemy:AddNewModifier(caster, self, "modifier_generic_stunned_lua", stun_kv)
+                    damage_table.victim = enemy
+                    ApplyDamage(damage_table)
+                end
             end
         end)
     end

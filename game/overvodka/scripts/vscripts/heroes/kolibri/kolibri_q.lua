@@ -1,4 +1,4 @@
-LinkLuaModifier("modifier_kolibri_q_movement", "heroes/kolibri/kolibri_q", LUA_MODIFIER_MOTION_HORIZONTAL)
+LinkLuaModifier("modifier_kolibri_q_movement", "heroes/kolibri/kolibri_q", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_kolibri_q_movement_damage", "heroes/kolibri/kolibri_q", LUA_MODIFIER_MOTION_NONE)
 
 kolibri_q = class({})
@@ -6,15 +6,21 @@ kolibri_q = class({})
 function kolibri_q:Precache(ctx)
     PrecacheResource("soundfile", "soundevents/heroes/kolibri_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/econ/events/fall_2021/force_staff_fall_2021.vpcf", ctx)
+    PrecacheResource("particle", "particles/common/attacks/shemelis_slash.vpcf", ctx)
 end
 
 function kolibri_q:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local range = self:GetSpecialValueFor("range")
     local speed = self:GetSpecialValueFor("speed")
+    if not range or not speed or range <= 0 or speed <= 0 then return end
     local direction = caster:GetForwardVector()
     direction.z = 0
+    if direction:Length2D() < 0.001 then
+        direction = Vector(1, 0, 0)
+    end
     direction = direction:Normalized()
     local duration = range / speed
     EmitSoundOn("kolibri_q", caster)
@@ -43,15 +49,19 @@ function modifier_kolibri_q_movement:GetAuraRadius() return 100 end
 
 function modifier_kolibri_q_movement:OnCreated()
     if not IsServer() then return end
-    local p = ParticleManager:CreateParticle("particles/econ/events/fall_2021/force_staff_fall_2021.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControlEnt(p, 0, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_hitloc", self:GetParent():GetAbsOrigin(), true)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local p = ParticleManager:CreateParticle("particles/econ/events/fall_2021/force_staff_fall_2021.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControlEnt(p, 0, parent, PATTACH_POINT_FOLLOW, "attach_hitloc", parent:GetAbsOrigin(), true)
     self:AddParticle(p, false, false, -1, false, false)
 end
 
 function modifier_kolibri_q_movement:OnDestroy()
     if not IsServer() then return end
-    if self:GetParent():GetUnitName() ~= "npc_dota_hero_nyx_assassin" then
-        FindClearSpaceForUnit(self:GetParent(), self:GetParent():GetAbsOrigin(), true)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
+    if parent:GetUnitName() ~= "npc_dota_hero_nyx_assassin" then
+        FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
     end
 end
 
@@ -63,16 +73,22 @@ function modifier_kolibri_q_movement_damage:OnCreated()
 	if not IsServer() then return end
     local parent = self:GetParent()
     local caster = self:GetCaster()
-    local hit_blood = ParticleManager:CreateParticle("particles/shemelis_slash.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    local ability = self:GetAbility()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
+    if not caster or caster:IsNull() then return end
+    if not ability or ability:IsNull() then return end
+    local hit_blood = ParticleManager:CreateParticle("particles/common/attacks/shemelis_slash.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     ParticleManager:SetParticleControl(hit_blood, 0, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(hit_blood)
-    local damage = self:GetAbility():GetSpecialValueFor("damage")
-    local attack = self:GetAbility():GetSpecialValueFor("damage_from_attack")
+    local damage = ability:GetSpecialValueFor("damage")
+    local attack = ability:GetSpecialValueFor("damage_from_attack")
     if attack > 0 then
         damage = damage + caster:GetAverageTrueAttackDamage(nil) * attack * 0.01
-        caster:PerformAttack( parent, true, true, true, false, false, true, true )
     end
-    if parent and not parent:IsNull() then
-        ApplyDamage({victim = parent, attacker = caster, damage = damage, damage_type = DAMAGE_TYPE_PHYSICAL, ability = self:GetAbility()})
+    if parent and not parent:IsNull() and parent:IsAlive() and caster and not caster:IsNull() then
+        local dmg_ability = (ability and not ability:IsNull()) and ability or nil
+        ApplyDamage({victim = parent, attacker = caster, damage = damage, damage_type = DAMAGE_TYPE_PHYSICAL, ability = dmg_ability})
     end
 end
+
+require("util/ability_charge_upgrades").Register(kolibri_q)

@@ -1,6 +1,7 @@
 cheater_granades = class({})
 
 function cheater_granades:Precache(context)
+	PrecacheResource("soundfile", "soundevents/heroes/cheater_sounds.vsndevts", context)
 	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_viper.vsndevts", context)
 	PrecacheResource("particle", "particles/heroes/cheater/cheater_granades_molotov_zone.vpcf", context)
 	PrecacheResource("particle", "particles/heroes/cheater/cheater_granades_frag_projectile.vpcf", context)
@@ -25,48 +26,74 @@ end
 function cheater_granades:GetAOERadius()
 	return self:GetSpecialValueFor( "radius" )
 end
-Chance = 0
 
 function cheater_granades:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+
 	local point = self:GetCursorPosition()
-	local vector = point-caster:GetOrigin()
+	local origin = caster:GetAbsOrigin()
+	local vector = point - origin
 	local projectile_name = ""
 	local projectile_speed = self:GetSpecialValueFor( "projectile_speed" )
+	if not projectile_speed or projectile_speed <= 0 then
+		projectile_speed = 800
+	end
 	local projectile_distance = vector:Length2D()
-	local projectile_direction = vector
-	projectile_direction.z = 0
-	projectile_direction = projectile_direction:Normalized()
+	local projectile_direction = Vector(vector.x, vector.y, 0)
+	if projectile_distance < 1 or projectile_direction:Length2D() < 0.001 then
+		local forward = caster:GetForwardVector()
+		projectile_direction = Vector(forward.x, forward.y, 0)
+		if projectile_direction:Length2D() > 0.001 then
+			projectile_direction = projectile_direction:Normalized()
+		else
+			projectile_direction = Vector(1, 0, 0)
+		end
+		projectile_distance = 1
+	else
+		projectile_direction = projectile_direction:Normalized()
+	end
+
+	local granade_type = self.granade_index or 0
+	self.granade_index = (granade_type + 1) % 3
+
 	local info = {
 		Source = caster,
 		Ability = self,
-		vSpawnOrigin = caster:GetAbsOrigin(),
-		
+		vSpawnOrigin = origin,
+
 	    iUnitTargetTeam = DOTA_UNIT_TARGET_TEAM_NONE,
 	    iUnitTargetFlags = DOTA_UNIT_TARGET_FLAG_NONE,
 	    iUnitTargetType = DOTA_UNIT_TARGET_NONE,
-	    
+
 	    EffectName = projectile_name,
 	    fDistance = projectile_distance,
 	    fStartRadius = 0,
 	    fEndRadius = 0,
 		vVelocity = projectile_direction * projectile_speed,
+		ExtraData = {
+			granade_type = granade_type,
+		},
 	}
 	ProjectileManager:CreateLinearProjectile(info)
-	if Chance == 0 then
+	if granade_type == 0 then
 		self:PlayEffects( point )
-	elseif Chance == 1 then
+	elseif granade_type == 1 then
 		self:PlayEffects2( point )
-	elseif Chance == 2 then
+	elseif granade_type == 2 then
 		self:PlayEffects4( point )
 	end
 end
 
-function cheater_granades:OnProjectileHit( target, location )
+function cheater_granades:OnProjectileHit_ExtraData( target, location, extraData )
+	if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local caster_team = caster:GetTeamNumber()
+    local granade_type = (extraData and extraData.granade_type) or 0
 
-	if Chance == 0 then
+	if granade_type == 0 then
 		local duration = self:GetSpecialValueFor( "duration" )
 		CreateModifierThinker(
 			caster,
@@ -77,8 +104,7 @@ function cheater_granades:OnProjectileHit( target, location )
 			caster_team,
 			false
 		)
-		Chance = 1
-	elseif Chance == 1 then
+	elseif granade_type == 1 then
 		local slow_duration = self:GetSpecialValueFor( "slow_dur" )
 		local damage = self:GetSpecialValueFor( "damage_exp" )
         local radius = self:GetSpecialValueFor( "radius" )
@@ -100,50 +126,59 @@ function cheater_granades:OnProjectileHit( target, location )
 			FIND_ANY_ORDER,
 			false)
 		for _,unit in pairs(targets) do
-            damage_table.victim = unit
-            damage_table.damage = damage + far_damage_pct * unit:GetHealth()
-			ApplyDamage(damage_table)
-			if unit and not unit:IsNull() then
-				unit:AddNewModifier(
-					caster,
-					self,
-					"modifier_cheater_slow",
-					{ duration = slow_duration }
-				)
+			if unit and not unit:IsNull() and unit:IsAlive() then
+	            damage_table.victim = unit
+	            damage_table.damage = damage + far_damage_pct * unit:GetHealth()
+				ApplyDamage(damage_table)
+				if unit and not unit:IsNull() and unit:IsAlive() then
+					unit:AddNewModifier(
+						caster,
+						self,
+						"modifier_cheater_slow",
+						{ duration = slow_duration }
+					)
+				end
 			end
 		end
-		local targets1 = FindUnitsInRadius(caster_team,
-			location,
-			nil,
-			250,
-			DOTA_UNIT_TARGET_TEAM_ENEMY,
-			DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-			DOTA_UNIT_TARGET_FLAG_NONE,
-			FIND_ANY_ORDER,
-			false)
-		for _,unit in pairs(targets1) do
-            damage_table.victim = unit
-            damage_table.damage = mid_damage_pct * unit:GetHealth()
-			ApplyDamage(damage_table)
+		if mid_damage_pct > 0 then
+			local targets1 = FindUnitsInRadius(caster_team,
+				location,
+				nil,
+				250,
+				DOTA_UNIT_TARGET_TEAM_ENEMY,
+				DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+				DOTA_UNIT_TARGET_FLAG_NONE,
+				FIND_ANY_ORDER,
+				false)
+			for _,unit in pairs(targets1) do
+				if unit and not unit:IsNull() and unit:IsAlive() then
+		            damage_table.victim = unit
+		            damage_table.damage = mid_damage_pct * unit:GetHealth()
+					ApplyDamage(damage_table)
+				end
+			end
 		end
-		local targets2 = FindUnitsInRadius(caster_team,
-			location,
-			nil,
-			100,
-			DOTA_UNIT_TARGET_TEAM_ENEMY,
-			DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-			DOTA_UNIT_TARGET_FLAG_NONE,
-			FIND_ANY_ORDER,
-			false)
-		for _,unit in pairs(targets2) do
-            damage_table.victim = unit
-            damage_table.damage = close_damage_pct * unit:GetHealth()
-			ApplyDamage(damage_table)
+		if close_damage_pct > 0 then
+			local targets2 = FindUnitsInRadius(caster_team,
+				location,
+				nil,
+				100,
+				DOTA_UNIT_TARGET_TEAM_ENEMY,
+				DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+				DOTA_UNIT_TARGET_FLAG_NONE,
+				FIND_ANY_ORDER,
+				false)
+			for _,unit in pairs(targets2) do
+				if unit and not unit:IsNull() and unit:IsAlive() then
+		            damage_table.victim = unit
+		            damage_table.damage = close_damage_pct * unit:GetHealth()
+					ApplyDamage(damage_table)
+				end
+			end
 		end
-		 EmitSoundOnLocationWithCaster(location, "grenade_explosion", caster)
-		 self:PlayEffects3( location )
-		 Chance = 2
-	elseif Chance == 2 then
+		EmitSoundOnLocationWithCaster(location, "grenade_explosion", caster)
+		self:PlayEffects3( location )
+	elseif granade_type == 2 then
 		local duration = self:GetSpecialValueFor( "duration" )
 		CreateModifierThinker(
 			caster,
@@ -154,20 +189,21 @@ function cheater_granades:OnProjectileHit( target, location )
 			caster_team,
 			false
 		)
-		Chance = 0
 	end
 
 end
 
 function cheater_granades:PlayEffects( point )
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local particle_cast = "particles/heroes/cheater/cheater_granades_molotov_projectile.vpcf"
 	local sound_cast = "molotov_throw"
 	local projectile_speed = self:GetSpecialValueFor( "projectile_speed" )
-	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, caster )
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		0,
-		self:GetCaster(),
+		caster,
 		PATTACH_POINT_FOLLOW,
 		"attach_attack1",
 		Vector(0,0,0),
@@ -176,18 +212,20 @@ function cheater_granades:PlayEffects( point )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( projectile_speed, 0, 0 ) )
 	ParticleManager:SetParticleControl( effect_cast, 5, point )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
-	EmitSoundOn( sound_cast, self:GetCaster() )
+	EmitSoundOn( sound_cast, caster )
 end
 
 function cheater_granades:PlayEffects2( point )
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local particle_cast = "particles/heroes/cheater/cheater_granades_frag_projectile.vpcf"
 	local sound_cast = "grenade_throw"
 	local projectile_speed = self:GetSpecialValueFor( "projectile_speed" )
-	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, caster )
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		0,
-		self:GetCaster(),
+		caster,
 		PATTACH_POINT_FOLLOW,
 		"attach_attack1",
 		Vector(0,0,0),
@@ -196,7 +234,7 @@ function cheater_granades:PlayEffects2( point )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( projectile_speed, 0, 0 ) )
 	ParticleManager:SetParticleControl( effect_cast, 5, point )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
-	EmitSoundOn( sound_cast, self:GetCaster() )
+	EmitSoundOn( sound_cast, caster )
 end
 function cheater_granades:PlayEffects3( point )
     local particle_cast = "particles/heroes/cheater/cheater_granades_frag_impact.vpcf"
@@ -206,14 +244,16 @@ function cheater_granades:PlayEffects3( point )
 end
 
 function cheater_granades:PlayEffects4( point )
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local particle_cast = "particles/heroes/cheater/cheater_granades_smoke_projectile.vpcf"
 	local sound_cast = "smoke_throw"
 	local projectile_speed = self:GetSpecialValueFor( "projectile_speed" )
-	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, caster )
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		0,
-		self:GetCaster(),
+		caster,
 		PATTACH_POINT_FOLLOW,
 		"attach_attack1",
 		Vector(0,0,0),
@@ -222,5 +262,5 @@ function cheater_granades:PlayEffects4( point )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( projectile_speed, 0, 0 ) )
 	ParticleManager:SetParticleControl( effect_cast, 5, point )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
-	EmitSoundOn( sound_cast, self:GetCaster() )
+	EmitSoundOn( sound_cast, caster )
 end

@@ -642,18 +642,18 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_skull_silvername.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_card_model.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/units/heroes/hero_skeletonking/skeletonking_hellfireblast_trail_i.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_trail_f_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_trail_f.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_trail_e_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_trail_e.vpcf"
 			m_bDisableChild = true
 		},
 		{
@@ -668,15 +668,15 @@
 			m_ChildRef = resource:"particles/heroes/frisk/frisk_e_alt_projectile_trail_b.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_trail_g_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_trail_g.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_sphere_glow_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_sphere_glow.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_launch_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_launch.vpcf"
 			m_bDisableChild = true
 		},
 		{
@@ -684,15 +684,15 @@
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_trail_detail_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_trail_detail.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/wraith_king_spirits_2_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_spirits.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_sphere_glow_b_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_sphere_glow_b.vpcf"
 			m_bDisableChild = true
 		},
 	]

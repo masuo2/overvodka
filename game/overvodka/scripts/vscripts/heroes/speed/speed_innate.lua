@@ -5,7 +5,8 @@ speed_innate = class({})
 
 
 function speed_innate:GetAbilityTextureName()
-    if self:GetCaster():HasModifier("modifier_overvodka_store_skin_5") then
+    local caster = self:GetCaster()
+    if IsValid(caster) and caster:HasModifier("modifier_overvodka_store_skin_5") then
         return "speed_innate_skin"
     end
     return "speed_innate"
@@ -31,6 +32,8 @@ function modifier_speed_innate:DeclareFunctions()
 end
 
 function modifier_speed_innate:GetModifierMoveSpeedBonus_Percentage()
-    if self:GetParent():PassivesDisabled() then return 0 end
-    return self:GetAbility():GetSpecialValueFor("ms_pct") * self:GetParent():GetLevel()
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not IsValid(parent, ability) or parent:PassivesDisabled() then return 0 end
+    return ability:GetSpecialValueFor("ms_pct") * parent:GetLevel()
 end

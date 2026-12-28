@@ -14,6 +14,7 @@ function prince_e:Precache(ctx)
     PrecacheResource("model", "models/prince/tron_shard.vmdl", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_undying.vsndevts", ctx)
     PrecacheResource("particle", "particles/heroes/prince/prince_e_throne_ambient.vpcf", ctx)
+    PrecacheResource("particle", "particles/heroes/prince/prince_e_spawn_warning.vpcf", ctx)
 end
 
 function prince_e:GetCooldown(level)
@@ -54,7 +55,7 @@ function prince_e:OnSpellStart()
             Throne:AddNewModifier( self:GetCaster(), self, "modifier_kill", { duration = duration } )
             local particle = ParticleManager:CreateParticle( "particles/units/heroes/hero_undying/undying_tombstone.vpcf", PATTACH_CUSTOMORIGIN, nil )
             ParticleManager:SetParticleControl( particle, 0, cursor_point ) 
-            ParticleManager:SetParticleControlEnt( particle, 1, self:GetCaster(), duration, "attach_attack1", self:GetCaster():GetOrigin(), true )
+            ParticleManager:SetParticleControlEnt( particle, 1, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_attack1", self:GetCaster():GetAbsOrigin(), true )
             ParticleManager:SetParticleControl( particle, 2, Vector( duration, duration, duration ) )
             ParticleManager:ReleaseParticleIndex( particle )
             Throne:EmitSound("Hero_Undying.Tombstone")
@@ -85,11 +86,12 @@ function modifier_prince_e_shard:OnOrder(params)
     and params.order_type ~= DOTA_UNIT_ORDER_MOVE_TO_POSITION then return end
 
     local target = params.target
-    if not target or target:IsIllusion() or target:GetTeamNumber() ~= caster:GetTeamNumber() or target:GetUnitName() ~= "npc_dota_prince_throne" then return end
+    if not target or target:IsNull() or not target:IsAlive() or target:IsIllusion() or target:GetTeamNumber() ~= caster:GetTeamNumber() or target:GetUnitName() ~= "npc_dota_prince_throne" then return end
 
     if target._inside and IsValidEntity(target._inside) and target._inside:IsAlive() then
         return
     end
+    if caster:HasModifier("modifier_prince_e_inside") then return end
 
     local now = GameRules:GetGameTime()
     local cd_until = caster._prince_e_enter_cd_until or 0
@@ -97,9 +99,11 @@ function modifier_prince_e_shard:OnOrder(params)
         return
     end
 
-    local range = self:GetAbility():GetSpecialValueFor("shard_range")
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return end
+    local range = ability:GetSpecialValueFor("shard_range")
     if (caster:GetAbsOrigin() - target:GetAbsOrigin()):Length2D() <= range then
-        caster:AddNewModifier(caster, self:GetAbility(), "modifier_prince_e_inside", {duration = self:GetRemainingTime(), throne = target:entindex()})
+        caster:AddNewModifier(caster, ability, "modifier_prince_e_inside", {duration = self:GetRemainingTime(), throne = target:entindex()})
     end
 end
 
@@ -142,17 +146,15 @@ function modifier_prince_e_inside:OnCreated(kv)
     end
 
     self.parent:AddNoDraw()
-    self:StartIntervalThink(FrameTime())
+    if self.throne and not self.throne:IsNull() then
+        self.parent:SetAbsOrigin(self.throne:GetAbsOrigin())
+    end
+    self:StartIntervalThink(0.1)
 end
 
 function modifier_prince_e_inside:OnIntervalThink()
     if not IsServer() then return end
-    self.time_passed = self.time_passed + FrameTime()
-    if not self.throne or self.throne:IsNull() then
-        self:Destroy()
-        return
-    end
-    if not self.throne:IsAlive() then
+    if not self.throne or self.throne:IsNull() or not self.throne:IsAlive() then
         self:Destroy()
         return
     end
@@ -202,7 +204,9 @@ end
 
 function modifier_prince_e_inside:OnOrder(params)
     if not IsServer() then return end
-    if self.time_passed < self:GetAbility():GetSpecialValueFor("min_inside_time") then return end
+    local ability = self:GetAbility()
+    local min_inside_time = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("min_inside_time") or 0
+    if self:GetElapsedTime() < min_inside_time then return end
     if params.unit ~= self:GetParent() then return end
     if params.order_type == DOTA_UNIT_ORDER_MOVE_TO_POSITION or params.order_type == DOTA_UNIT_ORDER_MOVE_TO_TARGET or params.order_type == DOTA_UNIT_ORDER_ATTACK_MOVE or params.order_type == DOTA_UNIT_ORDER_ATTACK_TARGET then
         self:Destroy()
@@ -310,6 +314,7 @@ function modifier_prince_e:OnCreated()
 
     self:SetHasCustomTransmitterData(true)
     self:_UpdatePips()
+    self.zombies = {}
     self:StartIntervalThink(self.zombie_interval)
 end
 
@@ -329,12 +334,12 @@ end
 
 function modifier_prince_e:OnDestroy()
     if not IsServer() then return end
-    local zombies = FindUnitsInRadius( self:GetParent():GetTeamNumber(), Vector(0,0,0), nil, FIND_UNITS_EVERYWHERE, DOTA_UNIT_TARGET_TEAM_FRIENDLY, DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_INVULNERABLE + DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES, 0, false )
-    for _,zombie in pairs( zombies ) do
-        if zombie:GetUnitName() == "npc_dota_prince_zombie" then
+    for _, zombie in ipairs(self.zombies or {}) do
+        if zombie and not zombie:IsNull() and zombie:IsAlive() then
             zombie:ForceKill(false)
         end
     end
+    self.zombies = {}
 end
 
 function modifier_prince_e:OnIntervalThink()
@@ -342,28 +347,44 @@ function modifier_prince_e:OnIntervalThink()
     local ability = self:GetAbility()
     local parent = self:GetParent()
     local caster = self:GetCaster()
-    if not ability or ability:IsNull() then
-        parent:ForceKill(false)
+    if not ability or ability:IsNull() or not parent or parent:IsNull() then
+        if parent and not parent:IsNull() then
+            parent:ForceKill(false)
+        end
         self:Destroy()
         return
     end
-    local enemies = FindUnitsInRadius( parent:GetTeamNumber(), parent:GetOrigin(), parent, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO, DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES, 0, false )
+    self.zombies = self.zombies or {}
+    for i = #self.zombies, 1, -1 do
+        local z = self.zombies[i]
+        if not z or z:IsNull() or not z:IsAlive() then
+            table.remove(self.zombies, i)
+        end
+    end
+    local max_zombies = 24
+    if #self.zombies >= max_zombies then return end
+
+    local enemies = FindUnitsInRadius( parent:GetTeamNumber(), parent:GetAbsOrigin(), parent, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO, DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES, 0, false )
     local base_damage = ability:GetSpecialValueFor("damage")
     local ability_level = ability:GetLevel()
     for _,enemy in pairs( enemies ) do
-        if enemy ~= nil and enemy:IsAlive() then
-            local Zombie = CreateUnitByName( "npc_dota_prince_zombie", enemy:GetOrigin() + RandomVector( 50 ), true, parent, parent, parent:GetTeamNumber() )
-            ParticleManager:ReleaseParticleIndex( ParticleManager:CreateParticle( "particles/neutral_fx/skeleton_spawn.vpcf", PATTACH_ABSORIGIN, Zombie ) )
-            Zombie:FindAbilityByName( "undying_tombstone_zombie_deathstrike" ):SetLevel(ability_level)
-            Zombie:SetAggroTarget(enemy)
-            Zombie:AddNewModifier(caster, ability, "modifier_prince_e_zombie", {enemy_entindex = enemy:entindex()})
-            Zombie:SetBaseDamageMin(base_damage)
-            Zombie:SetBaseDamageMax(base_damage)
-            local prince = caster
-            if prince and prince:HasTalent("special_bonus_unique_prince_7") then
-                local ab = prince:FindAbilityByName("prince_w")
-                if ab and ab:GetLevel() > 0 then
-                    Zombie:AddNewModifier(Zombie, ab, "modifier_prince_w", {})
+        if #self.zombies >= max_zombies then break end
+        if enemy and not enemy:IsNull() and enemy:IsAlive() and not enemy:IsIllusion() then
+            local Zombie = CreateUnitByName( "npc_dota_prince_zombie", enemy:GetAbsOrigin() + RandomVector( 50 ), true, parent, parent, parent:GetTeamNumber() )
+            if Zombie and not Zombie:IsNull() then
+                table.insert(self.zombies, Zombie)
+                ParticleManager:ReleaseParticleIndex( ParticleManager:CreateParticle( "particles/neutral_fx/skeleton_spawn.vpcf", PATTACH_ABSORIGIN, Zombie ) )
+                local deathstrike = Zombie:FindAbilityByName( "undying_tombstone_zombie_deathstrike" )
+                if deathstrike then deathstrike:SetLevel(ability_level) end
+                Zombie:SetAggroTarget(enemy)
+                Zombie:AddNewModifier(caster, ability, "modifier_prince_e_zombie", {enemy_entindex = enemy:entindex()})
+                Zombie:SetBaseDamageMin(base_damage)
+                Zombie:SetBaseDamageMax(base_damage)
+                if caster and not caster:IsNull() and caster:HasTalent("special_bonus_unique_prince_7") then
+                    local ab = caster:FindAbilityByName("prince_w")
+                    if ab and not ab:IsNull() and ab:GetLevel() > 0 then
+                        Zombie:AddNewModifier(Zombie, ab, "modifier_prince_w", {})
+                    end
                 end
             end
         end
@@ -385,32 +406,35 @@ function modifier_prince_e_zombie:IsHidden() return true end
 
 function modifier_prince_e_zombie:OnCreated(keys)
     if not IsServer() then return end
-    self.aggro_target = EntIndexToHScript(keys.enemy_entindex)
-    self:StartIntervalThink(FrameTime())
+    self.aggro_target = keys and keys.enemy_entindex and EntIndexToHScript(keys.enemy_entindex) or nil
+    self:StartIntervalThink(0.25)
+    self:OnIntervalThink()
 end
 
 function modifier_prince_e_zombie:OnIntervalThink()
-    if IsServer() then
-        if not self.aggro_target or self.aggro_target:IsNull() then
-            self:GetParent():ForceKill(false)
-            return
-        end
-        if not self.aggro_target:IsAlive() or self.aggro_target == nil then
-            self:GetParent():ForceKill(false)
-        end
-        if not self:GetParent():CanEntityBeSeenByMyTeam(self.aggro_target) then
-            ExecuteOrderFromTable({
-                UnitIndex   = self:GetParent():entindex(),
-                OrderType   = DOTA_UNIT_ORDER_MOVE_TO_POSITION,
-                Position    = self.aggro_target:GetAbsOrigin()
-            })
-        elseif self:GetParent():GetAggroTarget() ~= self.aggro_target then
-            ExecuteOrderFromTable({
-                UnitIndex   = self:GetParent():entindex(),
-                OrderType   = DOTA_UNIT_ORDER_ATTACK_TARGET,
-                TargetIndex = self.aggro_target
-            })
-        end
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
+    if not self.aggro_target or self.aggro_target:IsNull() or not self.aggro_target:IsAlive() then
+        parent:ForceKill(false)
+        self:Destroy()
+        return
+    end
+    if not parent:CanEntityBeSeenByMyTeam(self.aggro_target) then
+        ExecuteOrderFromTable({
+            UnitIndex   = parent:entindex(),
+            OrderType   = DOTA_UNIT_ORDER_MOVE_TO_POSITION,
+            Position    = self.aggro_target:GetAbsOrigin()
+        })
+    elseif parent:GetAggroTarget() ~= self.aggro_target then
+        ExecuteOrderFromTable({
+            UnitIndex   = parent:entindex(),
+            OrderType   = DOTA_UNIT_ORDER_ATTACK_TARGET,
+            TargetIndex = self.aggro_target:entindex()
+        })
     end
 end
 

@@ -14,15 +14,22 @@ function modifier_mellstroy_business_new:IsPurgable()
 end
 
 function modifier_mellstroy_business_new:OnCreated( kv )
-	if not IsServer() then return end
-	self.slow = self:GetAbility():GetSpecialValueFor( "bonus_movespeed" )
-	self.as = self:GetAbility():GetSpecialValueFor( "bonus_attackspeed" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.slow = ability:GetSpecialValueFor( "bonus_movespeed" )
+		self.as = ability:GetSpecialValueFor( "bonus_attackspeed" )
+	else
+		self.slow = 0
+		self.as = 0
+	end
 end
 
 function modifier_mellstroy_business_new:OnRefresh( kv )
-	if not IsServer() then return end
-	self.slow = self:GetAbility():GetSpecialValueFor( "bonus_movespeed" )
-	self.as = self:GetAbility():GetSpecialValueFor( "bonus_attackspeed" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.slow = ability:GetSpecialValueFor( "bonus_movespeed" )
+		self.as = ability:GetSpecialValueFor( "bonus_attackspeed" )
+	end
 end
 
 function modifier_mellstroy_business_new:DeclareFunctions()
@@ -34,11 +41,11 @@ function modifier_mellstroy_business_new:DeclareFunctions()
 	return funcs
 end
 function modifier_mellstroy_business_new:GetModifierMoveSpeedBonus_Percentage()
-	return self.slow
+	return self.slow or 0
 end
 
 function modifier_mellstroy_business_new:GetModifierAttackSpeedBonus_Constant()
-	return self.as
+	return self.as or 0
 end
 
 function modifier_mellstroy_business_new:GetEffectName()

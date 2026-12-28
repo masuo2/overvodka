@@ -2,28 +2,38 @@ t2x2_scepter = class({})
 LinkLuaModifier( "modifier_t2x2_scepter", "heroes/t2x2/t2x2_scepter", LUA_MODIFIER_MOTION_NONE )
 
 function t2x2_scepter:Spawn()
-    CustomIndicator:RegisterLinear(self, { range = "arrow_range", radius = "arrow_width" })
+    if CustomIndicator and CustomIndicator.RegisterLinear then
+        CustomIndicator:RegisterLinear(self, { range = "arrow_range", radius = "arrow_width" })
+    end
 end
 
 function t2x2_scepter:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/t2x2_sounds.vsndevts", context )
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_muerta.vsndevts", context )
     PrecacheResource("particle", "particles/heroes/t2x2/t2x2_scepter_projectile.vpcf", context )
     PrecacheResource("particle", "particles/common/debuffs/fear/fear_debuff.vpcf", context )
+    PrecacheResource("particle", "particles/status_fx/status_effect_doom.vpcf", context )
 end
 
 function t2x2_scepter:OnAbilityPhaseStart()
-    EmitSoundOn("t2x2_scepter_cast", self:GetCaster())
+    if not IsServer() then return true end
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return false end
+    EmitSoundOn("t2x2_scepter_cast", caster)
     return true
+end
+
+function t2x2_scepter:OnAbilityPhaseInterrupted()
+    if not IsServer() then return end
+    local caster = self:GetCaster()
 end
 
 function t2x2_scepter:OnSpellStart()
     if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local origin = caster:GetOrigin()
 	local point = self:GetCursorPosition()
-    if point == origin then
-        point = point + caster:GetForwardVector()
-    end
 	local projectile_name = "particles/heroes/t2x2/t2x2_scepter_projectile.vpcf"
 	local projectile_speed = self:GetSpecialValueFor("arrow_speed")
 	local projectile_distance = self:GetSpecialValueFor("arrow_range")
@@ -37,12 +47,26 @@ function t2x2_scepter:OnSpellStart()
 	local max_stun = self:GetSpecialValueFor( "arrow_max_stun" )
 	local max_distance = self:GetSpecialValueFor( "arrow_max_stunrange" )
 
-	local projectile_direction = (Vector( point.x-origin.x, point.y-origin.y, 0 )):Normalized()
+	local dir = Vector( point.x - origin.x, point.y - origin.y, 0 )
+	if dir:Length2D() < 0.01 then
+		dir = caster:GetForwardVector()
+		dir.z = 0
+		if dir:Length2D() < 0.01 then
+			dir = Vector( 1, 0, 0 )
+		end
+	end
+	local projectile_direction = dir:Normalized()
+
+	local attach = caster:ScriptLookupAttachment("attach_attack1")
+	local spawn_origin = origin + Vector(0, 0, 100)
+	if attach and attach > 0 then
+		spawn_origin = caster:GetAttachmentOrigin(attach)
+	end
 
 	local info = {
 		Source = caster,
 		Ability = self,
-		vSpawnOrigin = caster:GetAttachmentOrigin(caster:ScriptLookupAttachment("attach_attack1")),
+		vSpawnOrigin = spawn_origin,
 		
 	    bDeleteOnHit = true,
 	    
@@ -83,14 +107,18 @@ end
 
 function t2x2_scepter:OnProjectileHit_ExtraData( hTarget, vLocation, extraData )
     if not IsServer() then return end
-	if hTarget==nil then return end
-	local origin = Vector( extraData.originX, extraData.originY, extraData.originZ )
-	local distance = (vLocation-origin):Length2D()
-	local bonus_pct = math.min(1,distance/extraData.max_distance)
+	if not hTarget or hTarget:IsNull() or not hTarget:IsAlive() then return false end
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() or not extraData then return true end
+	vLocation = vLocation or hTarget:GetAbsOrigin()
+	local origin = Vector( extraData.originX or 0, extraData.originY or 0, extraData.originZ or 0 )
+	local distance = (vLocation - origin):Length2D()
+	local max_distance = extraData.max_distance or 0
+	local bonus_pct = max_distance > 0 and math.min(1, distance / max_distance) or 1
 	if (not hTarget:IsConsideredHero()) and (not hTarget:IsAncient()) then
 		local damageTable = {
 			victim = hTarget,
-			attacker = self:GetCaster(),
+			attacker = caster,
 			damage = hTarget:GetHealth() + 1,
 			damage_type = DAMAGE_TYPE_PURE,
 			ability = self,
@@ -103,27 +131,31 @@ function t2x2_scepter:OnProjectileHit_ExtraData( hTarget, vLocation, extraData )
     EmitSoundOn( "Hero_Muerta.DeadShot.Fear", hTarget )
 	local damageTable = {
 		victim = hTarget,
-		attacker = self:GetCaster(),
-		damage = extraData.min_damage + extraData.bonus_damage*bonus_pct,
+		attacker = caster,
+		damage = (extraData.min_damage or 0) + (extraData.bonus_damage or 0) * bonus_pct,
 		damage_type = DAMAGE_TYPE_PURE,
 		ability = self,
 	}
 	ApplyDamage(damageTable)
-	if hTarget and not hTarget:IsNull() then
-		hTarget:AddNewModifier(
-			self:GetCaster(),
-			self,
-			"modifier_t2x2_scepter",
-			{ duration = math.max(extraData.min_stun, extraData.max_stun*bonus_pct) * (1 - hTarget:GetStatusResistance()) }
-		)
+	if hTarget and not hTarget:IsNull() and hTarget:IsAlive() then
+		local dur = math.max(extraData.min_stun or 0, (extraData.max_stun or 0) * bonus_pct)
+		if dur > 0 then
+			hTarget:AddNewModifier(
+				caster,
+				self,
+				"modifier_t2x2_scepter",
+				{ duration = dur }
+			)
+		end
 	end
-	AddFOWViewer( self:GetCaster():GetTeamNumber(), vLocation, 500, 3, false )
+	AddFOWViewer( caster:GetTeamNumber(), vLocation, 500, 3, false )
 	return true
 end
 
 modifier_t2x2_scepter = class({})
 
 function modifier_t2x2_scepter:IsHidden() return false end
+function modifier_t2x2_scepter:IsDebuff() return true end
 function modifier_t2x2_scepter:IsPurgable() return false end
 function modifier_t2x2_scepter:OnCreated()
     if not IsServer() then return end

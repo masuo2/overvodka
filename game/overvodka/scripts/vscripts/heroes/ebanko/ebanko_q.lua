@@ -13,6 +13,7 @@ end
 function ebanko_q:OnSpellStart()
 	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local duration = self:GetSpecialValueFor("duration")
 	local radius = self:GetSpecialValueFor("radius")
 	local targets = FindUnitsInRadius(caster:GetTeamNumber(), caster:GetAbsOrigin(), nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO, 0, 0, false)
@@ -24,7 +25,9 @@ function ebanko_q:OnSpellStart()
 	end
 	caster._ebanko_q_sound_index = k + 1
 	for _,unit in pairs(targets) do
-		unit:AddNewModifier(caster, self, "modifier_ebanko_q", {duration = duration})
+		if unit and not unit:IsNull() and unit:IsAlive() then
+			unit:AddNewModifier(caster, self, "modifier_ebanko_q", {duration = duration})
+		end
 	end
 	local p = ParticleManager:CreateParticle("particles/heroes/ebanko/ebanko_q_cast_aoe.vpcf", PATTACH_WORLDORIGIN, nil)
 	ParticleManager:SetParticleControl(p, 0, caster:GetAbsOrigin())
@@ -39,19 +42,46 @@ function modifier_ebanko_q:IsPurgable() return true end
 function modifier_ebanko_q:OnCreated()
 	if not IsServer() then return end
 	self.interval = 0.25
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.damage = ability:GetSpecialValueFor("damage")
+		self.slow_dur = ability:GetSpecialValueFor("slow_dur")
+	else
+		self.damage = self.damage or 0
+		self.slow_dur = self.slow_dur or 0
+	end
 	self:StartIntervalThink(self.interval)
 	self:OnIntervalThink()
 end
 
+function modifier_ebanko_q:OnRefresh()
+	if not IsServer() then return end
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.damage = ability:GetSpecialValueFor("damage")
+		self.slow_dur = ability:GetSpecialValueFor("slow_dur")
+	end
+end
+
 function modifier_ebanko_q:OnIntervalThink()
 	if not IsServer() then return end
-	local damage = self:GetAbility():GetSpecialValueFor("damage") * self.interval
+	local parent = self:GetParent()
+	local caster = self:GetCaster()
+	if not parent or parent:IsNull() or not parent:IsAlive() then return end
+	if not caster or caster:IsNull() then return end
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.damage = ability:GetSpecialValueFor("damage")
+	else
+		ability = nil
+	end
+	local damage = (self.damage or 0) * (self.interval or 0.25)
 	ApplyDamage({
-		victim = self:GetParent(),
-		attacker = self:GetCaster(),
+		victim = parent,
+		attacker = caster,
 		damage = damage,
 		damage_type = DAMAGE_TYPE_MAGICAL,
-		ability = self:GetAbility()
+		ability = ability
 	})
 end
 
@@ -73,15 +103,40 @@ end
 
 function modifier_ebanko_q:OnDestroy()
 	if not IsServer() then return end
-	local slow_dur = self:GetAbility():GetSpecialValueFor("slow_dur")
+	local parent = self:GetParent()
+	local caster = self:GetCaster()
+	if not parent or parent:IsNull() or not parent:IsAlive() then return end
+	if not caster or caster:IsNull() then return end
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.slow_dur = ability:GetSpecialValueFor("slow_dur")
+	else
+		ability = nil
+	end
+	local slow_dur = self.slow_dur or 0
 	if slow_dur <= 0 then return end
-	self:GetParent():AddNewModifier(self:GetCaster(), self:GetAbility(), "modifier_ebanko_q_slow", {duration = slow_dur})
+	parent:AddNewModifier(caster, ability, "modifier_ebanko_q_slow", {duration = slow_dur})
 end
 
 modifier_ebanko_q_slow = class({})
 function modifier_ebanko_q_slow:IsHidden() return false end
 function modifier_ebanko_q_slow:IsDebuff() return true end
 function modifier_ebanko_q_slow:IsPurgable() return true end
+function modifier_ebanko_q_slow:OnCreated()
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.ms_slow = ability:GetSpecialValueFor("ms_slow")
+		self.as_slow = ability:GetSpecialValueFor("as_slow")
+	else
+		self.ms_slow = self.ms_slow or 0
+		self.as_slow = self.as_slow or 0
+	end
+end
+
+function modifier_ebanko_q_slow:OnRefresh()
+	self:OnCreated()
+end
+
 function modifier_ebanko_q_slow:DeclareFunctions()
 	return {
 		MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE,
@@ -90,11 +145,19 @@ function modifier_ebanko_q_slow:DeclareFunctions()
 end
 
 function modifier_ebanko_q_slow:GetModifierMoveSpeedBonus_Percentage()
-	return self:GetAbility():GetSpecialValueFor("ms_slow")
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.ms_slow = ability:GetSpecialValueFor("ms_slow")
+	end
+	return self.ms_slow or 0
 end
 
 function modifier_ebanko_q_slow:GetModifierAttackSpeedBonus_Constant()
-	return self:GetAbility():GetSpecialValueFor("as_slow")
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.as_slow = ability:GetSpecialValueFor("as_slow")
+	end
+	return self.as_slow or 0
 end
 
 function modifier_ebanko_q_slow:GetEffectName()

@@ -3,7 +3,10 @@ LinkLuaModifier("modifier_pistol_innate_shield", "heroes/pistol/pistol_innate", 
 
 pistol_innate = class({})
 
-
+function pistol_innate:Precache(ctx)
+    PrecacheResource("particle", "particles/heroes/pistol/pistol_innate_shield.vpcf", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/pistol_sounds.vsndevts", ctx)
+end
 
 function pistol_innate:GetIntrinsicModifierName()
     return "modifier_pistol_innate"
@@ -43,23 +46,26 @@ function modifier_pistol_innate:OnCreated()
     self.ability = self:GetAbility()
     self.parent = self:GetParent()
 
-    self.damage_per_charge = self.ability:GetSpecialValueFor("damage_per_charge")
-    self.armor_per_charge  = self.ability:GetSpecialValueFor("armor_per_charge")
-    self.regen_per_charge  = self.ability:GetSpecialValueFor("regen_per_charge")
-
     if not IsServer() then return end
 
     self._damage_accum = self._damage_accum or 0
-    self._was_not_original_model = false
-    self:StartIntervalThink(0.15)
+    self._weapon_hidden = false
+    self._last_weapon = nil
+
+    if not self.parent or self.parent:IsNull() then return end
 
     if self.parent:IsIllusion() then
         self:SyncFromOwner()
     end
+
+    if self.parent:GetUnitName() == "npc_dota_hero_slardar" or self.parent:IsIllusion() then
+        self:StartIntervalThink(0.15)
+    end
 end
 
 function modifier_pistol_innate:OnRefresh()
-    self:OnCreated()
+    self.ability = self:GetAbility()
+    self.parent = self:GetParent()
 end
 
 function modifier_pistol_innate:_IsOriginalModelNow()
@@ -67,46 +73,70 @@ function modifier_pistol_innate:_IsOriginalModelNow()
     return (self.parent:GetModelName() == "models/pistoletov/alexpistol.vmdl" and (not self.parent:HasModifier("modifier_pistol_w_active")))
 end
 
-function modifier_pistol_innate:_HideWeapon()
+function modifier_pistol_innate:_GetValidWeapon()
+    if not self.parent or self.parent:IsNull() then return nil end
+    local weapon = self.parent.weapon
+    if weapon and IsValidEntity(weapon) and not weapon:IsNull() then
+        return weapon
+    end
+    return nil
+end
+
+function modifier_pistol_innate:_HideWeapon(weapon)
     if not IsServer() then return end
-    if self.parent.weapon then
-        self.parent.weapon:SetModelScale(0)
-        self.parent.weapon:SetParent(self.parent, "attach_hitloc")
+    weapon = weapon or self:_GetValidWeapon()
+    if weapon then
+        weapon:SetModelScale(0)
+        weapon:SetParent(self.parent, "attach_hitloc")
     end
 end
 
-function modifier_pistol_innate:_ShowWeapon()
+function modifier_pistol_innate:_ShowWeapon(weapon)
     if not IsServer() then return end
-    if self.parent.weapon then
-        self.parent.weapon:SetModelScale(0.5)
-        self.parent.weapon:SetParent(self.parent, "attach_sword")
-        self.parent.weapon:SetLocalOrigin(Vector(0, 0, 0))
-		self.parent.weapon:SetLocalAngles(0, 0, 0)
+    weapon = weapon or self:_GetValidWeapon()
+    if weapon then
+        weapon:SetModelScale(0.5)
+        weapon:SetParent(self.parent, "attach_sword")
+        weapon:SetLocalOrigin(Vector(0, 0, 0))
+        weapon:SetLocalAngles(0, 0, 0)
     end
 end
 
 function modifier_pistol_innate:OnIntervalThink()
     if not IsServer() then return end
-    if not self.parent or self.parent:IsNull() then return end
-
-    if self.parent:GetUnitName() ~= "npc_dota_hero_slardar" then return end
-
-    local is_original = self:_IsOriginalModelNow()
-
-    if not is_original then
-        self._was_not_original_model = true
-        self:_HideWeapon()
-        return
-    end
-
-    if self._was_not_original_model then
-        self._was_not_original_model = false
-        self:_ShowWeapon()
+    if not self.parent or self.parent:IsNull() then
+        self:StartIntervalThink(-1)
         return
     end
 
     if self.parent:IsIllusion() then
         self:SyncFromOwner()
+    end
+
+    if self.parent:GetUnitName() ~= "npc_dota_hero_slardar" then
+        if not self.parent:IsIllusion() then
+            self:StartIntervalThink(-1)
+        end
+        return
+    end
+
+    local weapon = self:_GetValidWeapon()
+    local weapon_changed = (weapon ~= self._last_weapon)
+    self._last_weapon = weapon
+
+    local is_original = self:_IsOriginalModelNow()
+
+    if not is_original then
+        if (not self._weapon_hidden) or weapon_changed then
+            self._weapon_hidden = true
+            self:_HideWeapon(weapon)
+        end
+        return
+    end
+
+    if self._weapon_hidden then
+        self._weapon_hidden = false
+        self:_ShowWeapon(weapon)
     end
 end
 
@@ -135,13 +165,19 @@ function modifier_pistol_innate:DeclareFunctions()
 end
 
 function modifier_pistol_innate:GetModifierPhysicalArmorBonus()
-    if self:GetParent():PassivesDisabled() then return 0 end
-    return (self:GetStackCount() or 0) * (self.armor_per_charge or 0)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or parent:PassivesDisabled() then return 0 end
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return (self:GetStackCount() or 0) * ability:GetSpecialValueFor("armor_per_charge")
 end
 
 function modifier_pistol_innate:GetModifierConstantHealthRegen()
-    if self:GetParent():PassivesDisabled() then return 0 end
-    return (self:GetStackCount() or 0) * (self.regen_per_charge or 0)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or parent:PassivesDisabled() then return 0 end
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return (self:GetStackCount() or 0) * ability:GetSpecialValueFor("regen_per_charge")
 end
 
 function modifier_pistol_innate:OnTakeDamage(params)
@@ -149,6 +185,8 @@ function modifier_pistol_innate:OnTakeDamage(params)
 
     local parent = self.parent
     if not parent or parent:IsNull() then return end
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return end
     if parent:PassivesDisabled() then return end
     if parent:IsIllusion() then return end
     if params.unit ~= parent then return end
@@ -171,16 +209,16 @@ function modifier_pistol_innate:OnTakeDamage(params)
 
     self._damage_accum = (self._damage_accum or 0) + dmg
 
-    local step = math.max(1, self.damage_per_charge or 1000)
+    local step = math.max(1, ability:GetSpecialValueFor("damage_per_charge"))
 
     if self._damage_accum >= step then
         local add = math.floor(self._damage_accum / step)
         self._damage_accum = self._damage_accum - add * step
         self:SetStackCount((self:GetStackCount() or 0) + add)
         parent:EmitSound("pistol_innate")
-        local duration = self:GetAbility():GetSpecialValueFor("shield_duration")
-        if duration > 0 then
-            parent:AddNewModifier(parent, self:GetAbility(), "modifier_pistol_innate_shield", {duration = duration})
+        local duration = ability:GetSpecialValueFor("shield_duration")
+        if duration > 0 and parent:IsAlive() then
+            parent:AddNewModifier(parent, ability, "modifier_pistol_innate_shield", {duration = duration})
         end
     end
 end
@@ -192,14 +230,20 @@ function modifier_pistol_innate_shield:IsHidden() return false end
 function modifier_pistol_innate_shield:IsPurgable() return true end
 
 function modifier_pistol_innate_shield:OnCreated()
+    local ability = self:GetAbility()
+    self.shield_pct = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("shield_pct") or 0
+
     if not IsServer() then return end
-    self.p = ParticleManager:CreateParticle("particles/heroes/pistol/pistol_innate_shield.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local p = ParticleManager:CreateParticle("particles/heroes/pistol/pistol_innate_shield.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    self:AddParticle(p, false, false, -1, false, false)
 end
 
-function modifier_pistol_innate_shield:OnDestroy()
-    if self.p then
-        ParticleManager:DestroyParticle(self.p, false)
-        ParticleManager:ReleaseParticleIndex(self.p)
+function modifier_pistol_innate_shield:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.shield_pct = ability:GetSpecialValueFor("shield_pct")
     end
 end
 
@@ -210,5 +254,5 @@ function modifier_pistol_innate_shield:DeclareFunctions()
 end
 
 function modifier_pistol_innate_shield:GetModifierIncomingDamage_Percentage()
-	return -self:GetAbility():GetSpecialValueFor("shield_pct")
+    return -(self.shield_pct or 0)
 end

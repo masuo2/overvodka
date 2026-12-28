@@ -10,12 +10,20 @@ function silvername_q_facet_2:Precache(context)
 end
 
 function silvername_q_facet_2:OnAbilityPhaseStart()
-    EmitSoundOn("silvername_q_facet_2", self:GetCaster())
+    if not IsServer() then return true end
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        EmitSoundOn("silvername_q_facet_2", caster)
+    end
     return true
 end
 
 function silvername_q_facet_2:OnAbilityPhaseInterrupted()
-    StopSoundOn("silvername_q_facet_2", self:GetCaster())
+    if not IsServer() then return end
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        StopSoundOn("silvername_q_facet_2", caster)
+    end
 end
 
 function silvername_q_facet_2:OnSpellStart()
@@ -66,6 +74,7 @@ function silvername_q_facet_2:OnSpellStart()
             murloc:AddNewModifier(caster, self, "modifier_overvodka_creep", {})
             murloc:AddNewModifier(caster, self, "modifier_silvername_q_facet_2_murloc", {
                 second_life = 0,
+                expire_time = GameRules:GetGameTime() + duration,
             })
 
             local effect_cast = ParticleManager:CreateParticle(
@@ -90,6 +99,7 @@ function modifier_silvername_q_facet_2_murloc:OnCreated(kv)
     self.ability = self:GetAbility()
 
     self.can_reborn = not (kv and tonumber(kv.second_life or 0) == 1)
+    self.expire_time = kv and tonumber(kv.expire_time) or nil
 
     if not IsServer() then return end
 end
@@ -105,6 +115,7 @@ function modifier_silvername_q_facet_2_murloc:OnDeath(event)
     if not IsServer() then return end
     if not self.parent or self.parent:IsNull() then return end
     if event.unit ~= self.parent then return end
+    if event.reincarnate then return end
     if not self.can_reborn then return end
     if not self.ability or self.ability:IsNull() then return end
     if not self.caster or self.caster:IsNull() then return end
@@ -122,15 +133,15 @@ function modifier_silvername_q_facet_2_murloc:OnDeath(event)
     local xp          = ability:GetSpecialValueFor("xp")
     local bat         = ability:GetSpecialValueFor("bat")
 
-    local default_duration = ability:GetSpecialValueFor("duration")
-    local remaining = default_duration
-
+    local remaining = 0
     local kill_mod = self.parent:FindModifierByName("modifier_kill")
-    if kill_mod then
+    if kill_mod and not kill_mod:IsNull() then
         remaining = math.max(kill_mod:GetRemainingTime(), 0)
+    elseif self.expire_time then
+        remaining = math.max(self.expire_time - GameRules:GetGameTime(), 0)
     end
 
-    if remaining <= 0.03 then
+    if remaining <= 0.05 then
         return
     end
 
@@ -275,6 +286,7 @@ function modifier_silvername_q_facet_2_debuff:UpdateCasterBuff(stack_diff)
 
     local buff = caster:FindModifierByName("modifier_silvername_q_facet_2_buff")
     if not buff then
+        if stack_diff < 0 then return end
         buff = caster:AddNewModifier(caster, ability, "modifier_silvername_q_facet_2_buff", {})
     end
 
@@ -406,21 +418,23 @@ function modifier_silvername_q_facet_2_buff:OnIntervalThink()
         return
     end
 
+    local new_as, new_dmg, new_armor, new_stack = 0, 0, 0, 0
     local ownerBuff = caster:FindModifierByName("modifier_silvername_q_facet_2_buff")
     if ownerBuff and not ownerBuff:IsNull() and ownerBuff ~= self then
-        self.as_bonus       = ownerBuff.as_bonus       or 0
-        self.dmg_bonus      = ownerBuff.dmg_bonus      or 0
-        self.armor_bonus    = ownerBuff.armor_bonus    or 0
-        self.stack_internal = ownerBuff.stack_internal or ownerBuff:GetStackCount() or 0
-    else
-        self.as_bonus       = 0
-        self.dmg_bonus      = 0
-        self.armor_bonus    = 0
-        self.stack_internal = 0
+        new_as    = ownerBuff.as_bonus       or 0
+        new_dmg   = ownerBuff.dmg_bonus      or 0
+        new_armor = ownerBuff.armor_bonus    or 0
+        new_stack = ownerBuff.stack_internal or ownerBuff:GetStackCount() or 0
     end
 
-    self:SetStackCount(self.stack_internal or 0)
-    self:SendBuffRefreshToClients()
+    if new_as ~= self.as_bonus or new_dmg ~= self.dmg_bonus or new_armor ~= self.armor_bonus or new_stack ~= self.stack_internal then
+        self.as_bonus       = new_as
+        self.dmg_bonus      = new_dmg
+        self.armor_bonus    = new_armor
+        self.stack_internal = new_stack
+        self:SetStackCount(self.stack_internal)
+        self:SendBuffRefreshToClients()
+    end
 end
 
 function modifier_silvername_q_facet_2_buff:AddCustomTransmitterData()
@@ -469,14 +483,10 @@ function modifier_silvername_q_facet_2_buff:AddBonus(as_delta, dmg_delta, armor_
         return
     end
 
-    self.as_bonus       = (self.as_bonus or 0)       + (as_delta    or 0)
-    self.dmg_bonus      = (self.dmg_bonus or 0)      + (dmg_delta   or 0)
-    self.armor_bonus    = (self.armor_bonus or 0)    + (armor_delta or 0)
-    self.stack_internal = (self.stack_internal or 0) + (stack_delta or 0)
-
-    if self.stack_internal < 0 then
-        self.stack_internal = 0
-    end
+    self.as_bonus       = math.max(0, (self.as_bonus or 0)       + (as_delta    or 0))
+    self.dmg_bonus      = math.max(0, (self.dmg_bonus or 0)      + (dmg_delta   or 0))
+    self.armor_bonus    = math.max(0, (self.armor_bonus or 0)    + (armor_delta or 0))
+    self.stack_internal = math.max(0, (self.stack_internal or 0) + (stack_delta or 0))
 
     self:SetStackCount(self.stack_internal or 0)
 

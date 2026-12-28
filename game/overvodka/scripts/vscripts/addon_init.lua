@@ -47,12 +47,13 @@ if IsClient() then
                 Convars:SetInt("voice_always_sample_mic", 1)
                 SendToConsole("r_farz 999999")
                 Convars:SetInt("r_farz", 999999)
-                local ambient_noice_correction = CustomNetTables:GetTableValue("voice_data", "ambient_noice_correction").ambient_noice_correction
-                local last_print_time = GameRules:GetGameTime()
+                local voiceData = CustomNetTables:GetTableValue("voice_data", "ambient_noice_correction")
+                local ambient_noice_correction = (voiceData and voiceData.ambient_noice_correction) or -59
+                local last_written_stacks = nil
 
                 local transmuting_counter = 0
                 ListenToGameEvent('event_update_loud', function(data)
-                    local stacks = Convars:GetFloat("voice_threshold")
+                    local stacks = Convars:GetFloat("voice_threshold") or ambient_noice_correction
 
                     if data.is_transmitting == 1 then
                         if transmuting_counter < 0 then
@@ -68,8 +69,11 @@ if IsClient() then
                         stacks = max(stacks - 0.4, ambient_noice_correction)
                     end
 
-                    SendToConsole("voice_threshold " .. stacks)
-                    Convars:SetFloat("voice_threshold", stacks)
+                    if last_written_stacks == nil or math.abs(stacks - last_written_stacks) >= 0.05 then
+                        last_written_stacks = stacks
+                        SendToConsole("voice_threshold " .. stacks)
+                        Convars:SetFloat("voice_threshold", stacks)
+                    end
                 end, nil)
             end
         end

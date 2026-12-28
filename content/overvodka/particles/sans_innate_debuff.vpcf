@@ -165,16 +165,16 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/mechamancer_gale_debuff_glow_sans.vpcf"
+			m_ChildRef = resource:"particles/common/debuffs/gale/gale_glow.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/mechamancer_gale_debuff_flek_sans.vpcf"
+			m_ChildRef = resource:"particles/common/debuffs/gale/gale_flecks.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/mechamancer_gale_debuff_gloop_sans.vpcf"
+			m_ChildRef = resource:"particles/common/debuffs/gale/gale_gloop.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/mechamancer_gale_debuff_gloop_b_sans.vpcf"
+			m_ChildRef = resource:"particles/common/debuffs/gale/gale_gloop_b.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/sans_innate_model.vpcf"

@@ -2,6 +2,7 @@ mellstroy_business_new = class({})
 
 function mellstroy_business_new:Precache(context)
 	PrecacheResource("particle", "particles/units/heroes/hero_bounty_hunter/bounty_hunter_jinda_slow.vpcf", context)
+	PrecacheResource("soundfile", "soundevents/heroes/mellstroy_sounds.vsndevts", context)
 end
 
 
@@ -12,38 +13,48 @@ function mellstroy_business_new:GetIntrinsicModifierName()
 end
 
 function mellstroy_business_new:GetAbilityTextureName()
-    if self:GetCaster():HasMellstroyArcanaSkin() then
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() and caster.HasMellstroyArcanaSkin and caster:HasMellstroyArcanaSkin() then
         return "biznes_arcana"
     end
     return "biznes"
 end
 
 function mellstroy_business_new:GetCastRange(vLocation, hTarget)
-    return self:GetCaster():Script_GetAttackRange()
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return 0 end
+    return caster:Script_GetAttackRange()
 end
 
 function mellstroy_business_new:OnOrbImpact( params )
-	if self:GetCaster():PassivesDisabled() then return end
+	if not IsServer() then return end
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() or caster:PassivesDisabled() then return end
+	if not params or not params.target or params.target:IsNull() or not params.target:IsAlive() then return end
 	local duration = self:GetSpecialValueFor( "duration" )
 	local gold_cost = self:GetSpecialValueFor( "gold_cost" )
 	local percent = self:GetSpecialValueFor( "percent" )
-	local player_id = self:GetCaster():GetPlayerID()
-	local gold = PlayerResource:GetGold(player_id)
+	local player_id = caster:GetPlayerOwnerID()
+	if not player_id or player_id < 0 or not PlayerResource:IsValidPlayerID(player_id) then
+		self:EndCooldown()
+		return
+	end
+	local gold = PlayerResource:GetGold(player_id) or 0
 	local damage = gold_cost + percent * 0.01 * gold
-	if gold < damage  then
-		ability:EndCooldown()
+	if gold < damage then
+		self:EndCooldown()
 		return
 	end
 	PlayerResource:SpendGold(player_id, damage, 4)
 	local sound_cast = "biznes"
-	EmitSoundOn( sound_cast, self:GetCaster() )
-	if self:GetCaster():HasScepter() then
+	EmitSoundOn( sound_cast, caster )
+	if caster:HasScepter() then
 		damage = damage * 1.5
 	end
-	ApplyDamage({attacker = self:GetCaster(), victim = params.target, ability = self, damage = damage, damage_type = DAMAGE_TYPE_PURE})
-	if params.target and not params.target:IsNull() then
+	ApplyDamage({attacker = caster, victim = params.target, ability = self, damage = damage, damage_type = DAMAGE_TYPE_PURE})
+	if params.target and not params.target:IsNull() and params.target:IsAlive() then
 		params.target:AddNewModifier(
-			self:GetCaster(),
+			caster,
 			self,
 			"modifier_mellstroy_business_new",
 			{ duration = duration }

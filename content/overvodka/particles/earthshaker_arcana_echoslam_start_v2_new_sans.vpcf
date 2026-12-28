@@ -330,7 +330,7 @@
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/earthshaker_arcana_echoslam_start_v2_warp_new.vpcf"
+			m_ChildRef = resource:"particles/common/impacts/echo_slam/echo_slam_warp.vpcf"
 			m_bDisableChild = true
 		},
 		{

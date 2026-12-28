@@ -1,6 +1,8 @@
 serega_song = class({})
 
 function serega_song:Precache(context)
+	PrecacheResource("soundfile", "soundevents/heroes/pirat_sounds.vsndevts", context)
+	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_siren.vsndevts", context)
 	PrecacheResource("particle", "particles/status_fx/status_effect_siren_song.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_siren/naga_siren_siren_song_cast.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_siren/naga_siren_song_aura.vpcf", context)
@@ -14,6 +16,7 @@ LinkLuaModifier( "modifier_serega_song_scepter", "heroes/pirat/serega_song", LUA
 
 function serega_song:OnSpellStart()
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local duration = self:GetSpecialValueFor( "duration" )
 	local modifier = caster:AddNewModifier(
 		caster,
@@ -24,16 +27,21 @@ function serega_song:OnSpellStart()
 	local ability = caster:FindAbilityByName( "serega_song_end" )
 	if not ability then
 		ability = caster:AddAbility( "serega_song_end" )
-		ability:SetStolen( true )
+		if ability and not ability:IsNull() then
+			ability:SetStolen( true )
+		end
 	end
+	if not ability or ability:IsNull() then return end
 	ability:SetLevel( 1 )
 	ability.modifier = modifier
-	caster:SwapAbilities(
-		self:GetAbilityName(),
-		ability:GetAbilityName(),
-		false,
-		true
-	)
+	if not self:IsHidden() then
+		caster:SwapAbilities(
+			self:GetAbilityName(),
+			ability:GetAbilityName(),
+			false,
+			true
+		)
+	end
 	ability:StartCooldown( ability:GetCooldown( 1 ) )
 end
 
@@ -42,7 +50,24 @@ serega_song_end = class({})
 
 function serega_song_end:IsStealable() return false end
 function serega_song_end:OnSpellStart()
-	self.modifier:End()
+	if self.modifier and not self.modifier:IsNull() then
+		self.modifier:End()
+	else
+		local caster = self:GetCaster()
+		if caster and not caster:IsNull() then
+			local mod = caster:FindModifierByName( "modifier_serega_song" )
+			if mod and not mod:IsNull() then
+				mod:End()
+			else
+				local main_ability = caster:FindAbilityByName( "serega_song" )
+				if main_ability and not main_ability:IsNull() and main_ability:IsHidden() then
+					caster:SwapAbilities( main_ability:GetAbilityName(), self:GetAbilityName(), true, false )
+				else
+					self:SetHidden( true )
+				end
+			end
+		end
+	end
 	self.modifier = nil
 end
 
@@ -59,44 +84,79 @@ function modifier_serega_song:IsPurgable()
 end
 
 function modifier_serega_song:OnCreated( kv )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
+	local ability = self:GetAbility()
+	self.radius = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "radius" ) or 1200
 
 	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+	local dur = self:GetDuration()
+	local scepter_kv = (dur and dur > 0) and { duration = dur } or {}
 	self.scepter = caster:AddNewModifier(
 		caster,
-		self:GetAbility(),
+		ability,
 		"modifier_serega_song_scepter",
-		{}
+		scepter_kv
 	)
 
 	self:PlayEffects()
 end
 
 function modifier_serega_song:OnRefresh( kv )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )	
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.radius = ability:GetSpecialValueFor( "radius" )
+	end
+	if not IsServer() then return end
+	local caster = self:GetCaster()
+	if caster and not caster:IsNull() then
+		local dur = self:GetRemainingTime()
+		local scepter_kv = (dur and dur > 0) and { duration = dur } or {}
+		self.scepter = caster:AddNewModifier(
+			caster,
+			ability,
+			"modifier_serega_song_scepter",
+			scepter_kv
+		)
+	end
 end
 
 function modifier_serega_song:OnDestroy()
 	if not IsServer() then return end
 	if self.scepter and not self.scepter:IsNull() then
 		self.scepter:Destroy()
+		self.scepter = nil
 	end
-	local ability = self:GetCaster():FindAbilityByName( "serega_song_end" )
-	if not ability then return end
-	self:GetCaster():SwapAbilities(
-		self:GetAbility():GetAbilityName(),
-		ability:GetAbilityName(),
-		true,
-		false
-	)
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+
+	local end_ability = caster:FindAbilityByName( "serega_song_end" )
+	if not end_ability or end_ability:IsNull() then return end
+	end_ability.modifier = nil
+
+	local main_ability = self:GetAbility()
+	if main_ability and not main_ability:IsNull() then
+		if not end_ability:IsHidden() then
+			caster:SwapAbilities(
+				main_ability:GetAbilityName(),
+				end_ability:GetAbilityName(),
+				true,
+				false
+			)
+		end
+	else
+		end_ability:SetHidden( true )
+	end
 end
 
 function modifier_serega_song:End()
-	local sound_cast = "serega_stop"
-	local sound_stop = "Hero_NagaSiren.SongOfTheSiren.Cancel"
-	StopSoundOn( sound_cast, self:GetCaster() )
-	EmitSoundOn( sound_stop, self:GetCaster() )
+	local caster = self:GetCaster()
+	if caster and not caster:IsNull() then
+		local sound_cast = "serega_stop"
+		local sound_stop = "Hero_NagaSiren.SongOfTheSiren.Cancel"
+		StopSoundOn( sound_cast, caster )
+		EmitSoundOn( sound_stop, caster )
+	end
 	self:Destroy()
 end
 
@@ -109,7 +169,7 @@ function modifier_serega_song:GetModifierAura()
 end
 
 function modifier_serega_song:GetAuraRadius()
-	return self.radius
+	return self.radius or 0
 end
 
 function modifier_serega_song:GetAuraDuration()
@@ -129,10 +189,11 @@ function modifier_serega_song:GetAuraSearchFlags()
 end
 
 function modifier_serega_song:PlayEffects()
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local particle_cast1 = "particles/units/heroes/hero_siren/naga_siren_siren_song_cast.vpcf"
 	local particle_cast2 = "particles/units/heroes/hero_siren/naga_siren_song_aura.vpcf"
 	local sound_cast = "serega_stop"
-	local caster = self:GetCaster()
 	local effect_cast = ParticleManager:CreateParticle( particle_cast1, PATTACH_ABSORIGIN_FOLLOW, caster )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 	effect_cast = ParticleManager:CreateParticle( particle_cast2, PATTACH_ABSORIGIN_FOLLOW, caster )
@@ -174,17 +235,26 @@ function modifier_serega_song_scepter:GetAttributes()
 	return MODIFIER_ATTRIBUTE_IGNORE_INVULNERABLE 
 end
 
+function modifier_serega_song_scepter:CacheValues()
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.radius = ability:GetSpecialValueFor( "radius" )
+		self.regen = ability:GetSpecialValueFor( "regen_rate" )
+		self.regen_self = ability:GetSpecialValueFor( "regen_rate_self" )
+	else
+		self.radius = self.radius or 1200
+		self.regen = self.regen or 0
+		self.regen_self = self.regen_self or 0
+	end
+end
+
 function modifier_serega_song_scepter:OnCreated( kv )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	self.regen = self:GetAbility():GetSpecialValueFor( "regen_rate" )
-	self.regen_self = self:GetAbility():GetSpecialValueFor( "regen_rate_self" )
+	self:CacheValues()
 	if not IsServer() then return end
 end
 
 function modifier_serega_song_scepter:OnRefresh( kv )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	self.regen = self:GetAbility():GetSpecialValueFor( "regen_rate" )
-	self.regen_self = self:GetAbility():GetSpecialValueFor( "regen_rate_self" )
+	self:CacheValues()
 	if not IsServer() then return end	
 end
 
@@ -197,9 +267,9 @@ end
 
 function modifier_serega_song_scepter:GetModifierHealthRegenPercentage()
 	if self:GetParent()==self:GetCaster() then
-		return self.regen_self
+		return self.regen_self or 0
 	end
-	return self.regen
+	return self.regen or 0
 end
 
 function modifier_serega_song_scepter:IsAura()
@@ -211,7 +281,7 @@ function modifier_serega_song_scepter:GetModifierAura()
 end
 
 function modifier_serega_song_scepter:GetAuraRadius()
-	return self.radius
+	return self.radius or 0
 end
 
 function modifier_serega_song_scepter:GetAuraDuration()
@@ -254,8 +324,16 @@ function modifier_serega_song_debuff:GetAttributes()
 end
 
 function modifier_serega_song_debuff:OnCreated( kv )
-	self.rate = self:GetAbility():GetSpecialValueFor( "animation_rate" )
+	local ability = self:GetAbility()
+	self.rate = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "animation_rate" ) or 0.55
 	if not IsServer() then return end
+end
+
+function modifier_serega_song_debuff:OnRefresh( kv )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.rate = ability:GetSpecialValueFor( "animation_rate" )
+	end
 end
 
 function modifier_serega_song_debuff:DeclareFunctions()
@@ -270,7 +348,7 @@ function modifier_serega_song_debuff:GetOverrideAnimation()
 end
 
 function modifier_serega_song_debuff:GetOverrideAnimationRate()
-	return self.rate
+	return self.rate or 0.55
 end
 
 function modifier_serega_song_debuff:CheckState()

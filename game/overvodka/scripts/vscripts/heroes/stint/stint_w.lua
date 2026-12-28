@@ -3,12 +3,14 @@ LinkLuaModifier("modifier_stint_w_debt", "heroes/stint/stint_w", LUA_MODIFIER_MO
 stint_w = class({})
 
 function stint_w:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/stint_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/heroes/stint/stint_w_counter.vpcf", context)
     PrecacheResource("particle", "particles/heroes/stint/stint_w_debt.vpcf", context)
 end
 
-function stint_w:GetGoldCost()
-    if self:GetCaster():HasShard() then
+function stint_w:GetGoldCost(level)
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() and caster:HasShard() then
         return self:GetSpecialValueFor("investment") + self:GetSpecialValueFor("bonus_shard")
     end
     return self:GetSpecialValueFor("investment")
@@ -18,19 +20,23 @@ function stint_w:CastFilterResultTarget( hTarget )
     if not IsServer() then
         return UF_SUCCESS
     end
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() or not hTarget or hTarget:IsNull() then
+        return UF_FAIL_INVALID_LOCATION
+    end
     local filterResult = UnitFilter(
         hTarget,
         DOTA_UNIT_TARGET_TEAM_ENEMY,
         DOTA_UNIT_TARGET_HERO,
         DOTA_UNIT_TARGET_FLAG_NOT_ILLUSIONS,
-        self:GetCaster():GetTeamNumber()
+        caster:GetTeamNumber()
     )
     if filterResult ~= UF_SUCCESS then
         return filterResult
     end
     local cost = self:GetSpecialValueFor("investment")
-    local playerID = hTarget:GetPlayerID()
-    if PlayerResource:GetGold(playerID) < cost then
+    local playerID = hTarget:GetPlayerOwnerID()
+    if not playerID or playerID < 0 or PlayerResource:GetGold(playerID) < cost then
         return UF_FAIL_CUSTOM
     end
 
@@ -45,16 +51,16 @@ function stint_w:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
     local target = self:GetCursorTarget()
+    if not caster or caster:IsNull() or not target or target:IsNull() then return end
     if target:TriggerSpellAbsorb(self) then return end
     local cost = self:GetSpecialValueFor("investment")
-    if self:GetCaster():HasShard() then
+    if caster:HasShard() then
         cost = cost + self:GetSpecialValueFor("bonus_shard")
     end
-    local casterID = caster:GetPlayerOwnerID()
     local targetID = target:GetPlayerOwnerID()
-    local target_gold = PlayerResource:GetGold(targetID)
-    PlayerResource:SpendGold(targetID, cost, DOTA_ModifyGold_Unspecified)
-    target_gold = PlayerResource:GetGold(targetID)
+    if targetID and targetID >= 0 then
+        PlayerResource:SpendGold(targetID, cost, DOTA_ModifyGold_Unspecified)
+    end
     EmitSoundOn("stint_w", caster)
     local function roll(ch_bad, ch_15, ch_2, ch_25)
         local r = RandomInt(1, 100)
@@ -80,12 +86,12 @@ function stint_w:OnSpellStart()
         mT = roll(ch_bad, ch_15, ch_2, ch_25)
     end
     local part1_caster = math.floor(mC) + 10
-    local part2_caster
+    local part2_caster = 0
     if mC == 1.5 or mC == 2.5 then
         part2_caster = 28
     end
     local part1_target = math.floor(mT) + 10
-    local part2_target
+    local part2_target = 0
     if mT == 1.5 or mT == 2.5 then
         part2_target = 28
     end
@@ -100,8 +106,8 @@ function stint_w:OnSpellStart()
     if self:GetSpecialValueFor("heal") > 0 then
         if mC > 0 then
             local heal = self:GetSpecialValueFor("heal") * cost * mC * 0.01
-            self:GetCaster():HealWithParams(heal, self, false, true, self:GetCaster(), false)
-            SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, self:GetCaster(), heal, self:GetCaster():GetPlayerOwner())
+            caster:HealWithParams(heal, self, false, true, caster, false)
+            SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, caster, heal, caster:GetPlayerOwner())
         end
     end
     if mC == 0 and mT == 0 then
@@ -110,8 +116,8 @@ function stint_w:OnSpellStart()
     if mC > 0 and mT > 0 then
         local reward_caster = cost * mC
         local reward_target = cost * mT
-        caster:ModifyGold(reward_caster, false, 0)
-        target:ModifyGold(reward_target, false, 0)
+        if caster.ModifyGold then caster:ModifyGold(reward_caster, false, 0) end
+        if target.ModifyGold then target:ModifyGold(reward_target, false, 0) end
         SendOverheadEventMessage(nil, OVERHEAD_ALERT_GOLD, caster, reward_caster, nil)
         SendOverheadEventMessage(nil, OVERHEAD_ALERT_GOLD, target, reward_target, nil)
         EmitSoundOn( "Hero_OgreMagi.Fireblast.x1", caster )
@@ -133,14 +139,15 @@ function stint_w:OnSpellStart()
         EmitSoundOn( "Hero_OgreMagi.Fireblast.x1", winner )
         local reward_winner = cost * mW
         local lost_money = cost * (mW - 1)
-        local loserID = loser:GetPlayerID()
+        local loserID = loser:GetPlayerOwnerID()
+        if not loserID or loserID < 0 then return end
         if PlayerResource:GetGold(loserID) >= lost_money then
-            winner:ModifyGold(reward_winner, false, 0)
+            if winner.ModifyGold then winner:ModifyGold(reward_winner, false, 0) end
             SendOverheadEventMessage(nil, OVERHEAD_ALERT_GOLD, winner, reward_winner, nil)
             PlayerResource:SpendGold(loserID, lost_money, DOTA_ModifyGold_Unspecified)
         else
             local loser_balance = PlayerResource:GetGold(loserID)
-            winner:ModifyGold(loser_balance, false, 0)
+            if winner.ModifyGold then winner:ModifyGold(loser_balance, false, 0) end
             SendOverheadEventMessage(nil, OVERHEAD_ALERT_GOLD, winner, loser_balance, nil)
             PlayerResource:SpendGold(loserID, loser_balance, DOTA_ModifyGold_Unspecified)
             local debt = lost_money - loser_balance
@@ -154,15 +161,17 @@ function stint_w:OnSpellStart()
                 })
             else
                 local stacks
-                if loser:HasModifier("modifier_stint_w_debt") then
-                    local loserMod = loser:FindModifierByName("modifier_stint_w_debt")
+                local loserMod = loser:FindModifierByName("modifier_stint_w_debt")
+                if loserMod and not loserMod:IsNull() then
                     local newstack = loserMod:GetStackCount() + debt
                     stacks = math.min(newstack, max_debt)
                     loserMod:SetStackCount(stacks)
                 else
                     local debt_modifier = loser:AddNewModifier(caster, self, "modifier_stint_w_debt", {})
-                    stacks = math.min(debt, max_debt)
-                    debt_modifier:SetStackCount(stacks)
+                    if debt_modifier and not debt_modifier:IsNull() then
+                        stacks = math.min(debt, max_debt)
+                        debt_modifier:SetStackCount(stacks)
+                    end
                 end
             end
         end
@@ -186,17 +195,28 @@ end
 
 function modifier_stint_w_debt:OnIntervalThink()
     if not IsServer() then return end
+    if not self.debtor or self.debtor:IsNull() or not self.caster or self.caster:IsNull() then
+        self:Destroy()
+        return
+    end
     if math.abs(self.interval - 10.0) > 0.1 then
         self.interval = 10.0
         self:StartIntervalThink(self.interval)
     end
     local debt = self:GetStackCount()
     if debt <= 0 then self:Destroy() return end
-    local current_balance = PlayerResource:GetGold(self.debtor:GetPlayerID())
+    local debtorID = self.debtor:GetPlayerOwnerID()
+    if not debtorID or debtorID < 0 then
+        self:Destroy()
+        return
+    end
+    local current_balance = PlayerResource:GetGold(debtorID)
     local actual = math.min(current_balance, debt)
     if actual > 0 then
-        PlayerResource:SpendGold(self.debtor:GetPlayerID(), actual, DOTA_ModifyGold_Unspecified)
-        self.caster:ModifyGold(actual, false, 0)
+        PlayerResource:SpendGold(debtorID, actual, DOTA_ModifyGold_Unspecified)
+        if self.caster.ModifyGold then
+            self.caster:ModifyGold(actual, false, 0)
+        end
         debt = debt - actual
         self:SetStackCount(debt)
         local effect_cast_debtor = ParticleManager:CreateParticle("particles/heroes/stint/stint_w_debt.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.debtor)

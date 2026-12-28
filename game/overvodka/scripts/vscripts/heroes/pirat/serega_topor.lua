@@ -4,11 +4,15 @@ LinkLuaModifier( "modifier_topor", "heroes/pirat/serega_topor", LUA_MODIFIER_MOT
 serega_topor = class({})
 
 function serega_topor:Precache( context )
+	PrecacheResource( "soundfile", "soundevents/heroes/pirat_sounds.vsndevts", context )
 	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_razor.vsndevts", context )
+	PrecacheResource( "soundfile", "soundevents/game_sounds_heroes/game_sounds_troll_warlord.vsndevts", context )
+	PrecacheResource( "model", "models/heroes/troll_warlord/troll_warlord.vmdl", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_terrorblade/terrorblade_scepter_ground_proj.vpcf", context )
 	PrecacheResource( "particle", "particles/heroes/pirat/serega_topor_cast.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_marci/marci_sidekick_self_buff.vpcf", context )
 	PrecacheResource( "particle", "particles/status_fx/status_effect_marci_sidekick.vpcf", context )
+	PrecacheResource( "particle", "particles/generic_gameplay/generic_lifesteal.vpcf", context )
 	PrecacheResource( "particle", "particles/heroes/pirat/serega_topor_axe_projectile.vpcf", context )
 	PrecacheResource( "particle", "particles/heroes/pirat/serega_topor_attack_projectile.vpcf", context )
 	PrecacheResource( "particle", "particles/heroes/pirat/serega_topor_swipe.vpcf", context )
@@ -20,19 +24,22 @@ end
 
 function serega_topor:OnSpellStart()
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local topor_duration = self:GetSpecialValueFor( "topor_duration" )
 	caster:AddNewModifier( caster, self, "modifier_topor", { duration = topor_duration } )
 	local radius = self:GetSpecialValueFor( "radius" )
 	local speed = self:GetSpecialValueFor( "speed" )
 	local buff_duration = self:GetSpecialValueFor( "buff_duration" )
 	local effect = self:PlayEffects( radius, speed )
-	local effect_new = self:PlayEffectsNew()
-	caster:AddNewModifier(
-		caster,
-		self,
-		"modifier_generic_lifesteal_lua",
-		{ duration = buff_duration }
-	)
+	self:PlayEffectsNew()
+	if buff_duration > 0 then
+		caster:AddNewModifier(
+			caster,
+			self,
+			"modifier_generic_lifesteal_lua",
+			{ duration = buff_duration }
+		)
+	end
 	local pulse = caster:AddNewModifier(
 		caster,
 		self,
@@ -44,13 +51,29 @@ function serega_topor:OnSpellStart()
 			target_type = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
 		}
 	)
-	pulse:SetCallback( function( enemy )
-		self:OnHit( enemy )
-	end)
+	if pulse and not pulse:IsNull() then
+		pulse:SetCallback( function( enemy )
+			if not self or self:IsNull() then return end
+			self:OnHit( enemy )
+		end)
+		pulse:SetEndCallback( function()
+			if IsServer() and effect then
+				ParticleManager:DestroyParticle( effect, false )
+				ParticleManager:ReleaseParticleIndex( effect )
+				effect = nil
+			end
+		end)
+	elseif effect then
+		ParticleManager:DestroyParticle( effect, false )
+		ParticleManager:ReleaseParticleIndex( effect )
+		effect = nil
+	end
 end
 
 function serega_topor:OnHit( enemy )
+	if not enemy or enemy:IsNull() or not enemy:IsAlive() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local radius = self:GetSpecialValueFor( "radius" )
 	local damage_min = self:GetSpecialValueFor( "damage_min" )
 	local damage_max = self:GetSpecialValueFor( "damage_max" )
@@ -58,8 +81,7 @@ function serega_topor:OnHit( enemy )
 	local slow_max = self:GetSpecialValueFor( "slow_max" )
 	local duration = self:GetSpecialValueFor( "slow_duration" )
 	local distance = (enemy:GetOrigin()-caster:GetOrigin()):Length2D()
-	local pct = distance/radius
-	pct = math.min(pct,1)
+	local pct = (radius > 0) and math.min(distance/radius, 1) or 1
 	local damage = damage_min + (damage_max-damage_min)*pct
 	local slow = slow_min + (slow_max-slow_min)*pct
 	EmitSoundOn( "Ability.PlasmaFieldImpact", enemy )
@@ -71,34 +93,40 @@ function serega_topor:OnHit( enemy )
 		ability = self,
 	}
 	ApplyDamage(damageTable)
-	if enemy and not enemy:IsNull() then
+	if enemy and not enemy:IsNull() and enemy:IsAlive() and duration > 0 then
 		enemy:AddNewModifier(caster, self, "modifier_dark_willow_debuff_fear", {duration = duration})
-		enemy:AddNewModifier(
-			caster,
-			self,
-			"modifier_serega_topor",
-			{
-				duration = duration,
-				slow = slow,
-			}
-		)
+		if slow > 0 then
+			enemy:AddNewModifier(
+				caster,
+				self,
+				"modifier_serega_topor",
+				{
+					duration = duration,
+					slow = slow,
+				}
+			)
+		end
 	end
 end
 
 function serega_topor:PlayEffects( radius, speed )
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return nil end
 	local particle_cast = "particles/units/heroes/hero_terrorblade/terrorblade_scepter_ground_proj.vpcf"
 	local sound_cast = "serega_topor"
-	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, caster )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( speed, radius, 1 ) )
 	if not global_sounds_muted then
-		EmitSoundOn( sound_cast, self:GetCaster() )
+		EmitSoundOn( sound_cast, caster )
 	end
 	return effect_cast
 end
 
 function serega_topor:PlayEffectsNew()
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local particle_cast = "particles/heroes/pirat/serega_topor_cast.vpcf"
-	local effect_cast_new = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
+	local effect_cast_new = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, caster )
 	ParticleManager:ReleaseParticleIndex( effect_cast_new )
 end
 
@@ -110,20 +138,35 @@ function modifier_topor:IsPurgable()
 end
 
 function modifier_topor:OnCreated( kv )
+	local ability = self:GetAbility()
+	local parent = self:GetParent()
 	self.as = 1000
-	self.bat = self:GetAbility():GetSpecialValueFor( "bat" )
-	self.speed = self:GetAbility():GetSpecialValueFor( "bonus_speed" )
 	self.projectile = 900
-	self.bonus_dmg = self:GetAbility():GetSpecialValueFor( "bonus_dmg" )
-	self.range = self:GetAbility():GetSpecialValueFor( "range" )
-	if self:GetParent():GetUnitName() == "npc_dota_hero_rubick" then
+	if ability and not ability:IsNull() then
+		self.bat = ability:GetSpecialValueFor( "bat" )
+		self.speed = ability:GetSpecialValueFor( "bonus_speed" )
+		self.bonus_dmg = ability:GetSpecialValueFor( "bonus_dmg" )
+		self.range = ability:GetSpecialValueFor( "range" )
+		self.slow = ability:GetSpecialValueFor( "slow_max" )
+		self.slow_radius = ability:GetSpecialValueFor( "slow_radius" )
+	else
+		self.bat = self.bat or 1.4
+		self.speed = self.speed or 0
+		self.bonus_dmg = self.bonus_dmg or 0
+		self.range = self.range or 0
+		self.slow = self.slow or 0
+		self.slow_radius = self.slow_radius or 0
+	end
+	if parent and not parent:IsNull() and parent:GetUnitName() == "npc_dota_hero_rubick" then
 		self.range = 0
 		self.projectile = 0
 	end
-	self.slow = self:GetAbility():GetSpecialValueFor( "slow_max" )
-	self.slow_radius = self:GetAbility():GetSpecialValueFor( "slow_radius" )
 	if not IsServer() then return end
-	self:GetParent():SetAttackCapability( DOTA_UNIT_CAP_RANGED_ATTACK )
+	if not parent or parent:IsNull() then return end
+	if self.original_attack_cap == nil then
+		self.original_attack_cap = parent:GetAttackCapability()
+	end
+	parent:SetAttackCapability( DOTA_UNIT_CAP_RANGED_ATTACK )
 	self:StartIntervalThink( 0.4 )
 	self:OnIntervalThink()
 end
@@ -133,29 +176,31 @@ function modifier_topor:OnIntervalThink()
 
     local parent  = self:GetParent()
     local ability = self:GetAbility()
-    if not parent or parent:IsNull() or not ability then return end
+    if not parent or parent:IsNull() or not parent:IsAlive() or not ability or ability:IsNull() then return end
 
     self:PlayEffects()
 
-    local enemies = FindUnitsInRadius(
-        parent:GetTeamNumber(),
-        parent:GetOrigin(),
-        nil,
-        self.slow_radius,
-        DOTA_UNIT_TARGET_TEAM_ENEMY,
-        DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-        DOTA_UNIT_TARGET_FLAG_NONE,
-        FIND_ANY_ORDER,
-        false
-    )
-    for _,enemy in ipairs(enemies) do
-        if enemy and not enemy:IsNull() then
-            enemy:AddNewModifier(
-                parent,
-                ability,
-                "modifier_razor_plasma_field_lua",
-                { duration = 1, slow = self.slow }
-            )
+    if (self.slow_radius or 0) > 0 and (self.slow or 0) > 0 then
+        local enemies = FindUnitsInRadius(
+            parent:GetTeamNumber(),
+            parent:GetOrigin(),
+            nil,
+            self.slow_radius,
+            DOTA_UNIT_TARGET_TEAM_ENEMY,
+            DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+            DOTA_UNIT_TARGET_FLAG_NONE,
+            FIND_ANY_ORDER,
+            false
+        )
+        for _, enemy in ipairs(enemies) do
+            if enemy and not enemy:IsNull() and enemy:IsAlive() then
+                enemy:AddNewModifier(
+                    parent,
+                    ability,
+                    "modifier_serega_topor",
+                    { duration = 1, slow = self.slow }
+                )
+            end
         end
     end
 
@@ -171,7 +216,7 @@ function modifier_topor:OnIntervalThink()
     local baseAngle = math.atan2(baseDir.y, baseDir.x)
     local step      = math.pi / 4
 
-    local infoBase = {
+    local info = {
         Ability            = ability,
         EffectName         = "particles/heroes/pirat/serega_topor_axe_projectile.vpcf",
         vSpawnOrigin       = origin,
@@ -192,12 +237,7 @@ function modifier_topor:OnIntervalThink()
 
     for i = 0, 7 do
         local ang = baseAngle + i * step
-        local dir = Vector(math.cos(ang), math.sin(ang), 0)
-        local info = table.shallow_copy and table.shallow_copy(infoBase) or {}
-        if not info.Ability then
-            for k,v in pairs(infoBase) do info[k] = v end
-        end
-        info.vVelocity = dir * speed
+        info.vVelocity = Vector(math.cos(ang), math.sin(ang), 0) * speed
         ProjectileManager:CreateLinearProjectile(info)
     end
 end
@@ -209,8 +249,12 @@ end
 
 function modifier_topor:OnDestroy()
 	if not IsServer() then return end
-	if self:GetParent():GetUnitName() ~= "npc_dota_hero_rubick" then
-		self:GetParent():SetAttackCapability( DOTA_UNIT_CAP_MELEE_ATTACK )
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	if self.original_attack_cap ~= nil then
+		parent:SetAttackCapability( self.original_attack_cap )
+	elseif parent:GetUnitName() ~= "npc_dota_hero_rubick" then
+		parent:SetAttackCapability( DOTA_UNIT_CAP_MELEE_ATTACK )
 	end
 end
 
@@ -238,22 +282,22 @@ function modifier_topor:CheckState()
 	return state
 end
 function modifier_topor:GetModifierTotalDamageOutgoing_Percentage()
-    return self.bonus_dmg
+    return self.bonus_dmg or 0
 end
 function modifier_topor:GetModifierBaseAttackTimeConstant()
-	return self.bat
+	return self.bat or 1.4
 end
 
 function modifier_topor:GetModifierMoveSpeedBonus_Percentage()
-	return self.speed
+	return self.speed or 0
 end
 
 function modifier_topor:GetModifierProjectileSpeedBonus()
-	return self.projectile
+	return self.projectile or 0
 end
 
 function modifier_topor:GetModifierAttackRangeBonus()
-	return self.range
+	return self.range or 0
 end
 
 function modifier_topor:GetModifierModelChange()
@@ -273,11 +317,13 @@ function modifier_topor:GetAttackSound()
 end
 
 function modifier_topor:GetModifierAttackSpeedBonus_Constant( params )
-	return self.as
+	return self.as or 0
 end
 function modifier_topor:PlayEffects()
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
 	local particle_cast = "particles/heroes/pirat/serega_topor_swipe.vpcf"
-	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, parent )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end
 
@@ -295,29 +341,31 @@ function modifier_serega_topor:IsPurgable()
 end
 
 function modifier_serega_topor:OnCreated( kv )
+	self.slow = 0
 	if not IsServer() then return end
 	self:SetHasCustomTransmitterData( true )
-	self.slow = kv.slow
-	self:SetStackCount( self.slow )
+	self.slow = tonumber( kv and kv.slow ) or 0
+	self:SetStackCount( math.floor( self.slow + 0.5 ) )
 end
 
 function modifier_serega_topor:OnRefresh( kv )
 	if not IsServer() then return end
-	self.slow = math.max(kv.slow,self.slow)
-	self:SetStackCount( self.slow )
+	self.slow = math.max( tonumber( kv and kv.slow ) or 0, self.slow or 0 )
+	self:SetStackCount( math.floor( self.slow + 0.5 ) )
+	self:SendBuffRefreshToClients()
 end
 
 
 function modifier_serega_topor:AddCustomTransmitterData()
 	local data = {
-		slow = self.slow
+		slow = self.slow or 0
 	}
 
 	return data
 end
 
 function modifier_serega_topor:HandleCustomTransmitterData( data )
-	self.slow = data.slow
+	self.slow = (data and data.slow) or 0
 end
 
 function modifier_serega_topor:DeclareFunctions()
@@ -328,5 +376,5 @@ function modifier_serega_topor:DeclareFunctions()
 end
 
 function modifier_serega_topor:GetModifierMoveSpeedBonus_Percentage()
-	return -self.slow
+	return -(self.slow or 0)
 end

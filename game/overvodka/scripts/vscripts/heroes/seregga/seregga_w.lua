@@ -3,6 +3,7 @@ LinkLuaModifier("modifier_seregga_w_debuff", "heroes/seregga/seregga_w", LUA_MOD
 seregga_w = class({})
 
 function seregga_w:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/seregga_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/heroes/seregga/seregga_w_projectile_2.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/items/dark_willow/dark_willow_ti8_immortal_head/dw_crimson_ti8_immortal_cursed_crownenergy.vpcf", ctx)
 end
@@ -45,7 +46,7 @@ function seregga_w:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
     local target = self:GetCursorTarget()
-    if not target or target:IsNull() then return end
+    if not caster or caster:IsNull() or not target or target:IsNull() then return end
     local cast_id = self:_BeginCastChain()
     local duration = self:GetSpecialValueFor("duration")
     local info = {
@@ -69,36 +70,26 @@ function seregga_w:OnSpellStart()
 end
 
 function seregga_w:OnProjectileHit_ExtraData(target, location, extra)
-    if not IsServer() then return end
+    if not IsServer() then return true end
+    local cast_id = extra and (tonumber(extra.cast_id or 0) or 0) or 0
+    local rem_dur = extra and (tonumber(extra.rem_dur or 0) or 0) or 0
+
     local caster = self:GetCaster()
-    local damage = self:GetSpecialValueFor("damage")
-    if damage > 0 then
-        ApplyDamage({
-            victim = target,
-            attacker = caster,
-            damage = damage,
-            damage_type = DAMAGE_TYPE_MAGICAL,
-            ability = self
-        })
-    end
-    if not extra then return end
-
-    local cast_id = tonumber(extra.cast_id or 0) or 0
-    local rem_dur = tonumber(extra.rem_dur or 0) or 0
-
-    if not target or target:IsNull() then
+    if not caster or caster:IsNull() then
         self:_EndCastChain(cast_id)
-        return
+        return true
     end
 
-    if not target:IsAlive() then
+    if not target or target:IsNull() or not target:IsAlive() or target:IsInvulnerable() or target:IsMagicImmune() then
         self:_EndCastChain(cast_id)
-        return
+        return true
     end
+
     if target:TriggerSpellAbsorb(self) then
         self:_EndCastChain(cast_id)
-        return
+        return true
     end
+
     local tid = target:entindex()
     if self:_WasHit(cast_id, tid) then
         local next_target, new_dur = self:_FindNextBounceTarget(target, cast_id, rem_dur)
@@ -110,11 +101,29 @@ function seregga_w:OnProjectileHit_ExtraData(target, location, extra)
         return true
     end
 
-    if rem_dur > 0 then
+    self:_MarkHit(cast_id, tid)
+    local hit_origin = target:GetAbsOrigin()
+
+    local damage = self:GetSpecialValueFor("damage")
+    if damage > 0 then
+        ApplyDamage({
+            victim = target,
+            attacker = caster,
+            damage = damage,
+            damage_type = DAMAGE_TYPE_MAGICAL,
+            ability = self
+        })
+    end
+
+    if target and not target:IsNull() and target:IsAlive() and rem_dur > 0 then
         target:AddNewModifier(caster, self, "modifier_seregga_w_debuff", { duration = rem_dur })
     end
 
-    self:_MarkHit(cast_id, tid)
+    if not extra then
+        self:_EndCastChain(cast_id)
+        return true
+    end
+
     local reduct_sec = math.max(0, self:GetSpecialValueFor("bounces_dur_reduct") or 0)
     if reduct_sec <= 0 then
         self:_EndCastChain(cast_id)
@@ -123,8 +132,8 @@ function seregga_w:OnProjectileHit_ExtraData(target, location, extra)
     local new_dur = rem_dur - reduct_sec
 
     local next_target = nil
-    if new_dur > 0 then
-        next_target = self:_FindNearestEnemyHeroNotHit(target:GetAbsOrigin(), cast_id, caster:GetTeamNumber())
+    if new_dur > 0 and target and not target:IsNull() then
+        next_target = self:_FindNearestEnemyHeroNotHit(hit_origin, cast_id, caster:GetTeamNumber())
     end
 
     if next_target and new_dur > 0 then
@@ -138,10 +147,11 @@ end
 
 function seregga_w:_FindNearestEnemyHeroNotHit(origin, cast_id, team)
     local range = self:GetSpecialValueFor("bounce_range")
+    if not range or range <= 0 then return nil end
 
     local enemies = FindUnitsInRadius(team, origin, nil, range, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO, 0, FIND_CLOSEST, false)
-    for _,unit in ipairs(enemies) do
-        if unit and unit:IsAlive() and not self:_WasHit(cast_id, unit:entindex()) then
+    for _, unit in ipairs(enemies) do
+        if unit and not unit:IsNull() and unit:IsAlive() and not self:_WasHit(cast_id, unit:entindex()) then
             return unit
         end
     end
@@ -150,7 +160,11 @@ end
 
 function seregga_w:_FindNextBounceTarget(from_target, cast_id, rem_dur)
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() or not from_target or from_target:IsNull() then
+        return nil, 0
+    end
     local reduct_sec = math.max(0, self:GetSpecialValueFor("bounces_dur_reduct") or 0)
+    if reduct_sec <= 0 then return nil, 0 end
     local new_dur = rem_dur - reduct_sec
     if new_dur <= 0 then return nil, 0 end
 
@@ -163,7 +177,11 @@ function seregga_w:_FindNextBounceTarget(from_target, cast_id, rem_dur)
 end
 
 function seregga_w:_FireBounce(from_unit, to_unit, cast_id, new_dur)
-    if not from_unit or not to_unit then return end
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() or not from_unit or from_unit:IsNull() or not to_unit or to_unit:IsNull() then
+        self:_EndCastChain(cast_id)
+        return
+    end
     ProjectileManager:CreateTrackingProjectile({
         Target = to_unit,
         Source = from_unit,
@@ -173,7 +191,7 @@ function seregga_w:_FireBounce(from_unit, to_unit, cast_id, new_dur)
         bDodgeable = true,
         bProvidesVision = true,
         iVisionRadius = 200,
-        iVisionTeamNumber = self:GetCaster():GetTeamNumber(),
+        iVisionTeamNumber = caster:GetTeamNumber(),
         ExtraData = {
             cast_id = cast_id,
             rem_dur = new_dur,
@@ -195,8 +213,7 @@ function modifier_seregga_w_debuff:GetEffectAttachType()
     return PATTACH_ABSORIGIN_FOLLOW
 end
 
-function modifier_seregga_w_debuff:OnCreated()
-
+function modifier_seregga_w_debuff:_UpdateValues(is_refresh)
     self.caster = self:GetCaster()
     self.ability = self:GetAbility()
     self.parent = self:GetParent()
@@ -207,9 +224,24 @@ function modifier_seregga_w_debuff:OnCreated()
     self.int_pct_reduce  = self.ability:GetSpecialValueFor("int_pct_reduce")
     self.dmg_amp_pct     = self.ability:GetSpecialValueFor("dmg_amp_pct")
 
-    self.cached_int = math.max(0, self.parent:GetIntellect(false))
+    if self.parent and not self.parent:IsNull() and self.parent.GetIntellect then
+        local current_int = self.parent:GetIntellect(false)
+        if is_refresh and self.int_flat_penalty then
+            current_int = current_int - self.int_flat_penalty
+        end
+        self.cached_int = math.max(0, current_int)
+    else
+        self.cached_int = 0
+    end
     self.int_flat_penalty = math.floor(self.cached_int * self.int_pct_reduce / 100.0) * (-1)
-    if not IsServer() then return end
+end
+
+function modifier_seregga_w_debuff:OnCreated()
+    self:_UpdateValues(false)
+end
+
+function modifier_seregga_w_debuff:OnRefresh()
+    self:_UpdateValues(true)
 end
 
 function modifier_seregga_w_debuff:DeclareFunctions()
@@ -229,7 +261,7 @@ function modifier_seregga_w_debuff:GetModifierBonusStats_Intellect()
 end
 
 function modifier_seregga_w_debuff:GetModifierIncomingDamage_Percentage(keys)
-    if self.caster and keys and keys.attacker == self.caster then
+    if self.caster and not self.caster:IsNull() and keys and keys.attacker == self.caster then
         return math.max(0, self.dmg_amp_pct or 0)
     end
     return 0

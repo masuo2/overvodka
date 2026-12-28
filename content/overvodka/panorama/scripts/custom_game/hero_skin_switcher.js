@@ -3,6 +3,8 @@ let HeroSkinSwitcherOriginalParent = null;
 let HeroSkinSwitcherPanel = null;
 let HeroSkinBaseButton = null;
 let HeroSkinSpecialButton = null;
+let HeroSkinExtraButton = null;
+let HeroSkinExtraButtonLabel = null;
 let HeroSkinBaseButtonLabel = null;
 let HeroSkinSpecialButtonLabel = null;
 let HeroSkinWarningPanel = null;
@@ -15,7 +17,6 @@ let HeroSkinSwitcherPulseToken = 0;
 let HeroSkinSwitcherWarningToken = 0;
 let HeroSkinPendingPurchaseItemId = null;
 let HeroSkinPendingEquipItemId = null;
-let HeroSkinPendingEquipRequestItemId = null;
 let OvervodkaFacetSwitcherPanel = null;
 let OvervodkaFacetSwitcherButtons = null;
 let OvervodkaFacetButtonPanels = {};
@@ -24,13 +25,6 @@ let OvervodkaFacetHeroName = "";
 let OvervodkaFacetPendingName = "";
 let OvervodkaFacetPendingToken = 0;
 
-const OVERVODKA_FACET_COLOR_CLASSES = {
-    red: "FacetColorRed",
-    green: "FacetColorGreen",
-    blue: "FacetColorBlue",
-    purple: "FacetColorPurple",
-    yellow: "FacetColorYellow",
-};
 
 function IsHeroSkinSwitcherGameState() {
     return Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_HERO_SELECTION) ||
@@ -61,14 +55,6 @@ function GetOvervodkaFacetSignature(catalog) {
     return parts.join("|");
 }
 
-function GetOvervodkaFacetColorClass(color) {
-    return OVERVODKA_FACET_COLOR_CLASSES[String(color || "").toLowerCase()] || "FacetColorGray";
-}
-
-function GetOvervodkaFacetGradientClass(gradientId) {
-    const id = Math.max(0, Math.min(3, Number(gradientId) || 0));
-    return "FacetGradient" + id;
-}
 
 function SetOvervodkaFacetButtonState(selectedFacet, locked) {
     for (const facetName in OvervodkaFacetButtonPanels) {
@@ -118,39 +104,8 @@ function RebuildOvervodkaFacetButtons(heroName, catalog) {
             continue;
         }
 
-        const button = $.CreatePanel("Button", OvervodkaFacetSwitcherButtons, "");
-        button.AddClass("OvervodkaFacetButton");
-        button.AddClass(GetOvervodkaFacetColorClass(facet.color));
-        button.AddClass(GetOvervodkaFacetGradientClass(facet.gradient_id));
-
-        const gradient = $.CreatePanel("Panel", button, "");
-        gradient.AddClass("OvervodkaFacetGradient");
-        gradient.hittest = false;
-
-        const content = $.CreatePanel("Panel", button, "");
-        content.AddClass("OvervodkaFacetButtonContent");
-        content.hittest = false;
-
-        if (facet.icon) {
-            const icon = $.CreatePanel("Image", content, "");
-            icon.AddClass("OvervodkaFacetIcon");
-            icon.SetImage("s2r://panorama/images/hud/facets/icons/" + facet.icon + "_png.vtex");
-            icon.hittest = false;
-        }
-
-        const label = $.CreatePanel("Label", content, "");
-        label.AddClass("OvervodkaFacetLabel");
-        label.text = $.Localize("#DOTA_Tooltip_Facet_" + facet.name);
-        label.hittest = false;
-
-        button.SetPanelEvent("onactivate", function () {
+        const button = CreateOvervodkaFacetButton(OvervodkaFacetSwitcherButtons, facet, function (button) {
             SelectOvervodkaFacet(heroName, facet.name, button);
-        });
-        button.SetPanelEvent("onmouseover", function () {
-            $.DispatchEvent("DOTAShowTextTooltip", button, $.Localize("#DOTA_Tooltip_Facet_" + facet.name + "_Description"));
-        });
-        button.SetPanelEvent("onmouseout", function () {
-            $.DispatchEvent("DOTAHideTextTooltip");
         });
         OvervodkaFacetButtonPanels[facet.name] = button;
     }
@@ -275,6 +230,8 @@ function EnsureHeroSkinSwitcherPanels() {
     HeroSkinSwitcherPanel = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinSwitcher");
     HeroSkinBaseButton = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinBaseButton");
     HeroSkinSpecialButton = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinSpecialButton");
+    HeroSkinExtraButton = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinExtraButton");
+    HeroSkinExtraButtonLabel = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinExtraButtonLabel");
     HeroSkinBaseButtonLabel = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinBaseButtonLabel");
     HeroSkinSpecialButtonLabel = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinSpecialButtonLabel");
     HeroSkinWarningPanel = HeroSkinSwitcherRoot.FindChildTraverse("HeroSkinSwitcherWarning");
@@ -289,6 +246,8 @@ function EnsureHeroSkinSwitcherPanels() {
         HeroSkinSwitcherPanel &&
         HeroSkinBaseButton &&
         HeroSkinSpecialButton &&
+        HeroSkinExtraButton &&
+        HeroSkinExtraButtonLabel &&
         HeroSkinBaseButtonLabel &&
         HeroSkinSpecialButtonLabel &&
         HeroSkinWarningPanel &&
@@ -342,14 +301,15 @@ function RefreshHeroSkinSwitcherPreviewModel(heroName) {
         return;
     }
 
-    if (!IsSpecialHeroSkinEquippedForPlayer(localPlayerId, heroName)) {
+    const activeSkin = GetActiveHeroSkinOption(heroName, localPlayerId);
+    if (!activeSkin) {
         ClearHeroSkinSwitcherPreviewModel();
         return;
     }
 
     heroModelLoadout.style.visibility = "collapse";
 
-    const desiredUnit = config.previewUnit;
+    const desiredUnit = activeSkin.previewUnit;
     const existingPanel = strategyScreen.FindChildTraverse("custom_hero_model_panel");
     if (IsHeroSkinSwitcherPanelAlive(existingPanel)) {
         const currentUnit = existingPanel.GetAttributeString("overvodka_unit", "");
@@ -383,48 +343,50 @@ function RefreshHeroSkinSwitcherPreviewModel(heroName) {
     }
 }
 
-function ApplyHeroSkinSwitcherSelection(heroName, equipSpecialSkin) {
+function RequestHeroSkinEquip(heroName, itemId) {
+    const state = GetOvervodkaUiSharedState();
+    if (state.heroSkinSelectionPending) return;
+    const requestId = (state.heroSkinSelectionRequestId || 0) + 1;
+    state.heroSkinSelectionRequestId = requestId;
+    state.heroSkinSelectionPending = { requestId, heroName, itemId };
+    if (itemId) {
+        GameEvents.SendCustomGameEventToServer("store_equip_item", {
+            item_id: itemId, item_type: "skins", request_id: requestId
+        });
+    } else {
+        GameEvents.SendCustomGameEventToServer("store_unequip_item", {
+            item_type: "skins", request_id: requestId
+        });
+    }
+}
+
+function ApplyHeroSkinSwitcherSelection(heroName, selection) {
     const config = GetHeroSkinConfig(heroName);
     const localPlayerId = GetOvervodkaLocalPlayerID();
-    if (!config) {
-        return;
+    if (!config || GetOvervodkaUiSharedState().heroSkinSelectionPending) return;
+
+    const itemId = selection === true ? config.itemId : selection || null;
+    const option = GetHeroSkinOption(heroName, itemId);
+    if (itemId && !option) return;
+
+    SetLocalHeroSkinSelectionOverride(heroName, itemId);
+    if (config.pickSoundBase) {
+        GameEvents.SendCustomGameEventToServer("hero_skin_switcher_preview_sound", {
+            hero_name: heroName,
+            preview_special_skin: itemId === config.itemId ? 1 : 0,
+            preview_skin_id: itemId || ""
+        });
     }
 
-    SetLocalHeroSkinSelectionOverride(heroName, equipSpecialSkin ? config.itemId : null);
-    RequestHeroSkinSwitcherPreviewSound(heroName, equipSpecialSkin);
-
-    const actuallyEquippedSpecialSkin = GetEquippedSkinForPlayer(localPlayerId) === config.itemId;
-    const hasSpecialSkinAccess = HasAccessToSpecialHeroSkin(localPlayerId, heroName);
-
-    if (equipSpecialSkin) {
-        if (hasSpecialSkinAccess && !actuallyEquippedSpecialSkin) {
-            GameEvents.SendCustomGameEventToServer("store_equip_item", {
-                item_id: config.itemId,
-                item_type: "skins"
-            });
-        }
-    } else {
-        if (actuallyEquippedSpecialSkin) {
-            GameEvents.SendCustomGameEventToServer("store_unequip_item", {
-                item_type: "skins"
-            });
-        }
+    const equipped = GetHeroSkinOption(heroName, GetEquippedSkinForPlayer(localPlayerId));
+    if (option && HasAccessToSpecialHeroSkin(localPlayerId, heroName, itemId) && (!equipped || equipped.itemId !== itemId)) {
+        RequestHeroSkinEquip(heroName, itemId);
+    } else if (!option && equipped) {
+        RequestHeroSkinEquip(heroName, null);
     }
 
     RefreshHeroSkinSwitcherState();
     RefreshHeroSkinSwitcherPreviewModel(heroName);
-}
-
-function RequestHeroSkinSwitcherPreviewSound(heroName, equipSpecialSkin) {
-    const config = GetHeroSkinConfig(heroName);
-    if (!config || !config.pickSoundBase) {
-        return;
-    }
-
-    GameEvents.SendCustomGameEventToServer("hero_skin_switcher_preview_sound", {
-        hero_name: heroName,
-        preview_special_skin: equipSpecialSkin ? 1 : 0
-    });
 }
 
 function HideHeroSkinPrimeWarning() {
@@ -484,8 +446,8 @@ function OpenHeroSkinPrimeSubscribe() {
 }
 
 function GetHeroSkinActionState(heroName, playerId) {
-    const config = GetHeroSkinConfig(heroName);
-    if (!config || !IsSpecialHeroSkinEquippedForPlayer(playerId, heroName) || HasAccessToSpecialHeroSkin(playerId, heroName)) {
+    const config = GetActiveHeroSkinOption(heroName, playerId);
+    if (!config || HasAccessToSpecialHeroSkin(playerId, heroName, config.itemId)) {
         return null;
     }
 
@@ -509,9 +471,9 @@ function GetHeroSkinActionState(heroName, playerId) {
 }
 
 function OnHeroSkinActionButtonClick(heroName, playerId) {
-    const config = GetHeroSkinConfig(heroName);
+    const config = GetActiveHeroSkinOption(heroName, playerId);
     const actionState = GetHeroSkinActionState(heroName, playerId);
-    if (!config || !actionState) {
+    if (!config || !actionState || HeroSkinPendingPurchaseItemId) {
         return;
     }
 
@@ -542,10 +504,14 @@ function RefreshHeroSkinSwitcherState() {
     const localPlayerId = GetOvervodkaLocalPlayerID();
     const config = GetHeroSkinConfig(heroName);
     const shouldShowSkin = IsHeroSkinSwitcherGameState() && !!config;
+    // Temporarily hide Error Sans from the pre-match skin selection.
+    const shouldShowExtraSkin = shouldShowSkin && !!config.extraSkin && config.extraSkin.itemId !== "skin_15";
     const shouldShowFacets = RefreshOvervodkaFacetSwitcher(heroName, localPlayerId);
     const shouldShowRoot = shouldShowSkin || shouldShowFacets;
 
     HeroSkinSwitcherPanel.visible = shouldShowSkin;
+    HeroSkinSwitcherPanel.SetHasClass("HasExtraSkin", shouldShowExtraSkin);
+    HeroSkinExtraButton.visible = shouldShowExtraSkin;
     HeroSkinSwitcherRoot.SetHasClass("Visible", shouldShowRoot);
     HeroSkinSwitcherRoot.SetHasClass("HasFacetsOnly", shouldShowFacets && !shouldShowSkin);
     HeroSkinSwitcherRoot.visible = shouldShowRoot;
@@ -561,8 +527,10 @@ function RefreshHeroSkinSwitcherState() {
         return;
     }
 
-    const hasSpecialSkin = IsSpecialHeroSkinEquippedForPlayer(localPlayerId, heroName);
+    const active = GetActiveHeroSkinOption(heroName, localPlayerId);
+    const hasSpecialSkin = !!active && active.itemId === config.itemId;
     const hasSpecialSkinAccess = HasAccessToSpecialHeroSkin(localPlayerId, heroName);
+    const pending = !!GetOvervodkaUiSharedState().heroSkinSelectionPending;
     const actionState = GetHeroSkinActionState(heroName, localPlayerId);
     const shouldShowSubscribeButton = !!actionState;
 
@@ -574,10 +542,26 @@ function RefreshHeroSkinSwitcherState() {
         HideHeroSkinPrimeWarning();
     }
 
-    HeroSkinBaseButton.SetHasClass("IsSelected", !hasSpecialSkin);
+    HeroSkinBaseButton.SetHasClass("IsSelected", !active);
+    HeroSkinBaseButton.enabled = !pending;
     HeroSkinSpecialButton.SetHasClass("IsSelected", hasSpecialSkin);
-    HeroSkinSpecialButton.enabled = true;
+    HeroSkinSpecialButton.enabled = !pending;
     HeroSkinSpecialButton.SetHasClass("IsDisabled", !hasSpecialSkinAccess);
+    if (config.extraSkin) {
+        const extra = config.extraSkin;
+        HeroSkinExtraButtonLabel.text = $.Localize(extra.specialLabel);
+        HeroSkinExtraButton.enabled = !pending;
+        HeroSkinExtraButton.SetHasClass("IsSelected", !!active && active.itemId === extra.itemId);
+        HeroSkinExtraButton.SetHasClass("IsDisabled", !HasAccessToSpecialHeroSkin(localPlayerId, heroName, extra.itemId));
+        HeroSkinExtraButton.SetPanelEvent("onactivate", function () {
+            if (active && active.itemId === extra.itemId) return;
+            PlayHeroSkinSwitcherButtonFeedback(HeroSkinExtraButton);
+            ApplyHeroSkinSwitcherSelection(heroName, extra.itemId);
+            if (!HasAccessToSpecialHeroSkin(localPlayerId, heroName, extra.itemId)) {
+                ShowHeroSkinPrimeWarning("#HeroSkinToggle_NotOwned");
+            }
+        });
+    }
     HeroSkinSubscribeButton.SetHasClass("Visible", shouldShowSubscribeButton);
     HeroSkinSubscribeButton.SetHasClass("HasPrice", !!(actionState && actionState.priceText));
     HeroSkinSubscribeButton.SetHasClass("IsPrimeAction", !!(actionState && actionState.kind === "prime"));
@@ -590,7 +574,7 @@ function RefreshHeroSkinSwitcherState() {
     });
 
     HeroSkinBaseButton.SetPanelEvent("onactivate", function () {
-        if (!IsSpecialHeroSkinEquippedForPlayer(localPlayerId, heroName)) {
+        if (!GetActiveHeroSkinOption(heroName, localPlayerId)) {
             return;
         }
 
@@ -606,7 +590,7 @@ function RefreshHeroSkinSwitcherState() {
 
         PlayHeroSkinSwitcherButtonFeedback(HeroSkinSpecialButton);
         if (!HasAccessToSpecialHeroSkin(localPlayerId, heroName)) {
-            ShowHeroSkinPrimeWarning(actionState ? actionState.warningTextToken : "#HeroSkinToggle_PrimeOnly");
+            ShowHeroSkinPrimeWarning(config.accessType === "prime" ? "#HeroSkinToggle_PrimeOnly" : "#HeroSkinToggle_NotOwned");
         } else {
             HideHeroSkinPrimeWarning();
         }
@@ -639,6 +623,18 @@ function RunHeroSkinSwitcherUpdateLoop() {
     CustomNetTables.SubscribeNetTableListener("overvodka_facets", function () {
         RefreshHeroSkinSwitcherState();
     });
+    GameEvents.Subscribe("store_skin_selection_response", function (data) {
+        const state = GetOvervodkaUiSharedState();
+        const pending = state.heroSkinSelectionPending;
+        if (!pending || pending.requestId !== Number(data.request_id)) return;
+        state.heroSkinSelectionPending = null;
+        ClearLocalHeroSkinSelectionOverrides();
+        if (!Number(data.success)) Game.EmitSound("UUI_SOUNDS.NoMoney");
+        const heroName = GetHeroSkinSwitcherLocalHeroName();
+        if (!Number(data.success)) RestartSansPickMusicForLocalHero(heroName);
+        RefreshHeroSkinSwitcherState();
+        RefreshHeroSkinSwitcherPreviewModel(heroName);
+    });
     GameEvents.Subscribe("store_buy_response", function (data) {
         const itemId = data && data.item_id ? data.item_id : HeroSkinPendingPurchaseItemId;
         if (!itemId || itemId !== HeroSkinPendingPurchaseItemId) {
@@ -651,7 +647,11 @@ function RunHeroSkinSwitcherUpdateLoop() {
             Game.EmitSound("General.Buy");
             HideHeroSkinPrimeWarning();
             HeroSkinPendingEquipItemId = itemId;
-            HeroSkinPendingEquipRequestItemId = null;
+            const heroName = GetHeroSkinSwitcherLocalHeroName();
+            if (GetHeroSkinOption(heroName, itemId) && PlayerOwnsSkinItem(GetOvervodkaLocalPlayerID(), itemId)) {
+                HeroSkinPendingEquipItemId = null;
+                ApplyHeroSkinSwitcherSelection(heroName, itemId);
+            }
         } else {
             Game.EmitSound("UUI_SOUNDS.NoMoney");
         }
@@ -672,7 +672,7 @@ function RunHeroSkinSwitcherUpdateLoop() {
         const shouldKeepPurchasedPreview =
             pendingEquipItemId &&
             config &&
-            config.itemId === pendingEquipItemId &&
+            !!GetHeroSkinOption(heroName, pendingEquipItemId) &&
             inventory &&
             inventory[pendingEquipItemId];
 
@@ -681,14 +681,10 @@ function RunHeroSkinSwitcherUpdateLoop() {
 
             if (equippedSkin === pendingEquipItemId) {
                 HeroSkinPendingEquipItemId = null;
-                HeroSkinPendingEquipRequestItemId = null;
-                ClearLocalHeroSkinSelectionOverrides();
-            } else if (HeroSkinPendingEquipRequestItemId !== pendingEquipItemId) {
-                HeroSkinPendingEquipRequestItemId = pendingEquipItemId;
-                GameEvents.SendCustomGameEventToServer("store_equip_item", {
-                    item_id: pendingEquipItemId,
-                    item_type: "skins"
-                });
+                    ClearLocalHeroSkinSelectionOverrides();
+            } else if (!GetOvervodkaUiSharedState().heroSkinSelectionPending) {
+                HeroSkinPendingEquipItemId = null;
+                RequestHeroSkinEquip(heroName, pendingEquipItemId);
             }
 
             RefreshHeroSkinSwitcherState();

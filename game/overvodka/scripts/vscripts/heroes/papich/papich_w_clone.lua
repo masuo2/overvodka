@@ -3,6 +3,7 @@ LinkLuaModifier("modifier_papich_w_clone", "heroes/papich/papich_w_clone", LUA_M
 papich_w_clone = class({})
 
 function papich_w_clone:Precache(context)
+	PrecacheResource("soundfile", "soundevents/heroes/papich_sounds.vsndevts", context)
 	PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_troll_warlord.vsndevts", context)
 	PrecacheResource("particle", "particles/econ/items/troll_warlord/troll_ti10_shoulder/troll_ti10_whirling_axe_melee.vpcf", context)
 	PrecacheResource("particle", "particles/econ/items/bloodseeker/bloodseeker_crownfall_immortal/bloodseeker_crownfall_immortal_rupture.vpcf", context)
@@ -28,9 +29,9 @@ function papich_w_clone:OnSpellStart()
 	local target_team = self:GetAbilityTargetTeam()
 	local target_type = self:GetAbilityTargetType()
 	local target_flags = self:GetAbilityTargetFlags()
-	local whirl_duration = self:GetSpecialValueFor("whirl_duration")
-	local expand_duration = math.min(0.35, whirl_duration * 0.5)
-	local return_duration = math.min(0.7, whirl_duration * 0.25)
+	local whirl_duration = math.max(self:GetSpecialValueFor("whirl_duration"), 0.1)
+	local expand_duration = math.max(0.01, math.min(0.35, whirl_duration * 0.5))
+	local return_duration = math.max(0.01, math.min(0.7, whirl_duration * 0.25))
 	local particle_linger = 0.05
 	local base_direction = caster:GetForwardVector()
 	local axe_count = 8
@@ -54,19 +55,27 @@ function papich_w_clone:OnSpellStart()
 
 	caster:StartGesture(ACT_DOTA_CAST_ABILITY_2)
 
-	Timers:CreateTimer(FrameTime(), function()
-		if not caster or caster:IsNull() or not caster:IsAlive() then
-			for i = 1, axe_count do
-				if axe_pfx[i] then
-					ParticleManager:DestroyParticle(axe_pfx[i], false)
-					ParticleManager:ReleaseParticleIndex(axe_pfx[i])
-				end
+	local tick_count = 0
+	local team = caster:GetTeamNumber()
+	local function CleanupAxes()
+		for i = 1, axe_count do
+			if axe_pfx[i] then
+				ParticleManager:DestroyParticle(axe_pfx[i], false)
+				ParticleManager:ReleaseParticleIndex(axe_pfx[i])
+				axe_pfx[i] = nil
 			end
+		end
+	end
+
+	Timers:CreateTimer(FrameTime(), function()
+		if not IsValid(caster) or not caster:IsAlive() then
+			CleanupAxes()
 			return
 		end
 
 		local interval = FrameTime()
 		elapsed = elapsed + interval
+		tick_count = tick_count + 1
 		caster_loc = caster:GetAbsOrigin()
 
 		local distance = max_range
@@ -87,9 +96,10 @@ function papich_w_clone:OnSpellStart()
 			ParticleManager:SetParticleControl(axe_pfx[i], 1, axe_loc[i] + Vector(0, 0, 40))
 		end
 
-		if elapsed <= whirl_duration then
+		if elapsed <= whirl_duration and (tick_count % 2 == 1) then
+			local safe_ab = IsValid(self) and self or nil
 			local enemies = FindUnitsInRadius(
-				caster:GetTeamNumber(),
+				team,
 				caster_loc,
 				nil,
 				max_range + axe_radius,
@@ -100,13 +110,14 @@ function papich_w_clone:OnSpellStart()
 				false
 			)
 
-				local damage_table = {
-					attacker = caster,
-					ability = self,
-					damage = damage,
-					damage_type = damage_type
-				}
-				for _, enemy in ipairs(enemies) do
+			local damage_table = {
+				attacker = caster,
+				ability = safe_ab,
+				damage = damage,
+				damage_type = damage_type
+			}
+			for _, enemy in ipairs(enemies) do
+				if IsValid(enemy) and enemy:IsAlive() then
 					local entindex = enemy:entindex()
 					if not hit_targets[entindex] then
 						for i = 1, axe_count do
@@ -115,10 +126,11 @@ function papich_w_clone:OnSpellStart()
 								enemy:EmitSound("Hero_TrollWarlord.WhirlingAxes.Target")
 								damage_table.victim = enemy
 								ApplyDamage(damage_table)
-								if enemy and not enemy:IsNull() then
-									enemy:AddNewModifier(caster, self, "modifier_papich_w_clone", {duration = blind_duration * (1 - enemy:GetStatusResistance())})
+								if IsValid(enemy) and enemy:IsAlive() then
+									enemy:AddNewModifier(caster, safe_ab, "modifier_papich_w_clone", {duration = blind_duration * (1 - enemy:GetStatusResistance())})
 								end
-							break
+								break
+							end
 						end
 					end
 				end
@@ -129,12 +141,7 @@ function papich_w_clone:OnSpellStart()
 			return FrameTime()
 		end
 
-		for i = 1, axe_count do
-			if axe_pfx[i] then
-				ParticleManager:DestroyParticle(axe_pfx[i], false)
-				ParticleManager:ReleaseParticleIndex(axe_pfx[i])
-			end
-		end
+		CleanupAxes()
 	end)
 end
 
@@ -155,17 +162,31 @@ end
 
 function modifier_papich_w_clone:OnCreated()
 	local ability = self:GetAbility()
-	self.miss_chance = ability and ability:GetSpecialValueFor("blind_pct") or 0
-	self.blood_damage = ability and ability:GetSpecialValueFor("blood_damage") or 0
+	self.miss_chance = IsValid(ability) and ability:GetSpecialValueFor("blind_pct") or (self.miss_chance or 0)
+	self.blood_damage = IsValid(ability) and ability:GetSpecialValueFor("blood_damage") or (self.blood_damage or 0)
 	if not IsServer() then return end
 	self:StartIntervalThink(1)
+end
+
+function modifier_papich_w_clone:OnRefresh()
+	local ability = self:GetAbility()
+	if IsValid(ability) then
+		self.miss_chance = ability:GetSpecialValueFor("blind_pct")
+		self.blood_damage = ability:GetSpecialValueFor("blood_damage")
+	end
 end
 
 function modifier_papich_w_clone:OnIntervalThink()
 	if not IsServer() then return end
 	local parent = self:GetParent()
-	local damage = parent:GetHealth() * self.blood_damage * 0.01
-	ApplyDamage({ victim = parent, attacker = self:GetCaster(), ability = self:GetAbility(), damage = damage, damage_type = DAMAGE_TYPE_PURE })
+	local caster = self:GetCaster()
+	if not IsValid(parent, caster) or not parent:IsAlive() then
+		self:Destroy()
+		return
+	end
+	local ability = self:GetAbility()
+	local damage = parent:GetHealth() * (self.blood_damage or 0) * 0.01
+	ApplyDamage({ victim = parent, attacker = caster, ability = IsValid(ability) and ability or nil, damage = damage, damage_type = DAMAGE_TYPE_PURE })
 end
 
 function modifier_papich_w_clone:GetModifierMiss_Percentage()

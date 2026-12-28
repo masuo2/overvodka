@@ -11,8 +11,14 @@ function modifier_golovach_r_debuff:IsPurgable()
 end
 
 function modifier_golovach_r_debuff:OnCreated( kv )
-	self.as_slow = -self:GetAbility():GetSpecialValueFor( "pulse_attack_slow_pct" )
-	self.ms_slow = -self:GetAbility():GetSpecialValueFor( "pulse_move_slow_pct" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.as_slow = -ability:GetSpecialValueFor( "pulse_attack_slow_pct" )
+		self.ms_slow = -ability:GetSpecialValueFor( "pulse_move_slow_pct" )
+	else
+		self.as_slow = tonumber(kv and kv.as_slow) or self.as_slow or 0
+		self.ms_slow = tonumber(kv and kv.ms_slow) or self.ms_slow or 0
+	end
 	if not IsServer() then return end
 end
 
@@ -35,11 +41,11 @@ function modifier_golovach_r_debuff:DeclareFunctions()
 end
 
 function modifier_golovach_r_debuff:GetModifierAttackSpeedBonus_Constant()
-	return self.as_slow
+	return self.as_slow or 0
 end
 
 function modifier_golovach_r_debuff:GetModifierMoveSpeedBonus_Percentage()
-	return self.ms_slow
+	return self.ms_slow or 0
 end
 
 function modifier_golovach_r_debuff:GetEffectName()

@@ -3,6 +3,9 @@ LinkLuaModifier( "modifier_macan_r_charge", "heroes/macan/macan_r", LUA_MODIFIER
 LinkLuaModifier( "modifier_macan_r", "heroes/macan/macan_r", LUA_MODIFIER_MOTION_HORIZONTAL )
 
 function macan_r:Precache( context )
+	PrecacheResource( "soundfile", "soundevents/heroes/macan_sounds.vsndevts", context )
+	PrecacheResource( "soundfile", "soundevents/common_sounds.vsndevts", context )
+	PrecacheResource( "model", "models/bmw/bmwe90.vmdl", context )
 	PrecacheResource( "particle", "particles/heroes/macan/macan_r_dash.vpcf", context )
 	PrecacheResource( "particle", "particles/heroes/macan/macan_r_impact.vpcf", context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_primal_beast/primal_beast_onslaught_chargeup.vpcf", context )
@@ -14,10 +17,15 @@ function macan_r:Spawn()
 end
 
 function macan_r:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
-	local point = self:GetCursorPosition()
+	if not caster or caster:IsNull() then return end
+
 	local duration = self:GetSpecialValueFor( "chargeup_time" )
-	local mod = caster:AddNewModifier(
+	if duration <= 0 then
+		duration = 0.1
+	end
+	caster:AddNewModifier(
 		caster,
 		self,
 		"modifier_macan_r_charge",
@@ -25,23 +33,35 @@ function macan_r:OnSpellStart()
 	)
 end
 
-function macan_r:OnChargeFinish( interrupt )
+function macan_r:OnChargeFinish( interrupt, elapsed_override )
+	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+
 	local max_duration = self:GetSpecialValueFor( "chargeup_time" )
+	if max_duration <= 0 then max_duration = 0.1 end
 	local max_distance = self:GetSpecialValueFor( "max_distance" )
 	local speed = self:GetSpecialValueFor( "charge_speed" )
-	local charge_duration = max_duration
-	local mod = caster:FindModifierByName( "modifier_macan_r_charge" )
-	if mod then
-		charge_duration = mod:GetElapsedTime()
+	if speed <= 0 then speed = 850 end
 
+	local charge_duration = elapsed_override or max_duration
+	local mod = caster:FindModifierByName( "modifier_macan_r_charge" )
+	if mod and not mod:IsNull() and not mod.charge_finish then
+		charge_duration = mod:GetElapsedTime()
 		mod.charge_finish = true
+		if interrupt then
+			mod.interrupted = true
+		end
 		mod:Destroy()
 	end
 
-	local distance = max_distance * charge_duration/max_duration
-	local duration = distance/speed
-	if interrupt then return end
+	if interrupt or not caster:IsAlive() then return end
+
+	charge_duration = math.min( charge_duration, max_duration )
+	local distance = max_distance * charge_duration / max_duration
+	local duration = distance / speed
+	if duration <= 0 then return end
+
 	caster:AddNewModifier(
 		caster,
 		self,
@@ -60,36 +80,44 @@ function modifier_macan_r:IsPurgable() return false end
 function modifier_macan_r:OnCreated( kv )
 	self.parent = self:GetParent()
 	self.ability = self:GetAbility()
-	self.speed = self:GetAbility():GetSpecialValueFor( "charge_speed" )
-	self.turn_speed = self:GetAbility():GetSpecialValueFor( "turn_rate" )
-
-	self.radius = self:GetAbility():GetSpecialValueFor( "knockback_radius" )
-	self.distance = self:GetAbility():GetSpecialValueFor( "knockback_distance" )
-	self.duration = self:GetAbility():GetSpecialValueFor( "knockback_duration" )
-	self.stun = self:GetAbility():GetSpecialValueFor( "stun_duration" )
-	local damage = self:GetAbility():GetSpecialValueFor( "knockback_damage" )
+	local ability = self.ability
+	self.speed = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "charge_speed" ) or 850
+	self.turn_speed = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "turn_rate" ) or 90
+	self.radius = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "knockback_radius" ) or 250
+	self.distance = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "knockback_distance" ) or 300
+	self.stun = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "stun_duration" ) or 0.8
+	local damage = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "knockback_damage" ) or 0
 
 	self.tree_radius = 160
 	self.height = 50
 	self.duration = 0.3
 
 	if not IsServer() then return end
-	self.abilityDamageType = self:GetAbility():GetAbilityDamageType()
-	self.abilityTargetTeam = self:GetAbility():GetAbilityTargetTeam()
-	self.abilityTargetType = self:GetAbility():GetAbilityTargetType()
-	self.abilityTargetFlags = self:GetAbility():GetAbilityTargetFlags()
+	if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() or not ability or ability:IsNull() then
+		self:Destroy()
+		return
+	end
+
+	self.abilityDamageType = ability:GetAbilityDamageType()
+	self.abilityTargetTeam = ability:GetAbilityTargetTeam()
+	self.abilityTargetType = ability:GetAbilityTargetType()
+	self.abilityTargetFlags = ability:GetAbilityTargetFlags()
 	self.target_angle = self.parent:GetAnglesAsVector().y
 	self.current_angle = self.target_angle
 	self.face_target = true
-	self.knockback_units = {}
-	self.knockback_units[self.parent] = true
+	self.tree_timer = 0
+	self.fx_times = {}
+	self.started = false
+
 	if not self:ApplyHorizontalMotionController() then
 		self:Destroy()
 		return
 	end
-	EmitSoundOn( "ezda", self:GetCaster() )
+
+	self.started = true
+	EmitSoundOn( "ezda", self.parent )
 	if not global_sounds_muted then
-		EmitSoundOn( "macan_r_gay", self:GetCaster() )
+		EmitSoundOn( "macan_r_gay", self.parent )
 	end
 	self.damageTable = {
 		attacker = self.parent,
@@ -99,14 +127,35 @@ function modifier_macan_r:OnCreated( kv )
 	}
 end
 
+function modifier_macan_r:OnRefresh( kv )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.ability = ability
+		self.speed = ability:GetSpecialValueFor( "charge_speed" )
+		self.turn_speed = ability:GetSpecialValueFor( "turn_rate" )
+		self.radius = ability:GetSpecialValueFor( "knockback_radius" )
+		self.distance = ability:GetSpecialValueFor( "knockback_distance" )
+		self.stun = ability:GetSpecialValueFor( "stun_duration" )
+		if IsServer() and self.damageTable then
+			self.damageTable.damage = ability:GetSpecialValueFor( "knockback_damage" )
+			self.damageTable.ability = ability
+		end
+	end
+end
+
 function modifier_macan_r:OnDestroy()
 	if not IsServer() then return end
-	self:StopEffects()
-	StopSoundOn( "ezda", self:GetCaster() )
-	StopSoundOn( "macan_r_gay", self:GetCaster() )
-	EmitSoundOn( "glox", self:GetCaster() )
-	self.parent:RemoveHorizontalMotionController(self)
-	FindClearSpaceForUnit( self.parent, self.parent:GetOrigin(), false )
+	if self.parent and not self.parent:IsNull() then
+		if self.started then
+			StopSoundOn( "ezda", self.parent )
+			StopSoundOn( "macan_r_gay", self.parent )
+			EmitSoundOn( "glox", self.parent )
+		end
+		self.parent:RemoveHorizontalMotionController( self )
+		if self.parent:IsAlive() then
+			FindClearSpaceForUnit( self.parent, self.parent:GetOrigin(), false )
+		end
+	end
 end
 
 function modifier_macan_r:DeclareFunctions()
@@ -120,31 +169,30 @@ function modifier_macan_r:DeclareFunctions()
 end
 
 function modifier_macan_r:OnOrder( params )
-	if params.unit~=self:GetParent() then return end
-	if 	params.order_type==DOTA_UNIT_ORDER_MOVE_TO_POSITION then
-		ExecuteOrderFromTable({
-			UnitIndex = self.parent:entindex(),
-			OrderType = DOTA_UNIT_ORDER_MOVE_TO_DIRECTION,
-			Position = params.new_pos,
-		})
-	elseif
-		params.order_type==DOTA_UNIT_ORDER_MOVE_TO_DIRECTION
+	if not IsServer() then return end
+	if not self.parent or self.parent:IsNull() then return end
+	if params.unit ~= self.parent then return end
+
+	if params.order_type == DOTA_UNIT_ORDER_MOVE_TO_POSITION or
+		params.order_type == DOTA_UNIT_ORDER_MOVE_TO_DIRECTION
 	then
-		self:SetDirection( params.new_pos )
-	elseif 
-		params.order_type==DOTA_UNIT_ORDER_MOVE_TO_TARGET or
-		params.order_type==DOTA_UNIT_ORDER_ATTACK_TARGET
+		if params.new_pos then
+			self:SetDirection( params.new_pos )
+		end
+	elseif params.order_type == DOTA_UNIT_ORDER_MOVE_TO_TARGET or
+		params.order_type == DOTA_UNIT_ORDER_ATTACK_TARGET
 	then
-		self:SetDirection( params.target:GetOrigin() )
-	end	
+		if params.target and not params.target:IsNull() then
+			self:SetDirection( params.target:GetOrigin() )
+		end
+	end
 end
 
 function modifier_macan_r:CheckState()
-	local state = {
+	return {
 		[MODIFIER_STATE_DEBUFF_IMMUNE] = true,
 		[MODIFIER_STATE_MAGIC_IMMUNE] = true,
 	}
-	return state
 end
 
 function modifier_macan_r:GetModifierDisableTurning()
@@ -152,7 +200,10 @@ function modifier_macan_r:GetModifierDisableTurning()
 end
 
 function modifier_macan_r:SetDirection( location )
-	local dir = ((location-self.parent:GetOrigin())*Vector(1,1,0)):Normalized()
+	if not location or not self.parent or self.parent:IsNull() then return end
+	local dir = (location - self.parent:GetOrigin()) * Vector( 1, 1, 0 )
+	if dir:Length2D() < 0.01 then return end
+	dir = dir:Normalized()
 	self.target_angle = VectorToAngles( dir ).y
 	self.face_target = false
 end
@@ -170,9 +221,10 @@ function modifier_macan_r:GetModifierModelChange()
 end
 
 function modifier_macan_r:GetModifierModelScale()
-	if self:GetCaster():GetUnitName() == "npc_dota_hero_axe" then
-		local Talent = self:GetCaster():FindAbilityByName("special_bonus_unique_macan_8")
-		if Talent:GetLevel() == 1 then
+	local caster = self:GetCaster()
+	if caster and not caster:IsNull() and caster:GetUnitName() == "npc_dota_hero_axe" then
+		local talent = caster:FindAbilityByName( "special_bonus_unique_macan_8" )
+		if talent and not talent:IsNull() and talent:GetLevel() > 0 then
 			return -25
 		end
 	end
@@ -182,24 +234,33 @@ end
 function modifier_macan_r:TurnLogic( dt )
 	if self.face_target then return end
 	local angle_diff = AngleDiff( self.current_angle, self.target_angle )
-	local turn_speed = self.turn_speed*dt
+	local turn_speed = self.turn_speed * dt
 	local sign = -1
-	if angle_diff<0 then sign = 1 end
-	if math.abs( angle_diff )<1.1*turn_speed then
+	if angle_diff < 0 then sign = 1 end
+	if math.abs( angle_diff ) < 1.1 * turn_speed then
 		self.current_angle = self.target_angle
 		self.face_target = true
 	else
-		self.current_angle = self.current_angle + sign*turn_speed
+		self.current_angle = self.current_angle + sign * turn_speed
 	end
 	local angles = self.parent:GetAnglesAsVector()
 	self.parent:SetLocalAngles( angles.x, self.current_angle, angles.z )
 end
 
-function modifier_macan_r:HitLogic()
-	GridNav:DestroyTreesAroundPoint( self.parent:GetOrigin(), self.tree_radius, false )
+function modifier_macan_r:HitLogic( dt )
+	local parent_origin = self.parent:GetOrigin()
+	self.tree_timer = (self.tree_timer or 0) - dt
+	if self.tree_timer <= 0 then
+		self.tree_timer = 0.1
+		GridNav:DestroyTreesAroundPoint( parent_origin, self.tree_radius, false )
+	end
+
+	local ability_ref = (self.ability and not self.ability:IsNull()) and self.ability or nil
+	self.damageTable.ability = ability_ref
+
 	local units = FindUnitsInRadius(
 		self.parent:GetTeamNumber(),
-		self.parent:GetOrigin(),
+		parent_origin,
 		nil,
 		self.radius,
 		DOTA_UNIT_TARGET_TEAM_ENEMY,
@@ -209,49 +270,74 @@ function modifier_macan_r:HitLogic()
 		false
 	)
 
-	for _,unit in pairs(units) do
-		self.knockback_units[unit] = true
-		local is_enemy = unit:GetTeamNumber()~=self.parent:GetTeamNumber()
-		if is_enemy then
-			local enemy = unit
-			self.damageTable.victim = enemy
-			ApplyDamage(self.damageTable)
-			if enemy and not enemy:IsNull() then
-				enemy:AddNewModifier(
-					self.parent,
-					self.ability,
-					"modifier_generic_stunned_lua",
-					{ duration = self.stun }
-				)
+	local now = GameRules:GetGameTime()
+	for _, unit in pairs( units ) do
+		if unit and not unit:IsNull() and unit:IsAlive() then
+			local is_enemy = unit:GetTeamNumber() ~= self.parent:GetTeamNumber()
+			if is_enemy then
+				self.damageTable.victim = unit
+				ApplyDamage( self.damageTable )
+				if unit and not unit:IsNull() and unit:IsAlive() then
+					unit:AddNewModifier(
+						self.parent,
+						ability_ref,
+						"modifier_generic_stunned_lua",
+						{ duration = self.stun }
+					)
+				end
+			end
+			if unit and not unit:IsNull() and unit:IsAlive() then
+				if is_enemy or not (unit:IsCurrentlyHorizontalMotionControlled() or unit:IsCurrentlyVerticalMotionControlled()) then
+					local direction = unit:GetOrigin() - parent_origin
+					direction.z = 0
+					if direction:Length2D() < 0.01 then
+						direction = self.parent:GetForwardVector()
+						direction.z = 0
+						if direction:Length2D() < 0.01 then
+							direction = Vector( 1, 0, 0 )
+						end
+					end
+					direction = direction:Normalized()
+					unit:AddNewModifier(
+						self.parent,
+						ability_ref,
+						"modifier_generic_arc_lua",
+						{
+							dir_x = direction.x,
+							dir_y = direction.y,
+							duration = self.duration,
+							distance = self.distance,
+							height = self.height,
+							activity = ACT_DOTA_FLAIL,
+						}
+					)
+				end
+				local entidx = unit:entindex()
+				if not self.fx_times[entidx] or (now - self.fx_times[entidx]) >= 0.15 then
+					self.fx_times[entidx] = now
+					self:PlayEffects( unit, self.radius )
+				end
 			end
 		end
-		if is_enemy or not (unit:IsCurrentlyHorizontalMotionControlled() or unit:IsCurrentlyVerticalMotionControlled()) then
-			local direction = unit:GetOrigin()-self.parent:GetOrigin()
-			direction.z = 0
-			direction = direction:Normalized()
-			unit:AddNewModifier(
-				self.parent,
-				self.ability,
-				"modifier_generic_arc_lua",
-				{
-					dir_x = direction.x,
-					dir_y = direction.y,
-					duration = self.duration,
-					distance = self.distance,
-					height = self.height,
-					activity = ACT_DOTA_FLAIL,
-				}
-			)
-		end
-		self:PlayEffects( unit, self.radius )
 	end
 end
 
 function modifier_macan_r:UpdateHorizontalMotion( me, dt )
-	self:HitLogic()
+	if not me or me:IsNull() or not me:IsAlive() then
+		self:Destroy()
+		return
+	end
+	self:HitLogic( dt )
+	if self:IsNull() or me:IsNull() or not me:IsAlive() then return end
 	self:TurnLogic( dt )
 	local nextpos = me:GetOrigin() + me:GetForwardVector() * self.speed * dt
-	me:SetOrigin(nextpos)
+	if GetWorldMinX and GetWorldMaxX and GetWorldMinY and GetWorldMaxY then
+		local margin = 128
+		nextpos.x = math.max( GetWorldMinX() + margin, math.min( GetWorldMaxX() - margin, nextpos.x ) )
+		nextpos.y = math.max( GetWorldMinY() + margin, math.min( GetWorldMaxY() - margin, nextpos.y ) )
+	end
+	nextpos = GetGroundPosition( nextpos, me )
+	me:SetOrigin( nextpos )
 end
 
 function modifier_macan_r:OnHorizontalMotionInterrupted()
@@ -269,17 +355,11 @@ function modifier_macan_r:GetEffectAttachType()
 end
 
 function modifier_macan_r:PlayEffects( target, radius )
+	if not target or target:IsNull() then return end
 	local particle_cast = "particles/heroes/macan/macan_r_impact.vpcf"
-	self.effect_cast_trail = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
-	ParticleManager:SetParticleControl( self.effect_cast_trail, 1, Vector( radius, radius, radius ) )
-	ParticleManager:ReleaseParticleIndex( self.effect_cast_trail )
-end
-
-function modifier_macan_r:StopEffects()
-	if self.effect_cast_trail then
-		ParticleManager:DestroyParticle( self.effect_cast_trail, false )
-		ParticleManager:ReleaseParticleIndex( self.effect_cast_trail )
-	end
+	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
+	ParticleManager:SetParticleControl( effect_cast, 1, Vector( radius, radius, radius ) )
+	ParticleManager:ReleaseParticleIndex( effect_cast )
 end
 
 
@@ -292,28 +372,43 @@ function modifier_macan_r_charge:IsPurgable() return false end
 function modifier_macan_r_charge:OnCreated( kv )
 	self.parent = self:GetParent()
 	self.ability = self:GetAbility()
-	local sound_cast = "zavod"
-	EmitSoundOn( sound_cast, self.parent )
-	self.speed = self:GetAbility():GetSpecialValueFor( "charge_speed" )
-	self.turn_speed = self:GetAbility():GetSpecialValueFor( "turn_rate" )
+	local ability = self.ability
+	self.speed = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "charge_speed" ) or 850
+	self.turn_speed = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "turn_rate" ) or 90
 	if not IsServer() then return end
+	if not self.parent or self.parent:IsNull() or not ability or ability:IsNull() then
+		self:Destroy()
+		return
+	end
+
+	EmitSoundOn( "zavod", self.parent )
 	self.origin = self.parent:GetOrigin()
 	self.charge_finish = false
+	self.interrupted = false
 	self.target_angle = self.parent:GetAnglesAsVector().y
 	self.current_angle = self.target_angle
 	self.face_target = true
 	self:StartIntervalThink( FrameTime() )
-	self.filter = FilterManager:AddExecuteOrderFilter( self.OrderFilter, self )
+	if FilterManager and FilterManager.AddExecuteOrderFilter then
+		self.filter = FilterManager:AddExecuteOrderFilter( self.OrderFilter, self )
+	end
 	self:PlayEffects1()
 	self:PlayEffects2()
 end
 
 function modifier_macan_r_charge:OnRemoved()
 	if not IsServer() then return end
-	if not self.charge_finish then
-		self.ability:OnChargeFinish( false )
+	if self.filter and FilterManager and FilterManager.RemoveExecuteOrderFilter then
+		FilterManager:RemoveExecuteOrderFilter( self.filter )
+		self.filter = nil
 	end
-	FilterManager:RemoveExecuteOrderFilter( self.filter )
+	if self.interrupted or not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then
+		return
+	end
+	if not self.charge_finish and self.ability and not self.ability:IsNull() then
+		self.charge_finish = true
+		self.ability:OnChargeFinish( false, self:GetElapsedTime() )
+	end
 end
 
 function modifier_macan_r_charge:DeclareFunctions()
@@ -328,21 +423,30 @@ function modifier_macan_r_charge:GetOverrideAnimation()
 end
 
 function modifier_macan_r_charge:OnOrder( params )
-	if params.unit~=self:GetParent() then return end
-	if 	params.order_type==DOTA_UNIT_ORDER_MOVE_TO_POSITION or
-		params.order_type==DOTA_UNIT_ORDER_MOVE_TO_DIRECTION
+	if not IsServer() then return end
+	if not self.parent or self.parent:IsNull() then return end
+	if params.unit ~= self.parent then return end
+
+	if params.order_type == DOTA_UNIT_ORDER_MOVE_TO_POSITION or
+		params.order_type == DOTA_UNIT_ORDER_MOVE_TO_DIRECTION
 	then
-		self:SetDirection( params.new_pos )
-	elseif 
-		params.order_type==DOTA_UNIT_ORDER_MOVE_TO_TARGET or
-		params.order_type==DOTA_UNIT_ORDER_ATTACK_TARGET
+		if params.new_pos then
+			self:SetDirection( params.new_pos )
+		end
+	elseif params.order_type == DOTA_UNIT_ORDER_MOVE_TO_TARGET or
+		params.order_type == DOTA_UNIT_ORDER_ATTACK_TARGET
 	then
-		self:SetDirection( params.target:GetOrigin() )
-	end	
+		if params.target and not params.target:IsNull() then
+			self:SetDirection( params.target:GetOrigin() )
+		end
+	end
 end
 
 function modifier_macan_r_charge:SetDirection( location )
-	local dir = ((location-self.parent:GetOrigin())*Vector(1,1,0)):Normalized()
+	if not location or not self.parent or self.parent:IsNull() then return end
+	local dir = (location - self.parent:GetOrigin()) * Vector( 1, 1, 0 )
+	if dir:Length2D() < 0.01 then return end
+	dir = dir:Normalized()
 	self.target_angle = VectorToAngles( dir ).y
 	self.face_target = false
 end
@@ -358,36 +462,59 @@ function modifier_macan_r_charge:CheckState()
 end
 
 function modifier_macan_r_charge:OrderFilter( data )
-	if data.order_type~=DOTA_UNIT_ORDER_MOVE_TO_POSITION and
-		data.order_type~=DOTA_UNIT_ORDER_MOVE_TO_TARGET and
-		data.order_type~=DOTA_UNIT_ORDER_ATTACK_TARGET
+	if not self.parent or self.parent:IsNull() then return true end
+	if data.order_type ~= DOTA_UNIT_ORDER_MOVE_TO_POSITION and
+		data.order_type ~= DOTA_UNIT_ORDER_MOVE_TO_TARGET and
+		data.order_type ~= DOTA_UNIT_ORDER_ATTACK_TARGET
 	then
 		return true
 	end
+	if not data.units then return true end
+
 	local found = false
-	for _,entindex in pairs(data.units) do
+	for _, entindex in pairs( data.units ) do
 		local entunit = EntIndexToHScript( entindex )
-		if entunit==self.parent then
+		if entunit == self.parent then
 			found = true
+			break
 		end
 	end
 	if not found then return true end
+
 	data.order_type = DOTA_UNIT_ORDER_MOVE_TO_DIRECTION
-	if data.entindex_target~=0 then
-		local pos = EntIndexToHScript( data.entindex_target ):GetOrigin()
-		data.position_x = pos.x
-		data.position_y = pos.y
-		data.position_z = pos.z
+	if data.entindex_target and data.entindex_target ~= 0 then
+		local target = EntIndexToHScript( data.entindex_target )
+		if target and not target:IsNull() then
+			local pos = target:GetOrigin()
+			data.position_x = pos.x
+			data.position_y = pos.y
+			data.position_z = pos.z
+		end
 	end
 
 	return true
 end
 
 function modifier_macan_r_charge:OnIntervalThink()
+	if not IsServer() then return end
+	if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then
+		self.interrupted = true
+		self.charge_finish = true
+		self:Destroy()
+		return
+	end
+	if not self.ability or self.ability:IsNull() then
+		self.interrupted = true
+		self.charge_finish = true
+		self:Destroy()
+		return
+	end
 	if self.parent:IsRooted() or self.parent:IsStunned() or self.parent:IsSilenced() or
 		self.parent:IsCurrentlyHorizontalMotionControlled() or self.parent:IsCurrentlyVerticalMotionControlled()
 	then
+		self.interrupted = true
 		self.ability:OnChargeFinish( true )
+		return
 	end
 	self:TurnLogic( FrameTime() )
 	self:SetEffects()
@@ -397,16 +524,16 @@ function modifier_macan_r_charge:TurnLogic( dt )
 	if self.face_target then return end
 
 	local angle_diff = AngleDiff( self.current_angle, self.target_angle )
-	local turn_speed = self.turn_speed*dt
+	local turn_speed = self.turn_speed * dt
 
 	local sign = -1
-	if angle_diff<0 then sign = 1 end
+	if angle_diff < 0 then sign = 1 end
 
-	if math.abs( angle_diff )<1.1*turn_speed then
+	if math.abs( angle_diff ) < 1.1 * turn_speed then
 		self.current_angle = self.target_angle
 		self.face_target = true
 	else
-		self.current_angle = self.current_angle + sign*turn_speed
+		self.current_angle = self.current_angle + sign * turn_speed
 	end
 
 	local angles = self.parent:GetAnglesAsVector()
@@ -414,8 +541,11 @@ function modifier_macan_r_charge:TurnLogic( dt )
 end
 
 function modifier_macan_r_charge:PlayEffects1()
+	local player = self.parent:GetPlayerOwner()
+	if not player or player:IsNull() then return end
+
 	local particle_cast = "particles/common/indicators/charge_range_finder.vpcf"
-	local effect_cast = ParticleManager:CreateParticleForPlayer( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self.parent, self.parent:GetPlayerOwner() )
+	local effect_cast = ParticleManager:CreateParticleForPlayer( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self.parent, player )
 	ParticleManager:SetParticleControl( effect_cast, 0, self.parent:GetOrigin() )
 	self:AddParticle(
 		effect_cast,
@@ -431,6 +561,7 @@ function modifier_macan_r_charge:PlayEffects1()
 end
 
 function modifier_macan_r_charge:SetEffects()
+	if not self.effect_cast or not self.parent or self.parent:IsNull() then return end
 	local target_pos = self.origin + self.parent:GetForwardVector() * self.speed * self:GetElapsedTime()
 	ParticleManager:SetParticleControl( self.effect_cast, 1, target_pos )
 end
@@ -442,10 +573,10 @@ function modifier_macan_r_charge:PlayEffects2()
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		1,
-		self:GetCaster(),
+		self.parent,
 		PATTACH_POINT_FOLLOW,
 		"attach_hitloc",
-		Vector(0,0,0),
+		Vector( 0, 0, 0 ),
 		true
 	)
 	self:AddParticle(

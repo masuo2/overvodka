@@ -32,7 +32,7 @@ function modifier_item_derzko_active:GetMinHealth()
 end
 
 function modifier_item_derzko_active:GetEffectName()
-    return "particles/bloodseeker_rupture_new.vpcf"
+    return "particles/common/debuffs/rupture/rupture_debuff.vpcf"
 end
 
 function modifier_item_derzko_active:GetEffectAttachType()

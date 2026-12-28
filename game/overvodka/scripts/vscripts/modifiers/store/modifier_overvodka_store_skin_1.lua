@@ -8,20 +8,45 @@ modifier_overvodka_store_skin_1 = class({
     GetAttributes           = function(self) return MODIFIER_ATTRIBUTE_IGNORE_INVULNERABLE + MODIFIER_ATTRIBUTE_PERMANENT end,
 })
 
+local function _RemoveLitProp(prop)
+	if not prop or prop:IsNull() then return end
+	if prop.AddEffects then prop:AddEffects(EF_NODRAW) end
+	Timers:CreateTimer(FrameTime(), function()
+		if prop and not prop:IsNull() then
+			UTIL_Remove(prop)
+		end
+	end)
+end
+
 function modifier_overvodka_store_skin_1:OnCreated()
 	if not IsServer() then return end
-	self:GetParent().lit1 = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/litvin/litenergy/lit_energy.vmdl"})
-	self:GetParent().lit1:FollowEntityMerge(self:GetParent(), "attach_attack1")
-	self:GetParent().lit2 = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/litvin/litenergy/lit_energy.vmdl"})
-	self:GetParent().lit2:FollowEntityMerge(self:GetParent(), "attach_attack2")
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	_RemoveLitProp(parent.lit1)
+	_RemoveLitProp(parent.lit2)
+	parent.lit1 = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/litvin/litenergy/lit_energy.vmdl"})
+	if parent.lit1 and not parent.lit1:IsNull() then
+		parent.lit1:FollowEntityMerge(parent, "attach_attack1")
+	end
+	parent.lit2 = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/litvin/litenergy/lit_energy.vmdl"})
+	if parent.lit2 and not parent.lit2:IsNull() then
+		parent.lit2:FollowEntityMerge(parent, "attach_attack2")
+	end
+	self.lit1 = parent.lit1
+	self.lit2 = parent.lit2
 end
 
 function modifier_overvodka_store_skin_1:OnDestroy()
 	if not IsServer() then return end
-	if self:GetParent().lit1 then
-		self:GetParent().lit1:RemoveSelf()
+	local parent = self:GetParent()
+	local l1 = (parent and not parent:IsNull() and parent.lit1) or self.lit1
+	local l2 = (parent and not parent:IsNull() and parent.lit2) or self.lit2
+	if parent and not parent:IsNull() then
+		parent.lit1 = nil
+		parent.lit2 = nil
 	end
-	if self:GetParent().lit2 then
-		self:GetParent().lit2:RemoveSelf()
-	end
+	self.lit1 = nil
+	self.lit2 = nil
+	_RemoveLitProp(l1)
+	_RemoveLitProp(l2)
 end

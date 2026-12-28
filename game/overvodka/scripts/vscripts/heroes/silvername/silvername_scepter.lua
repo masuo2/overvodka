@@ -50,7 +50,12 @@ function silvername_scepter:SyncLevelWithHero()
     local caster = self:GetCaster()
     if not caster or caster:IsNull() then return end
 
-    if not caster:HasScepter() then
+    local has_scepter = caster:HasScepter()
+    if not has_scepter then
+        local changed = (self._last_scepter_state ~= false) or (self:GetLevel() ~= 0)
+        if not changed then return end
+        self._last_scepter_state = false
+        self._last_scepter_level = 0
         if self:GetLevel() ~= 0 then
             self:SetLevel(0)
         end
@@ -59,9 +64,6 @@ function silvername_scepter:SyncLevelWithHero()
         self:MarkAbilityButtonDirty()
         return
     end
-
-    self:SetHidden(false)
-    self:SetActivated(true)
 
     local hero_level = caster:GetLevel()
     local new_level = 1
@@ -72,12 +74,17 @@ function silvername_scepter:SyncLevelWithHero()
         new_level = 3
     elseif hero_level >= 10 then
         new_level = 2
-    elseif hero_level >= 5 then
-        new_level = 1
     else
         new_level = 1
     end
 
+    local changed = (self._last_scepter_state ~= true) or (self:GetLevel() ~= new_level)
+    if not changed then return end
+    self._last_scepter_state = true
+    self._last_scepter_level = new_level
+
+    self:SetHidden(false)
+    self:SetActivated(true)
     if self:GetLevel() ~= new_level then
         self:SetLevel(new_level)
     end
@@ -182,6 +189,54 @@ function modifier_silvername_garr:OnCreated()
     if self.ability and not self.ability:IsNull() then
         self.ability.summoned_garr = self.parent
     end
+    if self.parent and not self.parent:IsNull() then
+        self.parent._summoned_count = 0
+    end
+    self:StartIntervalThink(0.3)
+    self:OnIntervalThink()
+end
+
+function modifier_silvername_garr:OnIntervalThink()
+    if not IsServer() then return end
+    if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then return end
+    if not self.ability or self.ability:IsNull() then
+        self.parent._summoned_count = 0
+        return
+    end
+
+    local radius = self.ability:GetSpecialValueFor("aura_radius") or 0
+    if radius <= 0 then
+        self.parent._summoned_count = 0
+        return
+    end
+
+    local allies = FindUnitsInRadius(
+        self.parent:GetTeamNumber(),
+        self.parent:GetAbsOrigin(),
+        nil,
+        radius,
+        DOTA_UNIT_TARGET_TEAM_FRIENDLY,
+        DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+        DOTA_UNIT_TARGET_FLAG_PLAYER_CONTROLLED,
+        FIND_ANY_ORDER,
+        false
+    )
+
+    local summoned_count = 0
+    for _, unit in ipairs(allies) do
+        if unit
+            and not unit:IsNull()
+            and unit:IsAlive()
+            and not unit:IsIllusion()
+            and not unit:IsBuilding()
+            and not unit:IsOther()
+            and unit ~= self.parent
+        then
+            summoned_count = summoned_count + 1
+        end
+    end
+
+    self.parent._summoned_count = summoned_count
 end
 
 function modifier_silvername_garr:OnDestroy()
@@ -239,9 +294,11 @@ function modifier_silvername_garr:OnAttackLanded(params)
     if params.attacker ~= parent then return end
 
     local target = params.target
-    if not target or target:IsNull() then return end
+    if not target or target:IsNull() or not target:IsAlive() then return end
+    if target:GetTeamNumber() == parent:GetTeamNumber() then return end
+    if target:IsBuilding() or target:IsOther() or target:IsWard() then return end
 
-    if target:IsMagicImmune() or target:IsInvulnerable() then
+    if target:IsMagicImmune() or target:IsDebuffImmune() or target:IsInvulnerable() then
         return
     end
 
@@ -278,12 +335,14 @@ function modifier_silvername_garr_aura_buff:OnCreated()
     self.parent  = self:GetParent()
     self.caster  = self:GetCaster()
     self.ability = self:GetAbility()
+    self._last_summoned_count = -1
 
     if IsServer() then
         if self.parent and not self.parent:IsNull() and not self.parent:IsHero() then
             self.base_max_health = self.parent:GetMaxHealth()
         end
         self:StartIntervalThink(0.3)
+        self:OnIntervalThink()
     end
 end
 
@@ -292,47 +351,18 @@ function modifier_silvername_garr_aura_buff:OnIntervalThink()
     if not self.ability or self.ability:IsNull() then return end
 
     local parent = self.parent
-    if not parent or parent:IsNull() then return end
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
 
     local garr = self.ability.summoned_garr
-    if not garr or garr:IsNull() then
-        self:SetStackCount(0)
-        return
-    end
-
-    local radius = self.ability:GetSpecialValueFor("aura_radius")
-    if radius <= 0 then
-        self:SetStackCount(0)
-        return
-    end
-
-    local team   = garr:GetTeamNumber()
-    local origin = garr:GetAbsOrigin()
-
-    local allies = FindUnitsInRadius(
-        team,
-        origin,
-        nil,
-        radius,
-        DOTA_UNIT_TARGET_TEAM_FRIENDLY,
-        DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-        DOTA_UNIT_TARGET_FLAG_PLAYER_CONTROLLED,
-        FIND_ANY_ORDER,
-        false
-    )
-
     local summoned_count = 0
-    for _,unit in ipairs(allies) do
-        if unit
-            and not unit:IsNull()
-            and not unit:IsIllusion()
-            and not unit:IsBuilding()
-            and not unit:IsOther()
-            and unit ~= garr
-        then
-            summoned_count = summoned_count + 1
-        end
+    if garr and not garr:IsNull() and garr:IsAlive() then
+        summoned_count = garr._summoned_count or 0
     end
+
+    if summoned_count == self._last_summoned_count then
+        return
+    end
+    self._last_summoned_count = summoned_count
 
     self:SetStackCount(summoned_count)
 
@@ -342,33 +372,22 @@ function modifier_silvername_garr_aura_buff:OnIntervalThink()
     end
 
     local hp_per_summon = self.ability:GetSpecialValueFor("hp_per_summon") or 0
-    local bonus_hp      = hp_per_summon * self:GetStackCount()
+    local bonus_hp      = hp_per_summon * summoned_count
 
     local old_max = parent:GetMaxHealth()
     local old_hp  = parent:GetHealth()
-    local hp_pct  = 0
-
-    if old_max > 0 then
-        hp_pct = old_hp / old_max
-    end
+    local hp_pct  = (old_max > 0) and (old_hp / old_max) or 1
 
     local base_max = self.base_max_health or old_max
     if base_max <= 0 then base_max = old_max end
     if base_max <= 0 then return end
 
-    local new_max = base_max + bonus_hp
-    if new_max < 1 then new_max = 1 end
-
+    local new_max = math.max(1, base_max + bonus_hp)
     parent:SetMaxHealth(new_max)
 
     if hp_pct > 0 then
-        local new_hp = math.floor(new_max * hp_pct)
-        if new_hp < 1 then new_hp = 1 end
+        local new_hp = math.max(1, math.min(new_max, math.floor(new_max * hp_pct + 0.5)))
         parent:SetHealth(new_hp)
-    else
-        if parent:GetHealth() <= 0 then
-            parent:SetHealth(1)
-        end
     end
 end
 
@@ -376,7 +395,7 @@ function modifier_silvername_garr_aura_buff:OnDestroy()
     if not IsServer() then return end
 
     local parent = self.parent
-    if not parent or parent:IsNull() then return end
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
 
     if parent:IsHero() then
         parent:CalculateStatBonus(true)
@@ -386,23 +405,14 @@ function modifier_silvername_garr_aura_buff:OnDestroy()
     if self.base_max_health and self.base_max_health > 0 then
         local old_max = parent:GetMaxHealth()
         local old_hp  = parent:GetHealth()
-        local hp_pct  = 0
-
-        if old_max > 0 then
-            hp_pct = old_hp / old_max
-        end
+        local hp_pct  = (old_max > 0) and (old_hp / old_max) or 1
 
         local new_max = self.base_max_health
         parent:SetMaxHealth(new_max)
 
         if hp_pct > 0 then
-            local new_hp = math.floor(new_max * hp_pct)
-            if new_hp < 1 then new_hp = 1 end
+            local new_hp = math.max(1, math.min(new_max, math.floor(new_max * hp_pct + 0.5)))
             parent:SetHealth(new_hp)
-        else
-            if parent:GetHealth() <= 0 then
-                parent:SetHealth(1)
-            end
         end
     end
 end

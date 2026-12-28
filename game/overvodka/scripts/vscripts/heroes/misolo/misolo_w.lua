@@ -17,7 +17,7 @@ modifier_misolo_web_spider = class({})
 function misolo_w:Precache(context)
     PrecacheUnitByNameSync("npc_dota_misolo_web", context)
     PrecacheUnitByNameSync("npc_dota_misolo_web_spider", context)
-    PrecacheResource("particle", "particles/econ/items/broodmother/broodmother_2022_immortal/broodmother_2022_immortal_web.vpcf", context) --particles/units/heroes/hero_broodmother/broodmother_web.vpcf
+    PrecacheResource("particle", "particles/heroes/misolo/misolo_w_web.vpcf", context)
     PrecacheResource("particle", "particles/items_fx/necronomicon_spawn.vpcf", context)
 end
 
@@ -298,6 +298,11 @@ function misolo_web_destroy:OnSpellStart()
     end
 
     web._misolo_removed = true
+    local modifier = web:FindModifierByName("modifier_misolo_w_web")
+    if IsValid(modifier) then
+        modifier:Destroy()
+        return
+    end
     UTIL_Remove(web)
 end
 
@@ -363,28 +368,33 @@ function modifier_misolo_w_web:OnCreated()
     end
 
     self.spawn_end_time = GameRules:GetGameTime() + self.ability:GetSpecialValueFor("web_spawn_duration")
-    self.spawn_interval = self.ability:GetSpecialValueFor("web_spawn_interval")
+    self.spawn_interval = math.max(self.ability:GetSpecialValueFor("web_spawn_interval"), 0.1)
     self.spider_count_per_tick = self.ability:GetSpecialValueFor("spider_count_per_tick")
     self.spider_lifetime = self.ability:GetSpecialValueFor("spider_lifetime")
 
-    local particle = ParticleManager:CreateParticle("particles/econ/items/broodmother/broodmother_2022_immortal/broodmother_2022_immortal_web.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
+    local particle = ParticleManager:CreateParticle("particles/heroes/misolo/misolo_w_web.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
     ParticleManager:SetParticleControl(particle, 0, self.parent:GetAbsOrigin())
     ParticleManager:SetParticleControl(particle, 1, Vector(self.radius, 1, 1))
     ParticleManager:SetParticleControl(particle, 2, self.parent:GetAbsOrigin())
     self:AddParticle(particle, false, false, -1, false, false)
 
-    Timers:CreateTimer(function()
-        if not IsValid(self.parent, self.caster, self.ability) or self.parent._misolo_removed then
-            return nil
-        end
+    self:TrySpawnSpiders()
+    self:StartIntervalThink(self.spawn_interval)
+end
 
-        if GameRules:GetGameTime() > self.spawn_end_time then
-            return nil
-        end
+function modifier_misolo_w_web:OnIntervalThink()
+    if not IsServer() then return end
+    if not IsValid(self.parent, self.caster, self.ability) or self.parent._misolo_removed then
+        self:StartIntervalThink(-1)
+        return
+    end
 
-        self:TrySpawnSpiders()
-        return self.spawn_interval
-    end)
+    if GameRules:GetGameTime() > self.spawn_end_time then
+        self:StartIntervalThink(-1)
+        return
+    end
+
+    self:TrySpawnSpiders()
 end
 
 function modifier_misolo_w_web:OnDestroy()
@@ -400,8 +410,9 @@ function modifier_misolo_w_web:OnDestroy()
         end
     end
 
-    if IsValid(self.parent) then
+    if IsValid(self.parent) and not self.parent._misolo_util_removing then
         self.parent._misolo_removed = true
+        self.parent._misolo_util_removing = true
         UTIL_Remove(self.parent)
     end
 end
@@ -411,7 +422,17 @@ function modifier_misolo_w_web:TrySpawnSpiders()
         return
     end
 
-    local enemies = FindUnitsInRadius(self.caster:GetTeamNumber(), self.parent:GetAbsOrigin(), nil, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0, 0, false)
+    local enemies = FindUnitsInRadius(
+        self.caster:GetTeamNumber(),
+        self.parent:GetAbsOrigin(),
+        nil,
+        self.radius,
+        DOTA_UNIT_TARGET_TEAM_ENEMY,
+        DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+        DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE + DOTA_UNIT_TARGET_FLAG_NO_INVIS,
+        0,
+        false
+    )
     if #enemies < 1 then return end
 
     for _ = 1, self.spider_count_per_tick do
@@ -452,7 +473,7 @@ function modifier_misolo_w_web:TrySpawnSpiders()
             end
 
             spider:AddNewModifier(self.caster, self.ability, "modifier_kill", { duration = self.spider_lifetime })
-            spider:AddNewModifier(self.caster, self.ability, "modifier_phased", {})
+            spider:AddNewModifier(self.caster, self.ability, "modifier_phased", { duration = 0.1 })
             spider:AddNewModifier(self.caster, self.ability, "modifier_overvodka_creep", {})
             spider:AddNewModifier(self.caster, self.ability, "modifier_misolo_web_spider", {})
 
@@ -467,13 +488,13 @@ function modifier_misolo_w_web:TrySpawnSpiders()
                 1200,
                 DOTA_UNIT_TARGET_TEAM_ENEMY,
                 DOTA_UNIT_TARGET_HERO,
-                DOTA_UNIT_TARGET_FLAG_NONE,
+                DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE + DOTA_UNIT_TARGET_FLAG_NO_INVIS,
                 FIND_CLOSEST,
                 false
             )
 
             for _, enemy in ipairs(nearby_enemies) do
-                if enemy:IsRealHero() and not enemy:IsIllusion() then
+                if enemy:IsRealHero() and not enemy:IsIllusion() and not enemy:IsInvulnerable() and not enemy:IsOutOfGame() then
                     ExecuteOrderFromTable({
                         UnitIndex = spider:entindex(),
                         OrderType = DOTA_UNIT_ORDER_ATTACK_TARGET,
@@ -590,3 +611,5 @@ end
 
 function modifier_misolo_web_spider:IsHidden() return true end
 function modifier_misolo_web_spider:IsPurgable() return false end
+
+require("util/ability_charge_upgrades").Register(misolo_w)

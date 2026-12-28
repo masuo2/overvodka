@@ -20,15 +20,18 @@ end
 function azazin_w:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
-    local position = caster:GetAbsOrigin()
+    if not caster or caster:IsNull() then return end
     local duration = self:GetSpecialValueFor("duration")
     local point = self:GetCursorPosition()
     local taunt = CreateUnitByName("npc_dota_azazin_clone", point, false, caster, caster, caster:GetTeamNumber())
-    local playerID = caster:GetPlayerID()
-    taunt:SetControllableByPlayer(playerID, true)
+    if not taunt or taunt:IsNull() then return end
+    local playerID = caster.GetPlayerOwnerID and caster:GetPlayerOwnerID() or -1
+    if playerID and playerID >= 0 then
+        taunt:SetControllableByPlayer(playerID, true)
+    end
     taunt:SetOwner(caster)
-    taunt:AddNewModifier( self:GetCaster(), self, "modifier_azazin_w", {} )
-    taunt:AddNewModifier(self:GetCaster(), self, "modifier_kill", {duration = duration})
+    taunt:AddNewModifier(caster, self, "modifier_azazin_w", {})
+    taunt:AddNewModifier(caster, self, "modifier_kill", { duration = duration })
 
     local particle = ParticleManager:CreateParticle("particles/econ/items/earthshaker/earthshaker_arcana/earthshaker_arcana_spawn.vpcf", PATTACH_ABSORIGIN_FOLLOW, taunt)
     ParticleManager:SetParticleControl(particle, 0, taunt:GetAbsOrigin())
@@ -37,10 +40,14 @@ function azazin_w:OnSpellStart()
         taunt:EmitSound("azazin_w")
     end
     local radius = self:GetSpecialValueFor("radius")
-    local root_duration = self:GetSpecialValueFor( "root_duration" )
-    local targets = FindUnitsInRadius(caster:GetTeamNumber(), point, nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO, 0, 0, false)
-    for _,unit in pairs(targets) do
-        unit:AddNewModifier( caster, self, "modifier_azazin_w_root", { duration = root_duration * (1 - unit:GetStatusResistance()) } )
+    local root_duration = self:GetSpecialValueFor("root_duration")
+    if root_duration > 0 then
+        local targets = FindUnitsInRadius(caster:GetTeamNumber(), point, nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO, 0, 0, false)
+        for _, unit in pairs(targets) do
+            if unit and not unit:IsNull() and unit:IsAlive() then
+                unit:AddNewModifier(caster, self, "modifier_azazin_w_root", { duration = root_duration * (1 - unit:GetStatusResistance()) })
+            end
+        end
     end
 end
 
@@ -52,8 +59,23 @@ function modifier_azazin_w:IsPurgable() return false end
 function modifier_azazin_w:OnCreated()
     if not IsServer() then return end
     self.time = 0
+    self.taunt_started = false
+    self.radius = 450
+    self.damage = 0
+    self.heal_reduction = 0
+    self.disarm = 0
+    self:CacheAbilityValues()
     self:StartIntervalThink(0.5)
     self:OnIntervalThink()
+end
+
+function modifier_azazin_w:CacheAbilityValues()
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return end
+    self.radius = ability:GetSpecialValueFor("radius")
+    self.damage = ability:GetSpecialValueFor("damage")
+    self.heal_reduction = ability:GetSpecialValueFor("heal_reduction")
+    self.disarm = ability:GetSpecialValueFor("disarm")
 end
 
 function modifier_azazin_w:CheckState()
@@ -94,36 +116,52 @@ end
 
 function modifier_azazin_w:OnIntervalThink()
     if not IsServer() then return end
-    self.time = self.time + 0.5
-    if self.time == 1.0 then
-        self:GetParent():StartGesture(ACT_DOTA_TAUNT)
-    end
     local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then
+        self:StartIntervalThink(-1)
+        return
+    end
+    self:CacheAbilityValues()
+    self.time = self.time + 0.5
+    if not self.taunt_started and self.time >= 1.0 then
+        self.taunt_started = true
+        parent:StartGesture(ACT_DOTA_TAUNT)
+    end
     local ability = self:GetAbility()
-    local radius = ability:GetSpecialValueFor("radius")
-    local caster_particle = ParticleManager:CreateParticle( "particles/heroes/azazin/azazin_w_pulse.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    local valid_ability = (ability and not ability:IsNull()) and ability or nil
+    local caster = self:GetCaster()
+    local attacker = (caster and not caster:IsNull()) and caster or parent
+    local caster_particle = ParticleManager:CreateParticle("particles/heroes/azazin/azazin_w_pulse.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     ParticleManager:ReleaseParticleIndex(caster_particle)
-    local targets = FindUnitsInRadius(parent:GetTeamNumber(), parent:GetAbsOrigin(), nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO, 0, FIND_ANY_ORDER, false)
+    local targets = FindUnitsInRadius(parent:GetTeamNumber(), parent:GetAbsOrigin(), nil, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO, 0, FIND_ANY_ORDER, false)
     local damage_table = {
-        attacker = self:GetCaster(),
-        damage = ability:GetSpecialValueFor("damage") * 0.5,
+        attacker = attacker,
+        damage = self.damage * 0.5,
         damage_type = DAMAGE_TYPE_MAGICAL,
-        ability = ability
+        ability = valid_ability,
     }
-    local target_kv = {duration = 1}
-    for _,unit in pairs(targets) do
-        unit:AddNewModifier(parent, ability, "modifier_azazin_w_target", target_kv)
-        damage_table.victim = unit
-        ApplyDamage(damage_table)
+    local target_kv = {
+        duration = 1,
+        heal_reduction = self.heal_reduction,
+        disarm = self.disarm,
+    }
+    for _, unit in pairs(targets) do
+        if unit and not unit:IsNull() and unit:IsAlive() then
+            unit:AddNewModifier(parent, valid_ability, "modifier_azazin_w_target", target_kv)
+            damage_table.victim = unit
+            ApplyDamage(damage_table)
+        end
     end
 end
 
 function modifier_azazin_w:OnDestroy()
     if not IsServer() then return end
-    local radius = self:GetAbility():GetSpecialValueFor("radius")
-    self.tauntdeath = ParticleManager:CreateParticle("particles/econ/items/earthshaker/earthshaker_arcana/earthshaker_arcana_death.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl(self.tauntdeath, 0, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(self.tauntdeath, 1, self:GetParent():GetAbsOrigin())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local pos = parent:GetAbsOrigin()
+    self.tauntdeath = ParticleManager:CreateParticle("particles/econ/items/earthshaker/earthshaker_arcana/earthshaker_arcana_death.vpcf", PATTACH_WORLDORIGIN, nil)
+    ParticleManager:SetParticleControl(self.tauntdeath, 0, pos)
+    ParticleManager:SetParticleControl(self.tauntdeath, 1, pos)
     ParticleManager:ReleaseParticleIndex(self.tauntdeath)
 end
 
@@ -140,29 +178,46 @@ modifier_azazin_w_target = class({})
 function modifier_azazin_w_target:IsHidden() return true end
 function modifier_azazin_w_target:IsPurgable() return false end
 
-function modifier_azazin_w_target:OnCreated()
-    self.heal_reduction = self:GetAbility():GetSpecialValueFor("heal_reduction")
-    self.talent = self:GetAbility():GetSpecialValueFor("disarm") == 1
-    self:StartIntervalThink(FrameTime())
+function modifier_azazin_w_target:OnCreated(kv)
+    self:UpdateValues(kv)
+    if IsServer() then
+        local parent = self:GetParent()
+        if parent and not parent:IsNull() and parent:HasInventory() then
+            self:StartIntervalThink(0.1)
+        end
+    end
 end
 
-function modifier_azazin_w_target:OnIntervalThink( kv )
+function modifier_azazin_w_target:OnRefresh(kv)
+    self:UpdateValues(kv)
+end
+
+function modifier_azazin_w_target:UpdateValues(kv)
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.heal_reduction = ability:GetSpecialValueFor("heal_reduction")
+        self.talent = ability:GetSpecialValueFor("disarm") == 1
+    else
+        self.heal_reduction = (kv and tonumber(kv.heal_reduction)) or self.heal_reduction or 0
+        self.talent = (kv and tonumber(kv.disarm) == 1) or self.talent or false
+    end
+end
+
+function modifier_azazin_w_target:OnIntervalThink()
     if not IsServer() then return end
-    if self:GetParent():IsDebuffImmune() or self:GetParent():IsMagicImmune() then return end
     local parent = self:GetParent()
-    for i = 0, 5 do
-        for j = 0, 5 do
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
+    if parent:IsDebuffImmune() or parent:IsMagicImmune() then return end
+    if not parent:HasInventory() then
+        self:StartIntervalThink(-1)
+        return
+    end
+    for i = 5, 1, -1 do
+        local j = RandomInt(0, i)
+        if i ~= j and (parent:GetItemInSlot(i) ~= nil or parent:GetItemInSlot(j) ~= nil) then
             parent:SwapItems(i, j)
         end
     end
-    --for i = 0, parent:GetAbilityCount() - 1 do
-    --    local ability = parent:GetAbilityByIndex(i)
-     --   if ability and not ability:IsCooldownReady() then
-     --       local current_cooldown = ability:GetCooldownTimeRemaining()
-     --       ability:EndCooldown()
-     --       ability:StartCooldown(current_cooldown + FrameTime())
-     --   end
-    --end
 end
 
 function modifier_azazin_w_target:DeclareFunctions()
@@ -175,30 +230,31 @@ function modifier_azazin_w_target:DeclareFunctions()
 end
 
 function modifier_azazin_w_target:GetModifierHealAmplify_PercentageTarget()
-    return -self.heal_reduction
+    return -(self.heal_reduction or 0)
 end
 
 function modifier_azazin_w_target:GetModifierHPRegenAmplify_Percentage()
-    return -self.heal_reduction
+    return -(self.heal_reduction or 0)
 end
 
 function modifier_azazin_w_target:GetModifierLifestealRegenAmplify_Percentage()
-    return -self.heal_reduction
+    return -(self.heal_reduction or 0)
 end
 
 function modifier_azazin_w_target:GetModifierSpellLifestealRegenAmplify_Percentage()
-    return -self.heal_reduction
+    return -(self.heal_reduction or 0)
 end
 
 function modifier_azazin_w_target:CheckState()
     return {
-        [MODIFIER_STATE_SILENCED] = self.talent
+        [MODIFIER_STATE_SILENCED] = self.talent == true
     }
 end
 
 modifier_azazin_w_root = class({})
 
 function modifier_azazin_w_root:IsHidden() return false end
+function modifier_azazin_w_root:IsDebuff() return true end
 function modifier_azazin_w_root:IsPurgable() return true end
 
 function modifier_azazin_w_root:CheckState()

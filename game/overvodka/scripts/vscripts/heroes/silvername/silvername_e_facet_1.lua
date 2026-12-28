@@ -22,8 +22,9 @@ function silvername_e_facet_1:OnSpellStart()
 	caster:AddNewModifier(caster, self, "modifier_silvername_e_facet_1_buff", { duration = duration })
 
 	Timers:CreateTimer(FrameTime(), function()
-		if not caster or caster:IsNull() then return end
-        caster:AddNewModifier(caster, self, "modifier_silvername_e_facet_1_buff", {duration = duration - FrameTime()})
+		if not self or self:IsNull() then return end
+		if not caster or caster:IsNull() or not caster:IsAlive() then return end
+        caster:AddNewModifier(caster, self, "modifier_silvername_e_facet_1_buff", {duration = math.max(0.05, duration - FrameTime())})
 	end)
 	caster:EmitSound("silvername_e_facet_1")
 end
@@ -35,10 +36,10 @@ function modifier_silvername_e_facet_1:IsHidden()   return true end
 function modifier_silvername_e_facet_1:IsPurgable() return false end
 
 function modifier_silvername_e_facet_1:OnCreated()
-
 	self.parent  = self:GetParent()
 	self.ability = self:GetAbility()
 
+	if not IsServer() then return end
 	self:StartIntervalThink(0.1)
 end
 
@@ -121,6 +122,8 @@ function modifier_silvername_e_facet_1_buff:OnCreated()
 end
 
 function modifier_silvername_e_facet_1_buff:OnIntervalThink()
+	if not IsServer() then return end
+	if not self.parent or self.parent:IsNull() then return end
 	local p = ParticleManager:CreateParticle("particles/silvername_e_facet_1_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
 	ParticleManager:ReleaseParticleIndex(p)
 end
@@ -259,18 +262,21 @@ function modifier_silvername_e_facet_1_debuff:OnCreated(kv)
 		return
 	end
 
-	if (self.parent:IsDebuffImmune() or self.parent:IsMagicImmune()) and not self:GetCaster():HasTalent("special_bonus_unique_silvername_4") then
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then
+		caster = self.ability:GetCaster()
+	end
+	if not caster or caster:IsNull() then
+		if IsServer() then self:Destroy() end
+		return
+	end
+
+	if (self.parent:IsDebuffImmune() or self.parent:IsMagicImmune()) and not caster:HasTalent("special_bonus_unique_silvername_4") then
 		if IsServer() then self:Destroy() end
 		return
 	end
 
 	if not self.parent:IsRealHero() then
-		if IsServer() then self:Destroy() end
-		return
-	end
-
-	local caster = self.ability:GetCaster()
-	if not caster or caster:IsNull() then
 		if IsServer() then self:Destroy() end
 		return
 	end
@@ -302,21 +308,13 @@ function modifier_silvername_e_facet_1_debuff:OnCreated(kv)
 		)
 	end
 
-	self._perma_debuff = self.parent:FindModifierByName("modifier_silvername_e_facet_1_perma_debuff")
-    if not self._perma_debuff then
-        self._perma_debuff = self.parent:AddNewModifier(
-            caster,
-            self.ability,
-            "modifier_silvername_e_facet_1_perma_debuff",
-            {}
-        )
-    end
-
-	self.particle_trail_fx = ParticleManager:CreateParticle("particles/econ/items/bounty_hunter/bounty_hunter_hunters_hoard/bounty_hunter_hoard_track_trail.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
-	ParticleManager:SetParticleControl(self.particle_trail_fx, 0, self.parent:GetAbsOrigin())
-	ParticleManager:SetParticleControlEnt(self.particle_trail_fx, 1, self.parent, PATTACH_ABSORIGIN_FOLLOW, nil, self.parent:GetAbsOrigin(), true)
-	ParticleManager:SetParticleControl(self.particle_trail_fx, 8, Vector(1,0,0))
-	self:AddParticle(self.particle_trail_fx, false, false, -1, false, false)
+	if not self.particle_trail_fx then
+		self.particle_trail_fx = ParticleManager:CreateParticle("particles/econ/items/bounty_hunter/bounty_hunter_hunters_hoard/bounty_hunter_hoard_track_trail.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
+		ParticleManager:SetParticleControl(self.particle_trail_fx, 0, self.parent:GetAbsOrigin())
+		ParticleManager:SetParticleControlEnt(self.particle_trail_fx, 1, self.parent, PATTACH_ABSORIGIN_FOLLOW, nil, self.parent:GetAbsOrigin(), true)
+		ParticleManager:SetParticleControl(self.particle_trail_fx, 8, Vector(1,0,0))
+		self:AddParticle(self.particle_trail_fx, false, false, -1, false, false)
+	end
 end
 
 function modifier_silvername_e_facet_1_debuff:OnRefresh(kv)
@@ -384,6 +382,7 @@ function modifier_silvername_e_facet_1_debuff:OnDeath(event)
     if not IsServer() then return end
 
     if event.unit ~= self.parent then return end
+    if not event.attacker or event.attacker:IsNull() then return end
     local attacker = event.attacker:IsRealHero() and event.attacker or event.attacker:GetOwner()
     local caster   = self:GetCaster()
     if not attacker or attacker:IsNull() or not caster or caster:IsNull() then return end
@@ -404,20 +403,20 @@ function modifier_silvername_e_facet_1_debuff:OnDeath(event)
 
 	local steal_pct = (ability:GetSpecialValueFor("steal_pct") or 30) * 0.01
 
-	local perma_steal_str = math.floor(self.steal_str * steal_pct)
-	local perma_steal_agi = math.floor(self.steal_agi * steal_pct)
-	local perma_steal_int = math.floor(self.steal_int * steal_pct)
+	local perma_steal_str = math.floor((self.steal_str or 0) * steal_pct)
+	local perma_steal_agi = math.floor((self.steal_agi or 0) * steal_pct)
+	local perma_steal_int = math.floor((self.steal_int or 0) * steal_pct)
 
     if perma_buff and perma_buff.AddPermanentSteal then
         perma_buff:AddPermanentSteal(perma_steal_str, perma_steal_agi, perma_steal_int)
     end
 
-    local perma_debuff = self._perma_debuff
+    local perma_debuff = self.parent:FindModifierByName("modifier_silvername_e_facet_1_perma_debuff")
     if not perma_debuff or perma_debuff:IsNull() then
-        perma_debuff = self.parent:FindModifierByName("modifier_silvername_e_facet_1_perma_debuff")
+        perma_debuff = self.parent:AddNewModifier(caster, ability, "modifier_silvername_e_facet_1_perma_debuff", {})
     end
 
-    if perma_debuff and perma_debuff.AddPermanentLoss then
+    if perma_debuff and not perma_debuff:IsNull() and perma_debuff.AddPermanentLoss then
         perma_debuff:AddPermanentLoss(perma_steal_str, perma_steal_agi, perma_steal_int)
     end
 end

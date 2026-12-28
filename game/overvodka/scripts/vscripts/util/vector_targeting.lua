@@ -28,11 +28,13 @@ local function Leon_IsExternallyDisarmed(unit)
     if not unit:IsDisarmed() then return false end
 
     for _, mod in pairs(unit:FindAllModifiers()) do
-        local tables = {}
-        mod:CheckStateToTable(tables)
-        for state_name, mod_table in pairs(tables) do
-            if tostring(state_name) == tostring(MODIFIER_STATE_DISARMED) and LEON_INTERNAL_DISARM_MODS[mod:GetName()] == nil then
-                return true
+        if mod and not mod:IsNull() and mod.CheckStateToTable then
+            local tables = {}
+            mod:CheckStateToTable(tables)
+            for state_name, mod_table in pairs(tables) do
+                if mod_table and tostring(state_name) == tostring(MODIFIER_STATE_DISARMED) and LEON_INTERNAL_DISARM_MODS[mod:GetName()] == nil then
+                    return true
+                end
             end
         end
     end

@@ -12,12 +12,15 @@ function visitor_w:Precache(ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_muerta/muerta_spell_fear_debuff.vpcf", ctx)
     PrecacheResource("particle", "particles/common/buffs/avatar/avatar_buff.vpcf", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_muerta.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_bane.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/pale_visitor_sounds.vsndevts", ctx)
 end
 
 function visitor_w:GetBehavior()
-	local additive = self:GetCaster():HasScepter() and 1099511627776 or 0
+	local caster = self:GetCaster()
+	local additive = (caster and not caster:IsNull() and caster:HasScepter()) and 1099511627776 or 0
     local behavior = self.BaseClass.GetBehavior(self)
-    return tonumber(tostring(behavior)) + additive
+    return (tonumber(tostring(behavior)) or 0) + additive
 end
 
 function visitor_w:GetCooldown(level)
@@ -42,7 +45,7 @@ local function CountEnemiesAround(unit, radius)
     )
     local n = 0
     for _,e in ipairs(enemies) do
-        if e:IsAlive() and e:IsRealHero() then
+        if e and not e:IsNull() and e:IsAlive() and e:IsRealHero() then
             n = n + 1
         end
     end
@@ -76,7 +79,7 @@ local function IsAloneAroundTarget(target, caster, radius)
 
 	local count = 0
 	for _,u in ipairs(units) do
-		if u ~= target and u ~= caster and u:IsRealHero() and u:IsAlive() then
+		if u and not u:IsNull() and u ~= target and u ~= caster and u:IsRealHero() and u:IsAlive() then
 			if onlyAlliesOfTarget then
 				count = count + 1
 			else
@@ -92,6 +95,7 @@ end
 function visitor_w:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local radius = self:GetSpecialValueFor("check_radius")
 
     if caster:HasScepter() and self:GetAltCastState() then
@@ -105,7 +109,7 @@ function visitor_w:OnSpellStart()
 
             local base_stun = count * self:GetSpecialValueFor("scepter_stun_dur")
             for _,enemy in ipairs(enemies) do
-                if enemy and enemy:IsAlive() then
+                if enemy and not enemy:IsNull() and enemy:IsAlive() then
                     enemy:AddNewModifier(caster, self, "modifier_visitor_w_stun_2",
                         { duration = base_stun })
                     AddFOWViewer( caster:GetTeamNumber(), enemy:GetAbsOrigin(), 150, base_stun + 0.1, false )
@@ -140,13 +144,16 @@ function visitor_w:OnSpellStart()
 
     local target = nil
     for _,e in ipairs(enemies) do
-        if e:IsAlive() then target = e; break end
+        if e and not e:IsNull() and e:IsAlive() then target = e; break end
     end
 
     if not target then
         self:RefundManaCost()
         self:EndCooldown()
-        SendErrorToPlayer(caster:GetPlayerOwnerID(), "#CUSTOM_ERROR_no_enemies_found")
+        local pid = caster:GetPlayerOwnerID()
+        if SendErrorToPlayer and pid and pid ~= -1 then
+            SendErrorToPlayer(pid, "#CUSTOM_ERROR_no_enemies_found")
+        end
         return
     end
 
@@ -154,8 +161,10 @@ function visitor_w:OnSpellStart()
     EmitSoundOn("visitor_w", target)
     if alone then
         caster:AddNewModifier(caster, self, "modifier_visitor_w_guest_solo", { duration = guest_dur })
-        target:AddNewModifier(caster, self, "modifier_visitor_w_enemy_fear",
-            { duration = enemy_dur * (1 - target:GetStatusResistance()) })
+        local fear_dur = enemy_dur * math.max(0, 1 - target:GetStatusResistance())
+        if fear_dur > 0 then
+            target:AddNewModifier(caster, self, "modifier_visitor_w_enemy_fear", { duration = fear_dur })
+        end
     else
         caster:AddNewModifier(caster, self, "modifier_visitor_w_guest_group", { duration = guest_dur })
         target:AddNewModifier(caster, self, "modifier_visitor_w_stun_1",
@@ -175,8 +184,13 @@ modifier_visitor_w_guest_solo = class({})
 function modifier_visitor_w_guest_solo:IsPurgable() return false end
 
 function modifier_visitor_w_guest_solo:OnCreated()
-	self.as = self:GetAbility():GetSpecialValueFor("guest_bonus_as")
-	self.ms = self:GetAbility():GetSpecialValueFor("guest_bonus_ms_pct")
+	local ability = self:GetAbility()
+	self.as = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("guest_bonus_as") or 0
+	self.ms = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("guest_bonus_ms_pct") or 0
+end
+
+function modifier_visitor_w_guest_solo:OnRefresh()
+	self:OnCreated()
 end
 
 function modifier_visitor_w_guest_solo:DeclareFunctions()
@@ -198,7 +212,12 @@ modifier_visitor_w_guest_group = class({})
 function modifier_visitor_w_guest_group:IsPurgable() return false end
 
 function modifier_visitor_w_guest_group:OnCreated()
-	self.ms = self:GetAbility():GetSpecialValueFor("guest_bonus_ms_pct")
+	local ability = self:GetAbility()
+	self.ms = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("guest_bonus_ms_pct") or 0
+end
+
+function modifier_visitor_w_guest_group:OnRefresh()
+	self:OnCreated()
 end
 
 function modifier_visitor_w_guest_group:DeclareFunctions()
@@ -248,13 +267,26 @@ function modifier_visitor_w_enemy_fear:IsPurgable() return false end
 function modifier_visitor_w_enemy_fear:IsDebuff() return true end
 
 function modifier_visitor_w_enemy_fear:OnCreated()
-	self.slow = self:GetAbility():GetSpecialValueFor("enemy_slow_pct")
+	local ability = self:GetAbility()
+	self.slow = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("enemy_slow_pct") or 0
 	if not IsServer() then return end
 	self.parent = self:GetParent()
     self.caster = self:GetCaster()
     self.step   = 450
-    EmitSoundOn( "Hero_Muerta.DeadShot.Fear", self.parent )
-    self:StartIntervalThink(0.05)
+    if self.parent and not self.parent:IsNull() then
+        EmitSoundOn( "Hero_Muerta.DeadShot.Fear", self.parent )
+    end
+    self:StartIntervalThink(0.1)
+    self:OnIntervalThink()
+end
+
+function modifier_visitor_w_enemy_fear:OnRefresh()
+	local ability = self:GetAbility()
+	self.slow = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("enemy_slow_pct") or 0
+end
+
+function modifier_visitor_w_enemy_fear:OnDestroy()
+	if not IsServer() then return end
 end
 
 function modifier_visitor_w_enemy_fear:OnIntervalThink()
@@ -271,6 +303,12 @@ function modifier_visitor_w_enemy_fear:OnIntervalThink()
     if len < 1 then
         dir = self.parent:GetForwardVector()
 		dir.z = 0
+        local flen = dir:Length2D()
+        if flen > 0.001 then
+            dir = dir / flen
+        else
+            dir = Vector(1, 0, 0)
+        end
     else
         dir = dir / len
     end
@@ -313,12 +351,21 @@ modifier_visitor_w_scepter_buff = class({})
 function modifier_visitor_w_scepter_buff:IsPurgable() return false end
 function modifier_visitor_w_scepter_buff:IsBuff() return true end
 
+function modifier_visitor_w_scepter_buff:OnCreated()
+    local ability = self:GetAbility()
+    self.mag_resist = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("scepter_mag_resist") or 0
+end
+
+function modifier_visitor_w_scepter_buff:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_visitor_w_scepter_buff:DeclareFunctions()
     return { MODIFIER_PROPERTY_MAGICAL_RESISTANCE_BONUS }
 end
 
 function modifier_visitor_w_scepter_buff:GetModifierMagicalResistanceBonus()
-    return self:GetAbility():GetSpecialValueFor("scepter_mag_resist")
+    return self.mag_resist or 0
 end
 
 function modifier_visitor_w_scepter_buff:CheckState()
@@ -342,8 +389,10 @@ function modifier_visitor_w_stun_1:IsStunDebuff() return true end
 
 function modifier_visitor_w_stun_1:OnCreated( kv )
 	if not IsServer() then return end
-	local resist = 1-self:GetParent():GetStatusResistance()
-	local duration = kv.duration*resist
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or not kv or not kv.duration then return end
+	local resist = math.max(0, 1 - parent:GetStatusResistance())
+	local duration = kv.duration * resist
 	self:SetDuration( duration, true )
 end
 
@@ -383,8 +432,10 @@ function modifier_visitor_w_stun_2:IsStunDebuff() return true end
 
 function modifier_visitor_w_stun_2:OnCreated( kv )
 	if not IsServer() then return end
-	local resist = 1-self:GetParent():GetStatusResistance()
-	local duration = kv.duration*resist
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or not kv or not kv.duration then return end
+	local resist = math.max(0, 1 - parent:GetStatusResistance())
+	local duration = kv.duration * resist
 	self:SetDuration( duration, true )
 end
 

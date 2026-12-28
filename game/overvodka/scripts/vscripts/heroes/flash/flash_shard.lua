@@ -4,7 +4,8 @@ flash_shard = class({})
 LinkLuaModifier( "modifier_flash_shard", "heroes/flash/flash_shard", LUA_MODIFIER_MOTION_NONE )
 
 function flash_shard:GetAbilityTextureName()
-    if self:GetCaster():HasModifier("modifier_overvodka_store_skin_6") then
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() and caster:HasModifier("modifier_overvodka_store_skin_6") then
         return "flash_shard_immortal"
     end
     return "flash_shard"
@@ -22,9 +23,22 @@ function modifier_flash_shard:IsPurgable() return false end
 
 function modifier_flash_shard:OnCreated(kv)
     if not IsServer() then return end
-    self.agi_per_kill = self:GetAbility():GetSpecialValueFor("agi_gain")
+    local ability = self:GetAbility()
+    self.agi_per_kill = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("agi_gain") or 0
     self:UpdateAgilityStacks()
-    self:StartIntervalThink(1.0)
+    local parent = self:GetParent()
+    if parent and not parent:IsNull() and not parent:IsIllusion() and parent.GetKills then
+        self:StartIntervalThink(1.0)
+    end
+end
+
+function modifier_flash_shard:OnRefresh(kv)
+    if not IsServer() then return end
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.agi_per_kill = ability:GetSpecialValueFor("agi_gain")
+    end
+    self:UpdateAgilityStacks()
 end
 
 function modifier_flash_shard:OnIntervalThink()
@@ -48,10 +62,18 @@ end
 
 function modifier_flash_shard:UpdateAgilityStacks()
     if not IsServer() then return end
-    local kills = self:GetParent():GetKills()
-    if not self:GetParent():HasShard() then
-        kills = 0
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent.GetKills then
+        self:StartIntervalThink(-1)
+        return
     end
-    local bonus = kills * self.agi_per_kill
-    self:SetStackCount(math.floor(bonus))
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.agi_per_kill = ability:GetSpecialValueFor("agi_gain")
+    end
+    local kills = parent:HasShard() and parent:GetKills() or 0
+    local new_stacks = math.floor(kills * (self.agi_per_kill or 0))
+    if self:GetStackCount() ~= new_stacks then
+        self:SetStackCount(new_stacks)
+    end
 end

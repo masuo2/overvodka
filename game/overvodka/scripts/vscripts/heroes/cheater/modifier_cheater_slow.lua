@@ -19,12 +19,19 @@ end
 
 --------------------------------------------------------------------------------
 function modifier_cheater_slow:OnCreated( kv )
-	self.slow = self:GetAbility():GetSpecialValueFor( "slow" )
-
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.slow = ability:GetSpecialValueFor( "slow" )
+	else
+		self.slow = self.slow or 0
+	end
 end
 
 function modifier_cheater_slow:OnRefresh( kv )
-	self.slow = self:GetAbility():GetSpecialValueFor( "slow" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.slow = ability:GetSpecialValueFor( "slow" )
+	end
 end
 
 function modifier_cheater_slow:OnRemoved()
@@ -43,5 +50,5 @@ function modifier_cheater_slow:DeclareFunctions()
 end
 
 function modifier_cheater_slow:GetModifierMoveSpeedBonus_Percentage()
-	return -self.slow
+	return -(self.slow or 0)
 end

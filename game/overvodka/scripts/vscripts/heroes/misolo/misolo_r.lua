@@ -56,7 +56,11 @@ function misolo_r:HasScepterUpgradeActive()
 end
 
 function misolo_r:OnAbilityPhaseInterrupted()
-	StopSoundOn( "misolo_r_start", self:GetCaster() )
+	if not IsServer() then return end
+	local caster = self:GetCaster()
+	if IsValid(caster) then
+		StopSoundOn( "misolo_r_start", caster )
+	end
     if self.particle then
         ParticleManager:DestroyParticle(self.particle, false)
         ParticleManager:ReleaseParticleIndex(self.particle)
@@ -65,14 +69,35 @@ function misolo_r:OnAbilityPhaseInterrupted()
 end
 
 function misolo_r:OnAbilityPhaseStart()
+	if not IsServer() then return true end
+	local caster = self:GetCaster()
+	if not IsValid(caster) then return false end
+    if self.particle then
+        ParticleManager:DestroyParticle(self.particle, false)
+        ParticleManager:ReleaseParticleIndex(self.particle)
+        self.particle = nil
+    end
     self.particle = ParticleManager:CreateParticle("particles/units/heroes/hero_brewmaster/brewmaster_primal_split.vpcf", PATTACH_WORLDORIGIN, nil)
-    ParticleManager:SetParticleControl(self.particle, 0, self:GetCaster():GetAbsOrigin())
-	EmitSoundOn( "misolo_r_start", self:GetCaster() )
+    ParticleManager:SetParticleControl(self.particle, 0, caster:GetAbsOrigin())
+	EmitSoundOn( "misolo_r_start", caster )
 	return true
+end
+
+function misolo_r:OnUnStolen()
+    if not IsServer() then return end
+    if self._split_active and not self._split_finished then
+        self:FinishSplit(true)
+    end
 end
 
 function misolo_r:OnSpellStart()
     if not IsServer() then return end
+
+    if self.particle then
+        ParticleManager:DestroyParticle(self.particle, false)
+        ParticleManager:ReleaseParticleIndex(self.particle)
+        self.particle = nil
+    end
 
     local caster = self:GetCaster()
     if not IsValid(caster) or self._split_active then return end
@@ -82,6 +107,8 @@ function misolo_r:OnSpellStart()
     ParticleManager:ReleaseParticleIndex(p)
 
     -- misolo_r follows the Primal Split flow: hide the real hero, spawn 3 controllable warriors, then either return the hero or kill him.
+    self._split_id = (self._split_id or 0) + 1
+    local split_id = self._split_id
     self._split_active = true
     self._split_finished = false
     self._hidden_position = caster:GetAbsOrigin()
@@ -99,7 +126,7 @@ function misolo_r:OnSpellStart()
     local duration = self:GetSpecialValueFor("split_duration")
     EmitSoundOn("misolo_r", caster)
     Timers:CreateTimer(duration, function()
-        if not self or self:IsNull() or self._split_finished then
+        if not IsValid(self) or self._split_id ~= split_id or self._split_finished then
             return
         end
 
@@ -261,15 +288,32 @@ function misolo_r:UpdateWarriorScepterState(warrior)
 end
 
 function misolo_r:RemoveWarriors()
+    local to_remove = {}
     for _, role in ipairs({"beast", "visage", "arc"}) do
         local warrior = self._warriors and self._warriors[role] or nil
         if IsValid(warrior) then
+            warrior._misolo_split_cleaning = true
             warrior:AddNoDraw()
-            UTIL_Remove(warrior)
+            warrior:RemoveModifierByName("modifier_misolo_r_scepter_shield")
+            if warrior:IsAlive() then
+                warrior:ForceKill(false)
+            end
+            to_remove[#to_remove + 1] = warrior
         end
     end
 
     self._warriors = {}
+
+    if #to_remove > 0 then
+        -- Defer UTIL_Remove so in-flight vanilla Wild Axes / return spell / projectiles never dereference a deleted C++ entity.
+        Timers:CreateTimer(2.0, function()
+            for _, warrior in ipairs(to_remove) do
+                if IsValid(warrior) then
+                    UTIL_Remove(warrior)
+                end
+            end
+        end)
+    end
 end
 
 function misolo_r:FinishSplit(success, killer, forced_warrior)
@@ -279,10 +323,9 @@ function misolo_r:FinishSplit(success, killer, forced_warrior)
     self._split_finished = true
     self._split_active = false
 
+    StopSoundOn("misolo_r", caster)
+
     local is_forced_return = IsValid(forced_warrior)
-    if is_forced_return then
-        StopSoundOn("misolo_r", caster)
-    end
 
     local warrior = nil
     if IsValid(forced_warrior) and forced_warrior:IsAlive() then
@@ -365,8 +408,15 @@ function modifier_misolo_r_hidden:RemoveOnDeath() return false end
 function modifier_misolo_r_hidden:OnCreated()
     if not IsServer() then return end
 
-    self:GetParent():AddNoDraw()
-    self:StartIntervalThink(self:GetAbility():GetSpecialValueFor("hidden_position_update_interval"))
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not IsValid(parent, ability) then
+        self:Destroy()
+        return
+    end
+    parent:AddNoDraw()
+    local interval = math.max(ability:GetSpecialValueFor("hidden_position_update_interval"), 0.03)
+    self:StartIntervalThink(interval)
 end
 
 function modifier_misolo_r_hidden:OnIntervalThink()
@@ -397,8 +447,13 @@ end
 
 function modifier_misolo_r_hidden:OnDestroy()
     if not IsServer() then return end
-    if IsValid(self:GetParent()) then
-        self:GetParent():RemoveNoDraw()
+    local parent = self:GetParent()
+    if IsValid(parent) then
+        parent:RemoveNoDraw()
+    end
+    local ability = self:GetAbility()
+    if IsValid(ability) and ability._split_active and not ability._split_finished then
+        ability:FinishSplit(true)
     end
 end
 
@@ -439,7 +494,8 @@ end
 
 function modifier_misolo_r_warrior:OnDeath(params)
     if not IsServer() then return end
-    if params.unit ~= self:GetParent() then return end
+    local parent = self:GetParent()
+    if params.unit ~= parent or (IsValid(parent) and parent._misolo_split_cleaning) then return end
 
     local ability = self:GetAbility()
     if not IsValid(ability) or ability._split_finished then return end
@@ -448,8 +504,9 @@ function modifier_misolo_r_warrior:OnDeath(params)
         ability._split_killer = params.attacker
     end
 
+    local split_id = ability._split_id
     Timers:CreateTimer(FrameTime(), function()
-        if not IsValid(ability) or ability._split_finished then
+        if not IsValid(ability) or ability._split_id ~= split_id or ability._split_finished then
             return
         end
 
@@ -466,11 +523,14 @@ function modifier_misolo_r_scepter_shield:IsPurgable() return false end
 function modifier_misolo_r_scepter_shield:RemoveOnDeath() return false end
 
 function modifier_misolo_r_scepter_shield:OnCreated()
-    self.chance = self:GetAbility():GetSpecialValueFor("scepter_shield_chance")
-    self.damage = self:GetAbility():GetSpecialValueFor("scepter_shield_damage")
-    self.health_pct = self:GetAbility():GetSpecialValueFor("scepter_shield_health_pct")
-    self.radius = self:GetAbility():GetSpecialValueFor("scepter_shield_radius")
-    self.additional_targets = self:GetAbility():GetSpecialValueFor("scepter_shield_additional_targets")
+    local ability = self:GetAbility()
+    if not IsValid(ability) then return end
+    self.chance = ability:GetSpecialValueFor("scepter_shield_chance")
+    self.damage = ability:GetSpecialValueFor("scepter_shield_damage")
+    self.health_pct = ability:GetSpecialValueFor("scepter_shield_health_pct")
+    self.radius = ability:GetSpecialValueFor("scepter_shield_radius")
+    self.additional_targets = ability:GetSpecialValueFor("scepter_shield_additional_targets")
+    self.next_proc_time = 0
 end
 
 function modifier_misolo_r_scepter_shield:OnRefresh()
@@ -502,12 +562,18 @@ function modifier_misolo_r_scepter_shield:OnAttackLanded(params)
     if params.target ~= parent or not IsValid(parent, owner, ability, attacker) then return end
     if attacker:GetTeamNumber() == parent:GetTeamNumber() then return end
     if attacker:IsBuilding() or attacker:IsOther() or attacker:IsInvulnerable() or attacker:IsOutOfGame() then return end
-    if not owner:HasScepter() or not RollPercentage(self.chance) then return end
+    local now = GameRules:GetGameTime()
+    if now < (self.next_proc_time or 0) then return end
+    if not owner:HasScepter() or not RollPercentage(self.chance or 0) then return end
+    self.next_proc_time = now + 0.25
 
     local shield_damage = (self.damage or 0) + attacker:GetHealth() * (self.health_pct or 0) * 0.01
     local victims = {}
+    local victim_count = 0
+    local max_victims = (self.additional_targets or 0) + 1
 
     local function add_target(target)
+        if victim_count >= max_victims then return end
         if not IsValid(target) or not target:IsAlive() then return end
         if target:IsBuilding() or target:IsOther() or target:IsInvulnerable() or target:IsOutOfGame() then return end
         if target:GetTeamNumber() == parent:GetTeamNumber() then return end
@@ -515,6 +581,7 @@ function modifier_misolo_r_scepter_shield:OnAttackLanded(params)
         local entindex = target:entindex()
         if victims[entindex] then return end
         victims[entindex] = target
+        victim_count = victim_count + 1
     end
 
     add_target(attacker)
@@ -523,7 +590,7 @@ function modifier_misolo_r_scepter_shield:OnAttackLanded(params)
         parent:GetTeamNumber(),
         parent:GetAbsOrigin(),
         nil,
-        self.radius,
+        self.radius or 0,
         DOTA_UNIT_TARGET_TEAM_ENEMY,
         DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
         DOTA_UNIT_TARGET_FLAG_NONE,
@@ -533,13 +600,7 @@ function modifier_misolo_r_scepter_shield:OnAttackLanded(params)
 
     for _, enemy in ipairs(enemies) do
         add_target(enemy)
-
-        local count = 0
-        for _ in pairs(victims) do
-            count = count + 1
-        end
-
-        if count >= self.additional_targets + 1 then
+        if victim_count >= max_victims then
             break
         end
     end
@@ -551,13 +612,16 @@ function modifier_misolo_r_scepter_shield:OnAttackLanded(params)
         ability = ability,
     }
     for _, target in pairs(victims) do
-        damage_table.victim = target
-        ApplyDamage(damage_table)
+        if not IsValid(parent) then break end
+        if IsValid(target) and target:IsAlive() then
+            local particle = ParticleManager:CreateParticle("particles/econ/events/ti6/maelstorm_ti6.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+            ParticleManager:SetParticleControlEnt(particle, 0, parent, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0, 0, 0), true)
+            ParticleManager:SetParticleControlEnt(particle, 1, target, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0, 0, 0), true)
+            ParticleManager:ReleaseParticleIndex(particle)
 
-        local particle = ParticleManager:CreateParticle("particles/econ/events/ti6/maelstorm_ti6.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
-        ParticleManager:SetParticleControlEnt(particle, 0, parent, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0, 0, 0), true)
-        ParticleManager:SetParticleControlEnt(particle, 1, target, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0, 0, 0), true)
-        ParticleManager:ReleaseParticleIndex(particle)
+            damage_table.victim = target
+            ApplyDamage(damage_table)
+        end
     end
 end
 
@@ -569,6 +633,7 @@ function misolo_visage_soul_assumption:OnSpellStart()
     if not IsValid(caster, target) then return end
     if target:TriggerSpellAbsorb(self) then return end
 
+    self._owner_hero = caster:GetOwner()
     ProjectileManager:CreateTrackingProjectile({
         Target = target,
         Source = caster,
@@ -585,17 +650,23 @@ end
 
 function misolo_visage_soul_assumption:OnProjectileHit(target, location)
     if not IsServer() then return end
-    if not IsValid(target) then return end
+    if not IsValid(target) or not target:IsAlive() then return end
+
+    local caster = self:GetCaster()
+    local attacker = IsValid(caster) and caster or (IsValid(self._owner_hero) and self._owner_hero or nil)
+    if not attacker then return end
 
     ApplyDamage({
         victim = target,
-        attacker = self:GetCaster(),
+        attacker = attacker,
         damage = self:GetSpecialValueFor("damage"),
         damage_type = DAMAGE_TYPE_MAGICAL,
         ability = self,
     })
 
-    EmitSoundOn("Hero_Visage.SoulAssumption.Target", target)
+    if IsValid(target) then
+        EmitSoundOn("Hero_Visage.SoulAssumption.Target", target)
+    end
 end
 
 function misolo_visage_silent_as_the_grave:OnSpellStart()
@@ -611,6 +682,18 @@ end
 function modifier_misolo_visage_silent_as_the_grave:IsHidden() return false end
 function modifier_misolo_visage_silent_as_the_grave:IsPurgable() return true end
 
+function modifier_misolo_visage_silent_as_the_grave:OnCreated()
+    local ability = self:GetAbility()
+    self.bonus_movespeed = IsValid(ability) and ability:GetSpecialValueFor("bonus_movespeed") or 300
+    if self.bonus_movespeed <= 0 then
+        self.bonus_movespeed = 300
+    end
+end
+
+function modifier_misolo_visage_silent_as_the_grave:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_misolo_visage_silent_as_the_grave:DeclareFunctions()
     return {
         MODIFIER_PROPERTY_IGNORE_MOVESPEED_LIMIT,
@@ -623,7 +706,7 @@ function modifier_misolo_visage_silent_as_the_grave:GetModifierIgnoreMovespeedLi
 end
 
 function modifier_misolo_visage_silent_as_the_grave:GetModifierMoveSpeedBonus_Constant()
-    return 300
+    return self.bonus_movespeed or 300
 end
 
 function modifier_misolo_visage_silent_as_the_grave:GetTexture()
@@ -642,8 +725,13 @@ function misolo_arc_flux:OnSpellStart()
 	ParticleManager:SetParticleControlEnt(cast_particle, 0, caster, PATTACH_POINT_FOLLOW, "attach_attack1", caster:GetAbsOrigin(), true)
 	ParticleManager:SetParticleControlEnt(cast_particle, 1, target, PATTACH_POINT_FOLLOW, "attach_hitloc", target:GetAbsOrigin(), true)
 	ParticleManager:SetParticleControlEnt(cast_particle, 2, caster, PATTACH_POINT_FOLLOW, "attach_attack2", caster:GetAbsOrigin(), true)
+    ParticleManager:ReleaseParticleIndex(cast_particle)
 
-    target:AddNewModifier(caster, self, "modifier_misolo_arc_flux", {duration = self:GetSpecialValueFor("duration")})
+    local owner = caster:GetOwner()
+    target:AddNewModifier(caster, self, "modifier_misolo_arc_flux", {
+        duration = self:GetSpecialValueFor("duration"),
+        owner_entindex = IsValid(owner) and owner:entindex() or -1,
+    })
     EmitSoundOn("Hero_ArcWarden.Flux.Cast", caster)
     EmitSoundOn("Hero_ArcWarden.Flux.Target", target)
 end
@@ -652,11 +740,24 @@ function modifier_misolo_arc_flux:IsHidden() return false end
 function modifier_misolo_arc_flux:IsDebuff() return true end
 function modifier_misolo_arc_flux:IsPurgable() return true end
 
-function modifier_misolo_arc_flux:OnCreated()
-    self.damage_per_second = self:GetAbility():GetSpecialValueFor("damage_per_second")
-    self.slow_pct = self:GetAbility():GetSpecialValueFor("slow_pct")
+function modifier_misolo_arc_flux:OnCreated(kv)
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        self.damage_per_second = ability:GetSpecialValueFor("damage_per_second")
+        self.slow_pct = ability:GetSpecialValueFor("slow_pct")
+    else
+        self.damage_per_second = self.damage_per_second or 0
+        self.slow_pct = self.slow_pct or 0
+    end
 
     if not IsServer() then return end
+    kv = kv or {}
+    local owner_idx = tonumber(kv.owner_entindex)
+    if owner_idx and owner_idx >= 0 then
+        self.owner_hero = EntIndexToHScript(owner_idx)
+    elseif IsValid(self:GetCaster()) then
+        self.owner_hero = self:GetCaster():GetOwner()
+    end
 
     self.flux_particle = ParticleManager:CreateParticle("particles/units/heroes/hero_arc_warden/arc_warden_flux_tgt.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
 	ParticleManager:SetParticleControlEnt(self.flux_particle, 2, self:GetParent(), PATTACH_ABSORIGIN_FOLLOW, nil, self:GetParent():GetAbsOrigin(), true)
@@ -665,20 +766,35 @@ function modifier_misolo_arc_flux:OnCreated()
     self:StartIntervalThink(1.0)
 end
 
-function modifier_misolo_arc_flux:OnRefresh()
-    self.damage_per_second = self:GetAbility():GetSpecialValueFor("damage_per_second")
-    self.slow_pct = self:GetAbility():GetSpecialValueFor("slow_pct")
+function modifier_misolo_arc_flux:OnRefresh(kv)
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        self.damage_per_second = ability:GetSpecialValueFor("damage_per_second")
+        self.slow_pct = ability:GetSpecialValueFor("slow_pct")
+    end
 end
 
 function modifier_misolo_arc_flux:OnIntervalThink()
     if not IsServer() then return end
+    local parent = self:GetParent()
+    if not IsValid(parent) or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
+    local caster = self:GetCaster()
+    local attacker = IsValid(caster) and caster or (IsValid(self.owner_hero) and self.owner_hero or nil)
+    if not attacker then
+        self:Destroy()
+        return
+    end
+    local ability = self:GetAbility()
 
     ApplyDamage({
-        victim = self:GetParent(),
-        attacker = self:GetCaster(),
-        damage = self.damage_per_second,
+        victim = parent,
+        attacker = attacker,
+        damage = self.damage_per_second or 0,
         damage_type = DAMAGE_TYPE_MAGICAL,
-        ability = self:GetAbility(),
+        ability = IsValid(ability) and ability or nil,
     })
 end
 
@@ -698,42 +814,55 @@ end
 
 function misolo_arc_spark_wraith:OnSpellStart()
     if not IsServer() then return end
-
+    local caster = self:GetCaster()
+    if not IsValid(caster) then return end
+    self._owner_hero = caster:GetOwner()
     local point = self:GetCursorPosition()
-    CreateModifierThinker(self:GetCaster(), self, "modifier_misolo_arc_spark_wraith", {duration = self:GetSpecialValueFor("activation_time") + self:GetSpecialValueFor("watch_duration")}, point, self:GetCaster():GetTeamNumber(), false)
-    EmitSoundOn("Hero_ArcWarden.SparkWraith.Cast", self:GetCaster())
+    CreateModifierThinker(caster, self, "modifier_misolo_arc_spark_wraith", {duration = self:GetSpecialValueFor("activation_time") + self:GetSpecialValueFor("watch_duration")}, point, caster:GetTeamNumber(), false)
+    EmitSoundOn("Hero_ArcWarden.SparkWraith.Cast", caster)
 end
 
 function misolo_arc_spark_wraith:OnProjectileHit(target, location)
     if not IsServer() then return end
-    if not IsValid(target) then return end
+    if not IsValid(target) or not target:IsAlive() then return end
+
+    local caster = self:GetCaster()
+    local attacker = IsValid(caster) and caster or (IsValid(self._owner_hero) and self._owner_hero or nil)
+    if not attacker then return end
 
     ApplyDamage({
         victim = target,
-        attacker = self:GetCaster(),
+        attacker = attacker,
         damage = self:GetSpecialValueFor("damage"),
         damage_type = DAMAGE_TYPE_MAGICAL,
         ability = self,
     })
 
-    EmitSoundOn("Hero_ArcWarden.SparkWraith.Damage", target)
+    if IsValid(target) then
+        EmitSoundOn("Hero_ArcWarden.SparkWraith.Damage", target)
+    end
 end
 
 function modifier_misolo_arc_spark_wraith:IsHidden() return true end
 function modifier_misolo_arc_spark_wraith:IsPurgable() return false end
 
 function modifier_misolo_arc_spark_wraith:OnCreated()
-    self.radius = self:GetAbility():GetSpecialValueFor("radius")
-    self.activation_time = self:GetAbility():GetSpecialValueFor("activation_time")
+    local ability = self:GetAbility()
+    self.radius = IsValid(ability) and ability:GetSpecialValueFor("radius") or 375
+    self.activation_time = IsValid(ability) and ability:GetSpecialValueFor("activation_time") or 2.0
 
     if not IsServer() then return end
+    if not IsValid(ability) then
+        self:Destroy()
+        return
+    end
 
     self.armed = false
     self.particle = ParticleManager:CreateParticle("particles/units/heroes/hero_arc_warden/arc_warden_wraith.vpcf", PATTACH_ABSORIGIN, self:GetParent())
     ParticleManager:SetParticleControl(self.particle, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(self.particle, 1, Vector(self.radius, self.radius, self.radius))
     self:AddParticle(self.particle, false, false, -1, false, false)
-    self:StartIntervalThink(self.activation_time)
+    self:StartIntervalThink(math.max(self.activation_time, 0.1))
 end
 
 function modifier_misolo_arc_spark_wraith:OnIntervalThink()

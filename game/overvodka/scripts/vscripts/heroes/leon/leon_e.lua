@@ -5,6 +5,7 @@ LinkLuaModifier("modifier_leon_e_buff", "heroes/leon/leon_e", LUA_MODIFIER_MOTIO
 leon_e = class({})
 
 function leon_e:Precache(context)
+    PrecacheResource( "soundfile", "soundevents/heroes/leon_sounds.vsndevts", context )
     PrecacheResource( "particle", "particles/heroes/leon/leon_e_lollipop_ambient.vpcf", context )
     PrecacheResource( "particle", "particles/common/spawn/hero_spawn_core_glow.vpcf", context )
     PrecacheResource( "particle", "particles/common/spawn/hero_spawn_sparks_b.vpcf", context )
@@ -19,29 +20,34 @@ end
 function leon_e:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
-    local position = caster:GetAbsOrigin()
+    if not caster or caster:IsNull() then return end
     local duration = self:GetSpecialValueFor("duration")
+    if not duration or duration <= 0 then duration = 6.0 end
     local gold = self:GetSpecialValueFor("gold")
     local xp = self:GetSpecialValueFor("xp")
     local lollipop = CreateUnitByName("npc_lollipop", self:GetCursorPosition(), false, caster, caster, caster:GetTeamNumber())
-    local playerID = caster:GetPlayerID()
-    lollipop:SetControllableByPlayer(playerID, true)
+    if not lollipop or lollipop:IsNull() then return end
+    local playerID = caster.GetPlayerOwnerID and caster:GetPlayerOwnerID() or (caster.GetPlayerID and caster:GetPlayerID() or -1)
+    if playerID and playerID >= 0 then
+        lollipop:SetControllableByPlayer(playerID, true)
+    end
     lollipop:SetOwner(caster)
-    lollipop:AddNewModifier( self:GetCaster(), self, "modifier_leon_e_lollipop", {} )
-    lollipop:AddNewModifier(self:GetCaster(), self, "modifier_kill", {duration = duration})
+    lollipop:AddNewModifier(caster, self, "modifier_leon_e_lollipop", {})
+    lollipop:AddNewModifier(caster, self, "modifier_kill", {duration = duration})
     lollipop:SetMaximumGoldBounty(gold)
     lollipop:SetMinimumGoldBounty(gold)
     lollipop:SetDeathXP(xp)
-    lollipop:AddNewModifier(self:GetCaster(), self, "modifier_leon_e", {})
+    lollipop:AddNewModifier(caster, self, "modifier_leon_e", {})
+    local lpos = lollipop:GetAbsOrigin()
     local p = ParticleManager:CreateParticle("particles/common/spawn/hero_spawn_core_glow.vpcf", PATTACH_ABSORIGIN_FOLLOW, lollipop)
-    ParticleManager:SetParticleControl(p, 10, lollipop:GetAbsOrigin())
+    ParticleManager:SetParticleControl(p, 10, lpos)
     ParticleManager:ReleaseParticleIndex(p)
     local p2 = ParticleManager:CreateParticle("particles/common/spawn/hero_spawn_sparks_b.vpcf", PATTACH_ABSORIGIN_FOLLOW, lollipop)
-    ParticleManager:SetParticleControl(p2, 0, lollipop:GetAbsOrigin())
-    ParticleManager:SetParticleControl(p2, 1, lollipop:GetAbsOrigin())
-    ParticleManager:SetParticleControl(p2, 10, lollipop:GetAbsOrigin())
+    ParticleManager:SetParticleControl(p2, 0, lpos)
+    ParticleManager:SetParticleControl(p2, 1, lpos)
+    ParticleManager:SetParticleControl(p2, 10, lpos)
     ParticleManager:ReleaseParticleIndex(p2)
-    EmitSoundOnLocationWithCaster(lollipop:GetAbsOrigin(), "Leon.Clones.Spawn", caster)
+    EmitSoundOnLocationWithCaster(lpos, "Leon.Clones.Spawn", caster)
 end
 
 modifier_leon_e = class({})
@@ -49,12 +55,15 @@ function modifier_leon_e:IsHidden() return true end
 function modifier_leon_e:IsPurgable() return false end
 function modifier_leon_e:OnCreated()
     if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
 
-    local effect_cast = ParticleManager:CreateParticle("particles/heroes/leon/leon_e_lollipop_ambient.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(effect_cast, 2, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(effect_cast, 3, self:GetParent():GetAbsOrigin())
+    local pos = parent:GetAbsOrigin()
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/leon/leon_e_lollipop_ambient.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl(effect_cast, 0, pos)
+    ParticleManager:SetParticleControl(effect_cast, 1, pos)
+    ParticleManager:SetParticleControl(effect_cast, 2, pos)
+    ParticleManager:SetParticleControl(effect_cast, 3, pos)
     self:AddParticle(effect_cast, false, false, -1, false, false)
 
     local ab = self:GetAbility()
@@ -100,17 +109,23 @@ function modifier_leon_e:OnIntervalThink()
     local facet = (e:GetSpecialValueFor("facet_enabled") == 1)
     local team = caster:GetTeamNumber()
     local travel_time = range / speed
-    local blades_count = self:GetAbility():GetSpecialValueFor("blades_count")
+    local blades_count = math.max(1, math.floor(e:GetSpecialValueFor("blades_count") or 8))
     local period = 360 / blades_count
+    local tick = self.t
     local sound = "Leon.Lollipop.Blades"
     if facet then
         sound = "Leon.Lollipop.Blades.Facet"
     end
     lollipop:EmitSound(sound)
+
+    local return_blades = facet and {} or nil
     for k = 0, blades_count - 1 do
-        local ang = (self.t % 2 == 0 and k * period or k * period + period / 2)
+        local ang = (tick % 2 == 0 and k * period or k * period + period / 2)
         local dir = RotatePosition(Vector(0,0,0), QAngle(0, ang, 0), Vector(1,0,0))
         dir.z = 0
+        if dir:Length2D() < 0.001 then
+            dir = Vector(1, 0, 0)
+        end
         dir = dir:Normalized()
 
         ProjectileManager:CreateLinearProjectile({
@@ -146,21 +161,28 @@ function modifier_leon_e:OnIntervalThink()
                 far   = far,
             }
         })
-        if facet then
+        if return_blades then
             local dir_copy = Vector(dir.x, dir.y, 0)
             local endpos = origin + dir_copy * range
             endpos.z = origin.z
+            return_blades[#return_blades + 1] = { dir = dir_copy, endpos = endpos }
+        end
+    end
 
-            Timers:CreateTimer(travel_time, function()
-                if not self or self:IsNull() then return end
-                if not lollipop or lollipop:IsNull() or (not lollipop:IsAlive()) then return end
-                if not caster or caster:IsNull() or (not caster:IsAlive()) then return end
-                if not q or q:IsNull() then return end
+    if return_blades and #return_blades > 0 then
+        Timers:CreateTimer(travel_time, function()
+            if not self or self:IsNull() then return end
+            if not lollipop or lollipop:IsNull() or (not lollipop:IsAlive()) then return end
+            if not caster or caster:IsNull() or (not caster:IsAlive()) then return end
+            if not q or q:IsNull() then return end
 
+            local src = lollipop:entindex()
+            for i = 1, #return_blades do
+                local b = return_blades[i]
                 ProjectileManager:CreateLinearProjectile({
                     Ability = q,
                     EffectName = "particles/heroes/leon/leon_e_projectile.vpcf",
-                    vSpawnOrigin = endpos,
+                    vSpawnOrigin = b.endpos,
                     fDistance = range,
                     fStartRadius = radius,
                     fEndRadius   = radius,
@@ -176,22 +198,22 @@ function modifier_leon_e:OnIntervalThink()
                     iVisionRadius = 100,
                     iVisionTeamNumber = team,
 
-                    vVelocity = (-dir_copy) * speed,
+                    vVelocity = (-b.dir) * speed,
 
                     ExtraData = {
                         lolli = 1,
-                        src   = lollipop:entindex(),
+                        src   = src,
                         tick  = tick,
                         phase = 1,
 
-                        ox = endpos.x, oy = endpos.y, oz = endpos.z,
+                        ox = b.endpos.x, oy = b.endpos.y, oz = b.endpos.z,
                         range = range,
                         pct   = pct,
                         far   = far,
                     }
                 })
-            end)
-        end
+            end
+        end)
     end
     self.t = self.t + 1
 end
@@ -212,15 +234,15 @@ function modifier_leon_e:GetModifierAura()
 end
 
 function modifier_leon_e:GetAuraDuration()
-    if self:GetAbility() then
-        return 0.2
-    end
+    return 0.2
 end
 
 function modifier_leon_e:GetAuraRadius()
-    if self:GetAbility() then
-        return self:GetAbility():GetSpecialValueFor("radius")
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        return ab:GetSpecialValueFor("radius")
     end
+    return 450
 end
 
 function modifier_leon_e:GetAuraEntityReject( target )
@@ -234,17 +256,22 @@ modifier_leon_e_lollipop = class({})
 
 function modifier_leon_e_lollipop:OnCreated()
     if not IsServer() then return end
-    self.hit_destroy = self:GetAbility():GetSpecialValueFor("hit_destroy")
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local ab = self:GetAbility()
+    self.hit_destroy = (ab and not ab:IsNull()) and ab:GetSpecialValueFor("hit_destroy") or 3
+    if not self.hit_destroy or self.hit_destroy <= 0 then self.hit_destroy = 3 end
     self.pct_damage = 1
-    self:GetParent():SetBaseMaxHealth(self.hit_destroy)
-    self:GetParent():SetMaxHealth(self.hit_destroy)
-    self:GetParent():SetHealth(self.hit_destroy)
-    self:StartIntervalThink(0.1)
+    parent:SetBaseMaxHealth(self.hit_destroy)
+    parent:SetMaxHealth(self.hit_destroy)
+    parent:SetHealth(self.hit_destroy)
+    self:StartIntervalThink(0.25)
 end
 
 function modifier_leon_e_lollipop:OnIntervalThink()
     if not IsServer() then return end
-    if not self:GetAbility() then
+    local ab = self:GetAbility()
+    if not ab or ab:IsNull() then
         self:Destroy()
         return
     end
@@ -252,7 +279,14 @@ end
 
 function modifier_leon_e_lollipop:OnDestroy()
     if not IsServer() then return end
-    UTIL_Remove(self:GetParent())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    parent:AddNoDraw()
+    Timers:CreateTimer(FrameTime(), function()
+        if parent and not parent:IsNull() then
+            UTIL_Remove(parent)
+        end
+    end)
 end
 
 function modifier_leon_e_lollipop:IsHidden() return true end
@@ -278,17 +312,22 @@ end
 
 function modifier_leon_e_lollipop:OnAttackLanded(params)
     if not IsServer() then return end
-    if params.target ~= self:GetParent() then return end
-    local new_health = self:GetParent():GetHealth() - 1
-    if params.attacker == self:GetCaster() then
+    if not params then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or (not parent:IsAlive()) then return end
+    if params.target ~= parent then return end
+    local attacker = params.attacker
+    if not attacker or attacker:IsNull() then return end
+    local new_health = parent:GetHealth() - 1
+    if attacker == self:GetCaster() then
         if new_health <= 0 then
-            self:GetParent():Kill(nil, params.attacker)
+            parent:Kill(nil, attacker)
         end
     else
         if new_health <= 0 then
-            self:GetParent():Kill(nil, params.attacker)
+            parent:Kill(nil, attacker)
         else
-            self:GetParent():SetHealth(new_health)
+            parent:SetHealth(new_health)
         end
     end
 end
@@ -298,7 +337,9 @@ function modifier_leon_e_lollipop:GetDisableHealing()
 end
 
 function modifier_leon_e_lollipop:GetModifierHealthBarPips()
-    return self:GetParent():GetMaxHealth()
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return 0 end
+    return parent:GetMaxHealth()
 end
 
 function modifier_leon_e_lollipop:GetAbsoluteNoDamageMagical()

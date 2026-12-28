@@ -160,7 +160,7 @@ function EnsureHeroSkinSwitcher(heroName, playerId)
 	const config = GetHeroSkinConfig(heroName);
 	const switcherRoot = DockHeroSkinSwitcherRoot();
 	const switcher = GetHeroSkinSwitcherPanel();
-	if (!config || !switcherRoot || !switcher) {
+	if (!config || !switcherRoot || !switcher || config.extraSkin) {
 		return;
 	}
 
@@ -221,7 +221,8 @@ function UpdateCustomHeroModel(hero_name, playerId)
 		return;
 	}
 
-	if (!IsSpecialHeroSkinEquippedForPlayer(playerId, hero_name)) {
+	const activeSkin = GetActiveHeroSkinOption(hero_name, playerId);
+	if (!activeSkin) {
 		if (IsPanelAlive(heroModelPanel)) {
 			heroModelPanel.DeleteAsync(0);
 		}
@@ -232,7 +233,7 @@ function UpdateCustomHeroModel(hero_name, playerId)
 
 	heroModelLoadout.style.visibility = "collapse";
 
-	const desiredUnit = config.previewUnit;
+	const desiredUnit = activeSkin.previewUnit;
 	const existing = strategyScreen.FindChildTraverse("custom_hero_model_panel");
 	if (existing) {
 		heroModelPanel = existing;

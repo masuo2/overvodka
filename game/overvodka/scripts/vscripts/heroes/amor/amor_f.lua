@@ -2,7 +2,9 @@ LinkLuaModifier("modifier_amor_f", "heroes/amor/amor_f", LUA_MODIFIER_MOTION_NON
 
 amor_f = class({})
 
-
+function amor_f:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/amor_sounds.vsndevts", ctx)
+end
 
 function amor_f:GetIntrinsicModifierName()
     return "modifier_amor_f"
@@ -33,6 +35,7 @@ function modifier_amor_f:OnRefresh()
 end
 
 function modifier_amor_f:AddCustomTransmitterData()
+    self._txData = self._txData or {}
     self._txData.ch = self._charges or 0
     self._txData.gt = self._gold_total or 0
     return self._txData
@@ -80,7 +83,9 @@ function modifier_amor_f:DeclareFunctions()
 end
 
 function modifier_amor_f:GetModifierOverrideAbilitySpecial(params)
-    if params.ability ~= self:GetAbility() then return 0 end
+    if not params or not params.ability or params.ability:IsNull() then return 0 end
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() or params.ability ~= ability then return 0 end
 
     local k = params.ability_special_value
     if k == "bonus_gold_owner_kill" or k == "bonus_gold_nearby_kill" then
@@ -90,7 +95,9 @@ function modifier_amor_f:GetModifierOverrideAbilitySpecial(params)
 end
 
 function modifier_amor_f:GetModifierOverrideAbilitySpecialValue(params)
-    if params.ability ~= self:GetAbility() then return end
+    if not params or not params.ability or params.ability:IsNull() then return end
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() or params.ability ~= ability then return end
 
     local k = params.ability_special_value
     if k ~= "bonus_gold_owner_kill" and k ~= "bonus_gold_nearby_kill" then return end
@@ -114,7 +121,11 @@ function modifier_amor_f:_GiveGold(amount)
     amount = math.floor(tonumber(amount) or 0)
     if amount <= 0 then return end
 
-    parent:ModifyGoldFiltered(amount, false, 0)
+    if parent.ModifyGoldFiltered then
+        parent:ModifyGoldFiltered(amount, false, 0)
+    else
+        parent:ModifyGold(amount, false, 0)
+    end
 
     local ply = parent:GetPlayerOwner()
     if ply then
@@ -138,8 +149,11 @@ function modifier_amor_f:OnDeath(event)
     if killer:GetTeamNumber() == victim:GetTeamNumber() then return end
     if not victim:IsRealHero() or victim:IsIllusion() then return end
 
-    local bonus_owner = self:GetAbility():GetSpecialValueFor("bonus_gold_owner_kill") or 0
-    local bonus_near = self:GetAbility():GetSpecialValueFor("bonus_gold_nearby_kill") or 0
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return end
+
+    local bonus_owner = ability:GetSpecialValueFor("bonus_gold_owner_kill") or 0
+    local bonus_near = ability:GetSpecialValueFor("bonus_gold_nearby_kill") or 0
 
     if killer == parent then
         self:_GiveGold(bonus_owner)
@@ -147,10 +161,11 @@ function modifier_amor_f:OnDeath(event)
         return
     end
 
-    if self.radius > 0 then
+    local radius = ability:GetSpecialValueFor("nearby_radius") or 0
+    if radius > 0 then
         local dv = victim:GetAbsOrigin() - parent:GetAbsOrigin()
         dv.z = 0
-        if dv:Length2D() <= self.radius then
+        if dv:Length2D() <= radius then
             if RandomInt(1, 2) == 1 then 
                 parent:EmitSound("amor_f")
             end

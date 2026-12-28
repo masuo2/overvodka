@@ -1,6 +1,124 @@
 .CustomHudRoot {
 	width: 100%;
 	height: 100%;
+	z-index: 1;
+}
+
+#DebugFacetPicker {
+	visibility: collapse;
+	width: 300px;
+	padding: 12px;
+	flow-children: down;
+	background-color: gradient(linear, 0% 0%, 70% 0%, from(#111111), to(#222222));
+	border: 1px solid #4e5155;
+	box-shadow: #000000aa 2px 2px 8px;
+	overflow: noclip;
+}
+
+#DebugFacetPicker.IsOpen {
+	visibility: visible;
+}
+
+.Minimized #DebugFacetPicker {
+	visibility: collapse;
+}
+
+#DebugFacetHeader {
+	width: 100%;
+	flow-children: right;
+	margin-bottom: 4px;
+}
+
+#DebugFacetHeader Label {
+	width: fill-parent-flow(1);
+	vertical-align: center;
+	color: #d8dade;
+	font-size: 16px;
+	letter-spacing: 1px;
+}
+
+#DebugFacetClose {
+	width: 22px;
+	height: 22px;
+	background-image: url("s2r://panorama/images/control_icons/x_close_png.vtex");
+	background-size: 14px;
+	background-position: center;
+	background-repeat: no-repeat;
+	wash-color: #a0a6ad;
+}
+
+#DebugFacetClose:hover {
+	wash-color: white;
+}
+
+#DebugFacetHeroName {
+	margin-bottom: 8px;
+	color: #a0a6ad;
+	font-size: 16px;
+}
+
+#DebugFacetButtons {
+	width: 270px;
+	flow-children: down;
+	padding: 2px;
+	overflow: noclip;
+}
+
+#DebugFacetButtons .OvervodkaFacetButton {
+	width: 266px;
+	height: 36px;
+	margin: 3px 0px;
+	border: 1px solid #4e5155;
+	border-radius: 0px;
+	background-color: #3e4144;
+	box-shadow: none;
+	pre-transform-scale2d: 1;
+	overflow: noclip;
+}
+
+#DebugFacetButtons .OvervodkaFacetButton:hover {
+	pre-transform-scale2d: 1;
+	background-color: #50545a;
+	brightness: 1.1;
+}
+
+#DebugFacetButtons .OvervodkaFacetButton:active {
+	pre-transform-scale2d: 1;
+	background-color: #7e94b1;
+}
+
+#DebugFacetButtons .OvervodkaFacetButton.FacetColorRed { border-left: 3px solid #a75c5c; }
+#DebugFacetButtons .OvervodkaFacetButton.FacetColorGreen { border-left: 3px solid #568d6c; }
+#DebugFacetButtons .OvervodkaFacetButton.FacetColorBlue { border-left: 3px solid #6286af; }
+#DebugFacetButtons .OvervodkaFacetButton.FacetColorPurple { border-left: 3px solid #9872ab; }
+#DebugFacetButtons .OvervodkaFacetButton.FacetColorYellow { border-left: 3px solid #ad9654; }
+#DebugFacetButtons .OvervodkaFacetButton.FacetColorGray { border-left: 3px solid #828a93; }
+
+#DebugFacetButtons .OvervodkaFacetGradient {
+	opacity: 0.08;
+}
+
+#DebugFacetButtons .OvervodkaFacetButtonContent {
+	width: 100%;
+	align: left center;
+	padding: 0px 8px;
+}
+
+#DebugFacetButtons .OvervodkaFacetIcon {
+	width: 20px;
+	height: 20px;
+	margin-right: 8px;
+	wash-color: #d8dade;
+	img-shadow: none;
+}
+
+#DebugFacetButtons .OvervodkaFacetLabel {
+	font-family: defaultFont;
+	font-weight: normal;
+	font-size: 16px;
+	color: #d8dade;
+	text-overflow: shrink;
+	text-shadow: none;
 }
 #DebugPanelRoot {
 	width: 100%;

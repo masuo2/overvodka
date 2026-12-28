@@ -366,11 +366,13 @@ function OvervodkaFacets:ApplyToHero(hero, facetName)
 	local playerID = hero:GetPlayerOwnerID()
 	local heroName = hero:GetUnitName()
 	local definition = self.definitions[heroName]
-	if playerID == nil or playerID < 0 or not definition then
+	local facetOverride = hero._overvodkaFacetOverride or hero._overvodkaDebugFacet
+	if not definition or ((playerID == nil or playerID < 0) and not facetOverride) then
 		return
 	end
 
-	local selection = self:EnsurePlayerSelection(playerID, heroName)
+	local selection = facetOverride and {heroName = heroName, facetName = facetOverride}
+		or self:EnsurePlayerSelection(playerID, heroName)
 	if not selection or selection.heroName ~= heroName then
 		return false
 	end
@@ -378,18 +380,21 @@ function OvervodkaFacets:ApplyToHero(hero, facetName)
 	if not facet then
 		return false
 	end
+	if hero._overvodkaFacetOverride and hero._overvodkaSelectedFacet == facet.name then
+		return true
+	end
 
 	if not hero._overvodkaFacetBaseAbilities then
 		hero._overvodkaFacetBaseAbilities = {}
 		for _, abilityIndex in ipairs(definition.managedIndices) do
-			local ability = hero:GetAbilityByIndex(abilityIndex)
+			local ability = self:FindAbilityAtIndex(hero, abilityIndex)
 			hero._overvodkaFacetBaseAbilities[abilityIndex] = IsValidHandle(ability) and ability:GetAbilityName() or false
 		end
 	end
 
 	local previousAbilities = {}
 	for _, abilityIndex in ipairs(definition.managedIndices) do
-		local ability = hero:GetAbilityByIndex(abilityIndex)
+		local ability = self:FindAbilityAtIndex(hero, abilityIndex)
 		previousAbilities[abilityIndex] = IsValidHandle(ability) and {
 			name = ability:GetAbilityName(), state = self:CaptureAbilityState(ability),
 		} or {}
@@ -412,7 +417,10 @@ function OvervodkaFacets:ApplyToHero(hero, facetName)
 				local applied, failure = self:SetAbilityAtIndex(hero, abilityIndex, previous.name)
 				if not applied then error(failure) end
 				if previous.state then
-					self:RestoreAbilityState(hero:GetAbilityByIndex(abilityIndex), previous.state)
+					local restoredAbility = self:FindAbilityAtIndex(hero, abilityIndex)
+					if IsValidHandle(restoredAbility) then
+						self:RestoreAbilityState(restoredAbility, previous.state)
+					end
 				end
 			end)
 			if not restored then
@@ -433,6 +441,23 @@ function OvervodkaFacets:ApplyToHero(hero, facetName)
 	return true
 end
 
+function OvervodkaFacets:FindAbilityAtIndex(hero, abilityIndex)
+	if not IsValidHandle(hero) or abilityIndex == nil then
+		return nil
+	end
+	local direct = hero:GetAbilityByIndex(abilityIndex)
+	if IsValidHandle(direct) and direct:GetAbilityIndex() == abilityIndex then
+		return direct
+	end
+	for index = 0, hero:GetAbilityCount() - 1 do
+		local ability = hero:GetAbilityByIndex(index)
+		if IsValidHandle(ability) and ability:GetAbilityIndex() == abilityIndex then
+			return ability
+		end
+	end
+	return nil
+end
+
 function OvervodkaFacets:RemoveAbilityAndIntrinsic(hero, ability)
 	if not IsValidHandle(ability) then
 		return
@@ -446,7 +471,7 @@ function OvervodkaFacets:RemoveAbilityAndIntrinsic(hero, ability)
 end
 
 function OvervodkaFacets:SetAbilityAtIndex(hero, abilityIndex, desiredName, autoLevel)
-	local current = hero:GetAbilityByIndex(abilityIndex)
+	local current = self:FindAbilityAtIndex(hero, abilityIndex)
 	local currentName = IsValidHandle(current) and current:GetAbilityName() or nil
 	local inheritedLevel = IsValidHandle(current) and current:GetLevel() or 0
 	local currentSlotCount = 0
@@ -457,7 +482,7 @@ function OvervodkaFacets:SetAbilityAtIndex(hero, abilityIndex, desiredName, auto
 			if indexedAbility == current then
 				currentSlotCount = currentSlotCount + 1
 			end
-			if currentName ~= "generic_hidden" and index ~= abilityIndex and IsValidHandle(indexedAbility) and indexedAbility:GetAbilityName() == currentName then
+			if currentName ~= "generic_hidden" and IsValidHandle(indexedAbility) and indexedAbility ~= current and indexedAbility:GetAbilityName() == currentName then
 				matchingNameOutsideTarget = true
 			end
 		end
@@ -500,7 +525,7 @@ function OvervodkaFacets:SetAbilityAtIndex(hero, abilityIndex, desiredName, auto
 	if desired:GetAbilityIndex() ~= abilityIndex then
 		desired:SetAbilityIndex(abilityIndex)
 	end
-	if desired:GetAbilityIndex() ~= abilityIndex or hero:GetAbilityByIndex(abilityIndex) ~= desired then
+	if desired:GetAbilityIndex() ~= abilityIndex then
 		local reason = string.format("%s was added at index %d instead of %d", desiredName, desired:GetAbilityIndex(), abilityIndex)
 		self:RemoveAbilityAndIntrinsic(hero, desired)
 		return false, reason
@@ -511,7 +536,10 @@ end
 
 function OvervodkaFacets:GetSkinProfileAbility(hero, entry)
 	if entry.index ~= nil then
-		return hero:GetAbilityByIndex(entry.index)
+		local byIndex = self:FindAbilityAtIndex(hero, entry.index)
+		if IsValidHandle(byIndex) then
+			return byIndex
+		end
 	end
 	local ability = hero:FindAbilityByName(entry.base)
 	if IsValidHandle(ability) then
@@ -749,7 +777,7 @@ function OvervodkaFacets:EnsureUpgradeGrantedAbilitiesSync(hero)
 		end
 
 		for _, abilityIndex in ipairs(definition.managedIndices) do
-			self:SyncUpgradeGrantedAbility(hero:GetAbilityByIndex(abilityIndex))
+			self:SyncUpgradeGrantedAbility(self:FindAbilityAtIndex(hero, abilityIndex))
 		end
 		return 0.5
 	end)
@@ -758,6 +786,10 @@ end
 function OvervodkaFacets:GetSelectedFacetForHero(hero)
 	if not IsValidHandle(hero) then
 		return nil
+	end
+	local facetOverride = hero._overvodkaFacetOverride or hero._overvodkaDebugFacet
+	if facetOverride then
+		return hero._overvodkaSelectedFacet or facetOverride
 	end
 	local playerID = hero:GetPlayerOwnerID()
 	local selection = playerID ~= nil and self.playerSelections[playerID] or nil

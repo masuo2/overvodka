@@ -39,7 +39,8 @@ function modifier_kolibri_ability_cdr:OnRefresh()
 end
 
 function modifier_kolibri_ability_cdr:GetModifierPercentageCooldown()
-    if self.parent and self.parent:PassivesDisabled() then return 0 end
+    if not self.parent or self.parent:IsNull() then return 0 end
+    if self.parent:PassivesDisabled() then return 0 end
     if not self.ability or self.ability:IsNull() then return 0 end
 
     local cdr = self.ability:GetSpecialValueFor("cdr") or 0
@@ -48,8 +49,10 @@ end
 
 function modifier_kolibri_ability_cdr:OnIntervalThink()
     if not IsServer() then return end
-    if not self.parent or self.parent:IsNull() then return end
-    if not self.ability or self.ability:IsNull() then return end
+    if not self.parent or self.parent:IsNull() or not self.ability or self.ability:IsNull() then
+        self:StartIntervalThink(-1)
+        return
+    end
 
     local timers = self.stack_timers
     if not timers or #timers == 0 then

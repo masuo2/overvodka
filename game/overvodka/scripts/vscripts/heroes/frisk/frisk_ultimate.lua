@@ -2,6 +2,7 @@ LinkLuaModifier("modifier_frisk_save_handler", "heroes/frisk/frisk_ultimate", LU
 LinkLuaModifier("modifier_frisk_save_evasion", "heroes/frisk/frisk_ultimate", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_frisk_save_anchor",  "heroes/frisk/frisk_ultimate", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_frisk_save_pulse_slow", "heroes/frisk/frisk_ultimate", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_frisk_r_alt_buff", "heroes/frisk/frisk_r_alt", LUA_MODIFIER_MOTION_NONE)
 
 frisk_ultimate = class({})
 
@@ -10,6 +11,9 @@ function frisk_ultimate:Precache(context)
     PrecacheResource("particle", "particles/econ/events/ti5/blink_dagger_end_lvl2_ti5.vpcf", context)
     PrecacheResource("model", "models/items/pedestals/pedestal_2/pedestal_2.vmdl", context)
     PrecacheResource("particle", "particles/heroes/frisk/frisk_ultimate_pulse.vpcf", context)
+    PrecacheResource("particle", "particles/econ/items/templar_assassin/ta_2022_immortal/ta_2022_immortal_trap_gold_explode.vpcf", context)
+    PrecacheResource("particle", "particles/units/heroes/hero_omniknight/omniknight_repel_buff.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/frisk_sounds.vsndevts", context)
     PrecacheUnitByNameSync("npc_frisk_save", context)
 end
 
@@ -32,7 +36,8 @@ local function DoSavedPulse(caster, ability, origin)
     local slow_dur  = ability:GetSpecialValueFor("pulse_slow_duration")
 
     local pos = origin or caster:GetAbsOrigin()
-    local damage = base + (caster:GetIntellect(false)) * int_mult / 100
+    local caster_int = (caster.GetIntellect and caster:GetIntellect(false)) or 0
+    local damage = base + caster_int * int_mult / 100
 
     local p = ParticleManager:CreateParticle("particles/heroes/frisk/frisk_ultimate_pulse.vpcf", PATTACH_ABSORIGIN, caster)
     ParticleManager:SetParticleControl(p, 0, pos)
@@ -49,7 +54,7 @@ local function DoSavedPulse(caster, ability, origin)
         DOTA_UNIT_TARGET_FLAG_NONE, FIND_ANY_ORDER, false
     )
     for _, enemy in ipairs(enemies) do
-        if enemy and not enemy:IsNull() and not enemy:IsInvulnerable() then
+        if enemy and not enemy:IsNull() and enemy:IsAlive() and not enemy:IsInvulnerable() then
             enemy:AddNewModifier(
                 caster,
                 ability,
@@ -89,6 +94,8 @@ local function ApplyInspireFromSave(caster, source_ability, duration)
         end
     end
     local e = caster:FindAbilityByName("frisk_r_alt")
+    if e and e:IsNull() then e = nil end
+    if source_ability and source_ability:IsNull() then source_ability = nil end
 
     local magic_res = (e and e:GetSpecialValueFor("magic_resist_pct")) or 60
     local base_str  = (e and e:GetSpecialValueFor("bonus_str"))       or 7
@@ -152,15 +159,21 @@ function frisk_ultimate:OnSpellStart()
             buff:SetStackCount(math.min(evasion_max, cur + evasion))
         end
 
-        anchor:ForceKill(false)
+        if anchor and not anchor:IsNull() and anchor:IsAlive() then
+            anchor:ForceKill(false)
+        end
         caster._frisk_save_anchor = nil
         return
     end
 
     local pos = caster:GetAbsOrigin()
     local unit = CreateUnitByName("npc_frisk_save", pos, false, caster, caster, caster:GetTeamNumber())
+    if not unit or unit:IsNull() then return end
     unit:SetOwner(caster)
-    unit:SetControllableByPlayer(caster:GetPlayerOwnerID(), true)
+    local player_id = caster:GetPlayerOwnerID()
+    if player_id and player_id >= 0 then
+        unit:SetControllableByPlayer(player_id, true)
+    end
     unit:AddNewModifier(caster, self, "modifier_frisk_save_anchor", {
         caster_eidx = caster:entindex(),
         hp = caster:GetHealth(),
@@ -185,18 +198,20 @@ end
 
 function modifier_frisk_save_handler:OnDeath(event)
     if not IsServer() then return end
-    if event.unit ~= self:GetParent() then return end
-
     local caster = self:GetParent()
+    if not caster or caster:IsNull() or caster:IsIllusion() then return end
+    if event.unit ~= caster then return end
+
     local anchor = caster._frisk_save_anchor
     self._should_return_on_respawn = (anchor and not anchor:IsNull() and anchor:IsAlive()) or false
 end
 
 function modifier_frisk_save_handler:OnRespawn(event)
     if not IsServer() then return end
-    if event.unit ~= self:GetParent() then return end
-
     local caster = self:GetParent()
+    if not caster or caster:IsNull() or caster:IsIllusion() then return end
+    if event.unit ~= caster then return end
+
     if not self._should_return_on_respawn then return end
 
     local anchor = caster._frisk_save_anchor
@@ -220,18 +235,19 @@ function modifier_frisk_save_handler:OnRespawn(event)
             caster:SetHealth(target_hp)
             caster:SetMana(target_mana)
         end
-        if self:GetAbility():GetSpecialValueFor("pulse_radius") > 0 then
-            DoSavedPulse(caster, self:GetAbility(), pos)
+        local ability = self:GetAbility()
+        if ability and ability:IsNull() then ability = nil end
+        if ability and ability:GetSpecialValueFor("pulse_radius") > 0 then
+            DoSavedPulse(caster, ability, pos)
         end
         if caster:HasTalent("special_bonus_unique_frisk_7") then
-            ApplyInspireFromSave(caster, self:GetAbility(), 3.0)
+            ApplyInspireFromSave(caster, ability, 3.0)
         end
         local buff = caster:FindModifierByName("modifier_frisk_save_evasion")
         if not buff then
-            buff = caster:AddNewModifier(caster, self:GetAbility(), "modifier_frisk_save_evasion", {})
+            buff = caster:AddNewModifier(caster, ability, "modifier_frisk_save_evasion", {})
         end
         if buff then
-            local ability = self.GetAbility and self:GetAbility() or nil
             local evasion_max = (ability and ability:GetSpecialValueFor("evasion_max")) or 60
             local evasion     = (ability and ability:GetSpecialValueFor("evasion_per_stack")) or 2
 
@@ -250,8 +266,21 @@ function modifier_frisk_save_evasion:IsPurgable() return false end
 function modifier_frisk_save_evasion:RemoveOnDeath() return false end
 
 function modifier_frisk_save_evasion:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.evasion_max = ability:GetSpecialValueFor("evasion_max")
+    else
+        self.evasion_max = self.evasion_max or 60
+    end
     if not IsServer() then return end
     if self:GetStackCount() == 0 then self:SetStackCount(0) end
+end
+
+function modifier_frisk_save_evasion:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.evasion_max = ability:GetSpecialValueFor("evasion_max")
+    end
 end
 
 function modifier_frisk_save_evasion:DeclareFunctions()
@@ -260,7 +289,7 @@ end
 
 function modifier_frisk_save_evasion:GetModifierEvasion_Constant()
     local ability = self:GetAbility()
-    local cap = (ability and ability:GetSpecialValueFor("evasion_max")) or (self.evasion_max or 60)
+    local cap = (ability and not ability:IsNull() and ability:GetSpecialValueFor("evasion_max")) or (self.evasion_max or 60)
     local stacks = self:GetStackCount() or 0
     return math.min(cap, stacks)
 end
@@ -273,19 +302,23 @@ function modifier_frisk_save_anchor:IsPurgable() return false end
 
 function modifier_frisk_save_anchor:OnCreated(kv)
     if not IsServer() then return end
-    self._caster = EntIndexToHScript(kv.caster_eidx or -1)
     local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    self._caster = (kv and kv.caster_eidx and EntIndexToHScript(kv.caster_eidx)) or self:GetCaster()
     local pos = GetGroundPosition(parent:GetAbsOrigin(), parent)
 
     self._pedestal = SpawnEntityFromTableSynchronous("prop_dynamic", {
         model = "models/items/pedestals/pedestal_2/pedestal_2.vmdl"
     })
-    self._pedestal:SetAbsOrigin(pos)
-    self._pedestal:SetModelScale(1.0)
-    self._pedestal:FollowEntity(parent, false)
+    if self._pedestal and not self._pedestal:IsNull() then
+        self._pedestal:SetAbsOrigin(pos)
+        self._pedestal:SetModelScale(1.0)
+        self._pedestal:FollowEntity(parent, false)
+    end
 
-    self.saved_hp   = tonumber(kv.hp)   or (self._caster and self._caster:GetHealth() or 1)
-    self.saved_mana = tonumber(kv.mana) or (self._caster and self._caster:GetMana()   or 0)
+    local valid_caster = self._caster and not self._caster:IsNull()
+    self.saved_hp   = tonumber(kv and kv.hp)   or (valid_caster and self._caster:GetHealth() or 1)
+    self.saved_mana = tonumber(kv and kv.mana) or (valid_caster and self._caster:GetMana()   or 0)
     self:StartIntervalThink(0.5)
     self:OnIntervalThink()
 end
@@ -293,9 +326,10 @@ end
 function modifier_frisk_save_anchor:OnIntervalThink()
     if not IsServer() then return end
     local parent = self:GetParent()
-    if not parent or parent:IsNull() then return end
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
 
-    if not self:GetAbility() or self:GetAbility():IsNull()
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull()
        or not self._caster or self._caster:IsNull() then
         self:Destroy()
         return
@@ -338,14 +372,20 @@ function modifier_frisk_save_anchor:OnDestroy()
     end
 
     local parent = self:GetParent()
-    local p = ParticleManager:CreateParticle("particles/econ/items/templar_assassin/ta_2022_immortal/ta_2022_immortal_trap_gold_explode.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
-    ParticleManager:SetParticleControl(p, 0, parent:GetAbsOrigin())
-    ParticleManager:ReleaseParticleIndex(p)
-    if self._caster and not self._caster:IsNull() and self._caster._frisk_save_anchor == parent then
-        self._caster._frisk_save_anchor = nil
-    end
     if parent and not parent:IsNull() then
-        UTIL_Remove(parent)
+        local pos = parent:GetAbsOrigin()
+        local p = ParticleManager:CreateParticle("particles/econ/items/templar_assassin/ta_2022_immortal/ta_2022_immortal_trap_gold_explode.vpcf", PATTACH_WORLDORIGIN, nil)
+        ParticleManager:SetParticleControl(p, 0, pos)
+        ParticleManager:ReleaseParticleIndex(p)
+        if self._caster and not self._caster:IsNull() and self._caster._frisk_save_anchor == parent then
+            self._caster._frisk_save_anchor = nil
+        end
+        parent:AddNoDraw()
+        Timers:CreateTimer(FrameTime(), function()
+            if parent and not parent:IsNull() then
+                UTIL_Remove(parent)
+            end
+        end)
     end
 end
 
@@ -357,6 +397,7 @@ frisk_save_destroy = class({})
 function frisk_save_destroy:OnSpellStart()
     if not IsServer() then return end
     local parent = self:GetCaster()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
     parent:ForceKill(false)
 end
 
@@ -367,7 +408,12 @@ function modifier_frisk_save_pulse_slow:IsPurgable() return true end
 function modifier_frisk_save_pulse_slow:IsDebuff() return true end
 
 function modifier_frisk_save_pulse_slow:OnCreated()
-    if not IsServer() then return end
+    local ability = self:GetAbility()
+    self.slow_pct = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("pulse_slow_pct") or 0
+end
+
+function modifier_frisk_save_pulse_slow:OnRefresh()
+    self:OnCreated()
 end
 
 function modifier_frisk_save_pulse_slow:DeclareFunctions()
@@ -375,5 +421,5 @@ function modifier_frisk_save_pulse_slow:DeclareFunctions()
 end
 
 function modifier_frisk_save_pulse_slow:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("pulse_slow_pct")
+    return self.slow_pct or 0
 end

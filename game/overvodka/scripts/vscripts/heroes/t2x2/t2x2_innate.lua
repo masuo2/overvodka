@@ -28,17 +28,28 @@ function modifier_t2x2_innate:DeclareFunctions()
 end
 
 function modifier_t2x2_innate:GetModifierPreAttack_BonusDamage()
-    return self:GetParent():GetLevel() * self:GetAbility():GetSpecialValueFor("lvl_damage")
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not parent or parent:IsNull() or not ability or ability:IsNull() then return 0 end
+    return parent:GetLevel() * ability:GetSpecialValueFor("lvl_damage")
 end
 
 function modifier_t2x2_innate:GetModifierStatusResistance()
-    return self:GetParent():GetLevel() * self:GetAbility():GetSpecialValueFor("lvl_status_resistance")
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not parent or parent:IsNull() or not ability or ability:IsNull() then return 0 end
+    return parent:GetLevel() * ability:GetSpecialValueFor("lvl_status_resistance")
 end
 
 function modifier_t2x2_innate:GetModifierModelScale()
-    return self:GetParent():GetLevel() * 2
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return 0 end
+    return parent:GetLevel() * 2
 end
 
 function modifier_t2x2_innate:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetParent():GetLevel() * self:GetAbility():GetSpecialValueFor("lvl_slow")
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not parent or parent:IsNull() or not ability or ability:IsNull() then return 0 end
+    return parent:GetLevel() * ability:GetSpecialValueFor("lvl_slow")
 end

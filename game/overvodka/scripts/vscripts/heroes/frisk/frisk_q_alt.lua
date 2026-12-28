@@ -5,11 +5,12 @@ frisk_q_alt = class({})
 function frisk_q_alt:Precache(ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_dazzle/dazzle_lucky_charm.vpcf", ctx)
     PrecacheResource("particle", "particles/heroes/frisk/frisk_q_alt_charm.vpcf", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/frisk_sounds.vsndevts", ctx)
 end
 
 function frisk_q_alt:GetBehavior()
     local caster = self:GetCaster()
-    if caster and caster:HasShard() then
+    if caster and not caster:IsNull() and caster:HasShard() then
         return DOTA_ABILITY_BEHAVIOR_POINT + DOTA_ABILITY_BEHAVIOR_AOE + DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE
     end
     return DOTA_ABILITY_BEHAVIOR_UNIT_TARGET + DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE
@@ -17,7 +18,7 @@ end
 
 function frisk_q_alt:GetAOERadius()
     local caster = self:GetCaster()
-    if caster and caster:HasShard() then
+    if caster and not caster:IsNull() and caster:HasShard() then
         local r = self:GetSpecialValueFor("shard_radius")
         return (r ~= 0 and r) or 300
     end
@@ -42,7 +43,7 @@ function frisk_q_alt:OnSpellStart()
 
         local base_dur = self:GetSpecialValueFor("duration")
         for _,enemy in ipairs(enemies) do
-            if enemy and enemy:IsAlive() and not enemy:IsMagicImmune() then
+            if enemy and not enemy:IsNull() and enemy:IsAlive() and not enemy:IsMagicImmune() then
                 local dur = base_dur * (1 - enemy:GetStatusResistance())
                 enemy:AddNewModifier(caster, self, "modifier_frisk_q_alt_charm", { duration = dur, undispellable = 1 })
             end
@@ -51,7 +52,7 @@ function frisk_q_alt:OnSpellStart()
         return
     end
     local target  = self:GetCursorTarget()
-    if not target or target:IsNull() then return end
+    if not target or target:IsNull() or not target:IsAlive() then return end
 
     if target.TriggerSpellAbsorb and target:TriggerSpellAbsorb(self) then
         return
@@ -74,32 +75,65 @@ function modifier_frisk_q_alt_charm:GetEffectName() return "particles/heroes/fri
 function modifier_frisk_q_alt_charm:GetEffectAttachType() return PATTACH_ABSORIGIN_FOLLOW end
 
 function modifier_frisk_q_alt_charm:OnCreated(kv)
+    local ability = self:GetAbility()
+    self.ms_bonus = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("movespeed_bonus_pct") or 0
     if not IsServer() then
-        self.undispellable = kv.undispellable or 0
+        self.undispellable = tonumber(kv and kv.undispellable) or 0
         return
     end
-    self.undispellable = kv.undispellable or 0
+    local parent = self:GetParent()
+    local caster = self:GetCaster()
+    if not parent or parent:IsNull() then return end
+    self.undispellable = tonumber(kv and kv.undispellable) or 0
     self.move_tick   = 0.10
-    self.interval    = self:GetAbility():GetSpecialValueFor("interval")
-    self.dps         = self:GetAbility():GetSpecialValueFor("damage") + self:GetAbility():GetSpecialValueFor("int_damage") * self:GetCaster():GetIntellect(false) * 0.01
+    local valid_ability = ability and not ability:IsNull()
+    self.interval    = (valid_ability and ability:GetSpecialValueFor("interval")) or 0.5
+    if self.interval <= 0 then self.interval = 0.5 end
+    local base_dps   = (valid_ability and ability:GetSpecialValueFor("damage")) or 0
+    local int_pct    = (valid_ability and ability:GetSpecialValueFor("int_damage")) or 0
+    local caster_int = (caster and not caster:IsNull() and caster.GetIntellect) and caster:GetIntellect(false) or 0
+    self.dps         = base_dps + int_pct * caster_int * 0.01
     self._acc        = 0
 
-    self.parent_acq_old = self:GetParent():GetAcquisitionRange()
-    self:GetParent():SetAcquisitionRange(0)
-    local p = ParticleManager:CreateParticle("particles/units/heroes/hero_dazzle/dazzle_lucky_charm.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControlEnt(p, 0, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_hitloc", self:GetParent():GetAbsOrigin(), true)
-    ParticleManager:SetParticleControlEnt(p, 1, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_hitloc", self:GetParent():GetAbsOrigin(), true)
+    self.parent_acq_old = parent:GetAcquisitionRange()
+    parent:SetAcquisitionRange(0)
+    local p = ParticleManager:CreateParticle("particles/units/heroes/hero_dazzle/dazzle_lucky_charm.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControlEnt(p, 0, parent, PATTACH_POINT_FOLLOW, "attach_hitloc", parent:GetAbsOrigin(), true)
+    ParticleManager:SetParticleControlEnt(p, 1, parent, PATTACH_POINT_FOLLOW, "attach_hitloc", parent:GetAbsOrigin(), true)
     self:AddParticle(p, false, false, -1, false, false)
     self:StartIntervalThink(self.move_tick)
 end
 
+function modifier_frisk_q_alt_charm:OnRefresh(kv)
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.ms_bonus = ability:GetSpecialValueFor("movespeed_bonus_pct")
+    end
+    if not IsServer() then
+        self.undispellable = tonumber(kv and kv.undispellable) or self.undispellable or 0
+        return
+    end
+    self.undispellable = tonumber(kv and kv.undispellable) or self.undispellable or 0
+    local valid_ability = ability and not ability:IsNull()
+    if valid_ability then
+        self.interval = ability:GetSpecialValueFor("interval")
+        if not self.interval or self.interval <= 0 then self.interval = 0.5 end
+        local caster = self:GetCaster()
+        local caster_int = (caster and not caster:IsNull() and caster.GetIntellect) and caster:GetIntellect(false) or 0
+        self.dps = ability:GetSpecialValueFor("damage") + ability:GetSpecialValueFor("int_damage") * caster_int * 0.01
+    end
+end
+
 function modifier_frisk_q_alt_charm:OnDestroy()
     if not IsServer() then return end
-    if self.parent_acq_old ~= nil and not self:GetParent():IsNull() then
-        self:GetParent():SetAcquisitionRange(self.parent_acq_old)
-    end
-    if self:GetParent() and not self:GetParent():IsNull() and self:GetParent():IsAlive() then
-        self:GetParent():Stop()
+    local parent = self:GetParent()
+    if parent and not parent:IsNull() then
+        if self.parent_acq_old ~= nil then
+            parent:SetAcquisitionRange(self.parent_acq_old)
+        end
+        if parent:IsAlive() then
+            parent:Stop()
+        end
     end
 end
 
@@ -108,11 +142,11 @@ function modifier_frisk_q_alt_charm:OnIntervalThink()
     local caster = self:GetCaster()
     local parent = self:GetParent()
 
-    if not caster or caster:IsNull() then
+    if not parent or parent:IsNull() or not parent:IsAlive() then
         self:Destroy()
         return
     end
-    if not caster:IsAlive() then
+    if not caster or caster:IsNull() or not caster:IsAlive() then
         self:Destroy()
         return
     end
@@ -123,12 +157,14 @@ function modifier_frisk_q_alt_charm:OnIntervalThink()
     if self._acc + 1e-6 >= self.interval then
         self._acc = self._acc - self.interval
         local per_tick = self.dps * self.interval
+        local ability = self:GetAbility()
+        if ability and ability:IsNull() then ability = nil end
         ApplyDamage({
             victim = parent,
             attacker = caster,
             damage = per_tick,
             damage_type = DAMAGE_TYPE_MAGICAL,
-            ability = self:GetAbility()
+            ability = ability
         })
     end
 end
@@ -151,5 +187,5 @@ function modifier_frisk_q_alt_charm:DeclareFunctions()
 end
 
 function modifier_frisk_q_alt_charm:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("movespeed_bonus_pct")
+    return self.ms_bonus or 0
 end

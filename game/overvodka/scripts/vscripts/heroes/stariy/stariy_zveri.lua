@@ -13,14 +13,16 @@ function stariy_zveri:OnSpellStart()
 	if not IsServer() then return end
 	local caster = self:GetCaster()
 	local target = self:GetCursorTarget()
-	self.chance = RandomInt(1,4)
-	if self.chance == 1 then
+	if not caster or caster:IsNull() or not target or target:IsNull() then return end
+	local chance = RandomInt(1, 4)
+	self.chance = chance
+	if chance == 1 then
 		EmitSoundOn( "borsh", caster )
-	elseif self.chance == 2 then
+	elseif chance == 2 then
 		EmitSoundOn( "veter", caster )
-	elseif self.chance == 3 then
+	elseif chance == 3 then
 		EmitSoundOn( "kitaec", caster )
-	elseif self.chance == 4 then
+	elseif chance == 4 then
 		EmitSoundOn( "ptichki", caster )
 	end
 	local info = {
@@ -31,27 +33,34 @@ function stariy_zveri:OnSpellStart()
 		iMoveSpeed = 600,
 		bDodgeable = true,
 		bProvidesVision = false,
+		ExtraData = {
+			chance = chance,
+		},
 	}
 	ProjectileManager:CreateTrackingProjectile(info)
 end
 
-function stariy_zveri:OnProjectileHit(target, location)
-	if not target then return end
-	if target:TriggerSpellAbsorb(self) then return end
+function stariy_zveri:OnProjectileHit_ExtraData(target, location, extraData)
+	if not IsServer() then return end
+	if not target or target:IsNull() or not target:IsAlive() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+	if target:TriggerSpellAbsorb(self) then return end
+	local chance = (extraData and extraData.chance) or self.chance or RandomInt(1, 4)
 	local damage = self:GetSpecialValueFor("damage")
 	local disarm_duration = self:GetSpecialValueFor("disarm_duration")
 	local hex_duration = self:GetSpecialValueFor("hex_duration")
 	local stun_duration = self:GetSpecialValueFor("stun_duration")
 	local silence_duration = self:GetSpecialValueFor("silence_duration")
-	if self.chance == 1 then
-		target:AddNewModifier( target, self, "modifier_stariy_disarmed", { duration = disarm_duration * (1 - target:GetStatusResistance()) })
-	elseif self.chance == 2 then
-		target:AddNewModifier( target, self, "modifier_stariy_silenced", { duration = silence_duration * (1 - target:GetStatusResistance()) })
-	elseif self.chance == 3 then
-		target:AddNewModifier( target, self, "modifier_generic_stunned_lua", { duration = stun_duration })	
-	elseif self.chance == 4 then
-		target:AddNewModifier( target, self, "modifier_shadow_shaman_voodoo", { duration = hex_duration * (1 - target:GetStatusResistance()) })
+	local status_resist = target:GetStatusResistance()
+	if chance == 1 then
+		target:AddNewModifier( caster, self, "modifier_stariy_disarmed", { duration = disarm_duration * (1 - status_resist) })
+	elseif chance == 2 then
+		target:AddNewModifier( caster, self, "modifier_stariy_silenced", { duration = silence_duration * (1 - status_resist) })
+	elseif chance == 3 then
+		target:AddNewModifier( caster, self, "modifier_generic_stunned_lua", { duration = stun_duration })
+	elseif chance == 4 then
+		target:AddNewModifier( caster, self, "modifier_shadow_shaman_voodoo", { duration = hex_duration * (1 - status_resist) })
 	end
 	ApplyDamage({victim = target, attacker = caster, damage = damage, damage_type = DAMAGE_TYPE_PURE, ability = self})
 end

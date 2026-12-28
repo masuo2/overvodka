@@ -15,13 +15,18 @@ function modifier_azazin_innate:IsHidden() return true end
 function modifier_azazin_innate:IsPurgable() return false end
 
 function modifier_azazin_innate:OnCreated( kv )
-	self.mana_break = self:GetAbility():GetSpecialValueFor( "mana_per_hit" )
-	self.mana_damage_pct = self:GetAbility():GetSpecialValueFor( "damage_per_burn" )
+	self:UpdateValues()
 end
 
 function modifier_azazin_innate:OnRefresh( kv )
-	self.mana_break = self:GetAbility():GetSpecialValueFor( "mana_per_hit" )
-	self.mana_damage_pct = self:GetAbility():GetSpecialValueFor( "damage_per_burn" )
+	self:UpdateValues()
+end
+
+function modifier_azazin_innate:UpdateValues()
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return end
+	self.mana_break = ability:GetSpecialValueFor( "mana_per_hit" )
+	self.mana_damage_pct = ability:GetSpecialValueFor( "damage_per_burn" )
 end
 
 function modifier_azazin_innate:DeclareFunctions()
@@ -31,26 +36,34 @@ function modifier_azazin_innate:DeclareFunctions()
 end
 
 function modifier_azazin_innate:GetModifierProcAttack_BonusDamage_Physical( params )
-	if IsServer() and (not self:GetParent():PassivesDisabled()) then
-		local target = params.target
-		local result = UnitFilter(
-			target,
-			DOTA_UNIT_TARGET_TEAM_ENEMY,
-			DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_CREEP,
-			DOTA_UNIT_TARGET_FLAG_MANA_ONLY,
-			self:GetParent():GetTeamNumber()
-		)
-		if result == UF_SUCCESS then
-			local mana_burn =  math.min( target:GetMana(), self.mana_break )
-			target:Script_ReduceMana( mana_burn, self:GetAbility() )
-			self:PlayEffects( target )
-			return mana_burn * self.mana_damage_pct
-		end
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or parent:PassivesDisabled() then return end
+	local target = params.target
+	if not target or target:IsNull() or not target:IsAlive() then return end
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return end
 
+	local result = UnitFilter(
+		target,
+		DOTA_UNIT_TARGET_TEAM_ENEMY,
+		DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_CREEP,
+		DOTA_UNIT_TARGET_FLAG_MANA_ONLY,
+		parent:GetTeamNumber()
+	)
+	if result == UF_SUCCESS then
+		local mana_break = ability:GetSpecialValueFor( "mana_per_hit" )
+		local mana_damage_pct = ability:GetSpecialValueFor( "damage_per_burn" )
+		local mana_burn = math.min( target:GetMana(), mana_break )
+		if mana_burn <= 0 then return end
+		target:Script_ReduceMana( mana_burn, ability )
+		self:PlayEffects( target )
+		return mana_burn * mana_damage_pct
 	end
 end
 
 function modifier_azazin_innate:PlayEffects( target )
+	if not target or target:IsNull() then return end
 	local particle_cast = "particles/econ/items/antimage/antimage_weapon_basher_ti5/am_manaburn_basher_ti_5.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN, target )
 	ParticleManager:ReleaseParticleIndex( effect_cast )

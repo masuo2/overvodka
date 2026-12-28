@@ -12,15 +12,14 @@ end
 function litvin_bledina:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     EmitSoundOn("bledina", caster)
 
     local dur = self:GetSpecialValueFor("duration")
     local add = self:GetSpecialValueFor("max_attacks")
+    if dur <= 0 or add <= 0 then return end
 
-    if not caster:HasModifier("modifier_litvin_bledina") then
-        caster:AddNewModifier(caster, self, "modifier_litvin_bledina", {})
-    end
-
+    caster:AddNewModifier(caster, self, "modifier_litvin_bledina", {})
     caster:AddNewModifier(caster, self, "modifier_litvin_bledina_stack", { duration = dur, stacks = add })
 end
 
@@ -30,7 +29,8 @@ modifier_litvin_bledina = class({})
 function modifier_litvin_bledina:IsPurgable() return false end
 
 function modifier_litvin_bledina:OnCreated()
-    self.bat = self:GetAbility():GetSpecialValueFor("bat")
+    local ability = self:GetAbility()
+    self.bat = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("bat") or 1.2
     if not IsServer() then return end
 
     if (self:GetStackCount() or 0) < 0 then
@@ -39,6 +39,30 @@ function modifier_litvin_bledina:OnCreated()
 
     self:PlayEffects1()
     self:RecalcDuration()
+end
+
+function modifier_litvin_bledina:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.bat = ability:GetSpecialValueFor("bat")
+    end
+end
+
+function modifier_litvin_bledina:OnDestroy()
+    if not IsServer() then return end
+    self._destroying = true
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+
+    local packs = parent:FindAllModifiersByName("modifier_litvin_bledina_stack")
+    if packs then
+        for _, m in pairs(packs) do
+            if m and not m:IsNull() then
+                m:SetStackCount(0)
+                m:Destroy()
+            end
+        end
+    end
 end
 
 function modifier_litvin_bledina:DeclareFunctions()
@@ -52,13 +76,14 @@ end
 
 function modifier_litvin_bledina:OnAttack(params)
     if not IsServer() then return end
-    if params.attacker ~= self:GetParent() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    if not params or params.attacker ~= parent then return end
     if (self:GetStackCount() or 0) <= 0 then
         self:Destroy()
         return
     end
 
-    local parent = self:GetParent()
     local packs = parent:FindAllModifiersByName("modifier_litvin_bledina_stack")
     if not packs or #packs == 0 then
         self:SetStackCount(0)
@@ -84,14 +109,20 @@ function modifier_litvin_bledina:OnAttack(params)
     if s <= 0 then
         best:SetStackCount(0)
         best:Destroy()
-        self:RecalcDuration()
+        if self:IsNull() then return end
     else
         best:SetStackCount(s)
     end
 
-    self:SetStackCount((self:GetStackCount() or 0) - 1)
-    if (self:GetStackCount() or 0) <= 0 then
+    local new_total = (self:GetStackCount() or 0) - 1
+    if new_total <= 0 then
+        self:SetStackCount(0)
         self:Destroy()
+    else
+        self:SetStackCount(new_total)
+        if s <= 0 then
+            self:RecalcDuration()
+        end
     end
 end
 
@@ -124,7 +155,7 @@ end
 
 
 function modifier_litvin_bledina:GetModifierBaseAttackTimeConstant()
-	return self.bat
+	return self.bat or 1.2
 end
 
 function modifier_litvin_bledina:GetModifierAttackSpeedBonus_Constant()
@@ -132,17 +163,23 @@ function modifier_litvin_bledina:GetModifierAttackSpeedBonus_Constant()
 end
 
 function modifier_litvin_bledina:GetModifierProcAttack_Feedback( params )
-	self:PlayEffects2( self:GetParent(), params.target )
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	if not params or not params.target or params.target:IsNull() then return end
+	self:PlayEffects2( parent, params.target )
 end
 
 function modifier_litvin_bledina:PlayEffects1()
-	local effect_cast = ParticleManager:CreateParticle( "particles/units/heroes/hero_marci/marci_unleash_buff.vpcf", PATTACH_POINT_FOLLOW, self:GetParent() )
-	ParticleManager:SetParticleControlEnt( effect_cast, 1, self:GetParent(), PATTACH_POINT_FOLLOW, "eye_l", Vector(0,0,0), true )
-	ParticleManager:SetParticleControlEnt( effect_cast, 2, self:GetParent(), PATTACH_POINT_FOLLOW, "eye_r", Vector(0,0,0), true )
-	ParticleManager:SetParticleControlEnt( effect_cast, 3, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_attack1", Vector(0,0,0), true )
-	ParticleManager:SetParticleControlEnt( effect_cast, 4, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_attack2", Vector(0,0,0), true )
-	ParticleManager:SetParticleControlEnt( effect_cast, 5, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_attack1", Vector(0,0,0), true )
-	ParticleManager:SetParticleControlEnt( effect_cast, 6, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_attack2", Vector(0,0,0), true )
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	local effect_cast = ParticleManager:CreateParticle( "particles/units/heroes/hero_marci/marci_unleash_buff.vpcf", PATTACH_POINT_FOLLOW, parent )
+	ParticleManager:SetParticleControlEnt( effect_cast, 1, parent, PATTACH_POINT_FOLLOW, "eye_l", Vector(0,0,0), true )
+	ParticleManager:SetParticleControlEnt( effect_cast, 2, parent, PATTACH_POINT_FOLLOW, "eye_r", Vector(0,0,0), true )
+	ParticleManager:SetParticleControlEnt( effect_cast, 3, parent, PATTACH_POINT_FOLLOW, "attach_attack1", Vector(0,0,0), true )
+	ParticleManager:SetParticleControlEnt( effect_cast, 4, parent, PATTACH_POINT_FOLLOW, "attach_attack2", Vector(0,0,0), true )
+	ParticleManager:SetParticleControlEnt( effect_cast, 5, parent, PATTACH_POINT_FOLLOW, "attach_attack1", Vector(0,0,0), true )
+	ParticleManager:SetParticleControlEnt( effect_cast, 6, parent, PATTACH_POINT_FOLLOW, "attach_attack2", Vector(0,0,0), true )
 	self:AddParticle( effect_cast, false, false, -1, false, false )
 end
 
@@ -165,6 +202,10 @@ function modifier_litvin_bledina_stack:OnCreated(kv)
     if not IsServer() then return end
 
     local parent = self:GetParent()
+    if not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
     local add = 0
     if kv and kv.stacks ~= nil then
         add = tonumber(kv.stacks) or 0
@@ -190,20 +231,17 @@ function modifier_litvin_bledina_stack:OnDestroy()
     local parent = self:GetParent()
     if not parent or parent:IsNull() or not IsValidEntity(parent) then return end
 
+    local main = parent:FindModifierByName("modifier_litvin_bledina")
+    if not main or main:IsNull() or main._destroying then return end
+
     local left = math.max(0, self:GetStackCount() or 0)
     if left <= 0 then
-        local main = parent:FindModifierByName("modifier_litvin_bledina")
-		if main and (not main:IsNull()) then
-			main:RecalcDuration()
-		end
-        if main and (not main:IsNull()) and (main:GetStackCount() or 0) <= 0 then
+        main:RecalcDuration()
+        if (main:GetStackCount() or 0) <= 0 then
             main:Destroy()
         end
         return
     end
-
-    local main = parent:FindModifierByName("modifier_litvin_bledina")
-    if not main or main:IsNull() then return end
 
     local new_total = (main:GetStackCount() or 0) - left
     if new_total < 0 then new_total = 0 end
@@ -211,5 +249,7 @@ function modifier_litvin_bledina_stack:OnDestroy()
 
     if new_total <= 0 then
         main:Destroy()
+    else
+        main:RecalcDuration()
     end
 end

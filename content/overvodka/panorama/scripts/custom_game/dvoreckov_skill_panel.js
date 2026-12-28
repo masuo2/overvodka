@@ -46,11 +46,32 @@ function AttachButtonToHud() {
     CustomSkillPanelButton.SetParent(ultimatePanel);
 }
 
+function UpdateAghanimStatus(isDvoreckov) {
+    const abilities = GetDotaHud().FindChildTraverse("abilities");
+    if (!abilities) return;
+
+    const row = abilities.GetParent();
+    const standard = row.FindChild("AghsStatusContainer");
+    const invoker = row.FindChild("InvokerAghsStatusContainer");
+    if (!standard || !invoker) return;
+
+    if (isDvoreckov) {
+        standard.style.visibility = "visible";
+        invoker.style.visibility = "collapse";
+    } else {
+        standard.ClearPropertyFromCode("visibility");
+        invoker.ClearPropertyFromCode("visibility");
+    }
+}
+
 function UpdateButtonState() {
     const queryUnit = Players.GetLocalPlayerPortraitUnit();
     const unitName = Entities.GetUnitName(queryUnit);
 
-    if (unitName === "npc_dota_hero_invoker") {
+    const isDvoreckov = unitName === "npc_dota_hero_invoker";
+    UpdateAghanimStatus(isDvoreckov);
+
+    if (isDvoreckov) {
         AttachButtonToHud();
         CustomSkillPanelButton.RemoveClass("Hidden");
     } else {

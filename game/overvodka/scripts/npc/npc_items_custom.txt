@@ -583,7 +583,7 @@
 
 		// Item Info
 		//-------------------------------------------------------------------------------------------------------------
-		"ItemCost"						"1500"
+		"ItemCost"						"1450"
 		"ItemShopTags"					"damage;move_speed;hard_to_tag"
 		"ItemQuality"					"common"
 		"ItemAliases"					"phase boots"
@@ -778,7 +778,7 @@
 		"AbilityCooldown"				"22.0"	    
 		"AbilitySharedCooldown"			"ethereal"
 		"AbilityManaCost"				"200"
-		"ItemCost"						"5500"
+		"ItemCost"						"5400"
 		"ItemShopTags"					"agi;str;int;hard_to_tag"
 		"ItemQuality"					"epic"
 		"ItemDisassembleRule"			"DOTA_ITEM_DISASSEMBLE_ALWAYS"
@@ -865,7 +865,6 @@
 		"AbilityValues"
 		{
 			"bonus_attack_speed"	"110"
-			"bonus_range"			"50"
 			"minibash_chance"		"80"
 			"bash_damage"			"30"
 			"cleave_percent" 		"60"
@@ -895,7 +894,7 @@
 		"ScriptFile"				"items/magic_aegis"
   		"AbilityTextureName"		"magic_aegis"
   		"AbilityBehavior"		    "DOTA_ABILITY_BEHAVIOR_PASSIVE"
-  		"ItemCost"					"7800"
+		"ItemCost"					"7700"
 		"ItemShopTags"				"damage"
 		"ItemQuality"				"magicks"
 		"ItemDeclarations"			"DECLARE_PURCHASES_TO_TEAMMATES | DECLARE_PURCHASES_IN_SPEECH | DECLARE_PURCHASES_TO_SPECTATORS"
@@ -965,7 +964,7 @@
 		"ScriptFile"					"items/heart_vodka"
   		"AbilityTextureName"			"heart_vodka"
 		"AbilityBehavior"				"DOTA_ABILITY_BEHAVIOR_PASSIVE"
-		"ItemCost"						"5200"
+		"ItemCost"						"5100"
 		"ItemShopTags"					"str;regen_health;health_pool;tank"
 		"ItemQuality"					"epic"
 		"ItemDeclarations"				"DECLARE_PURCHASES_TO_TEAMMATES | DECLARE_PURCHASES_IN_SPEECH | DECLARE_PURCHASES_TO_SPECTATORS"
@@ -1041,7 +1040,7 @@
 		"ItemResult"					"item_obossal_blade"
 		"ItemRequirements"
 		{
-			"01"						"item_ebasher;item_sange"
+			"01"						"item_ebasher;item_dragon_lance"
 		}
 	}
 	"item_obossal_blade"
@@ -1059,7 +1058,7 @@
 		"AbilityCastRange"				"350"
 		"AbilityCastPoint"				"0.0"
 		"AbilityManaCost"				"75"
-		"ItemCost"						"6250"
+		"ItemCost"						"6150"
 		"ItemShopTags"					"damage;str;hard_to_tag;disable"
 		"ItemQuality"					"epic"
 		"ItemDeclarations"				"DECLARE_PURCHASES_TO_TEAMMATES | DECLARE_PURCHASES_IN_SPEECH | DECLARE_PURCHASES_TO_SPECTATORS"
@@ -1068,9 +1067,9 @@
 		{
 				"bonus_damage"			"35"
 				"bonus_strength"		"26"
-				"slow_resistance"		"25"
-				"bonus_slow_resist"		"25"
-				"hp_regen_amp"			"20"			
+				"bonus_agility"			"15"
+				"bonus_range"			"25"
+				"bonus_slow_resist"		"0"
 				"bash_chance_melee"		"25"
 				"bash_chance_ranged"	"10"
 				"bash_duration"			"1.2"
@@ -1103,7 +1102,7 @@
 		"AbilityTextureName"            "cheaters_glasses"
 		"AbilityCooldown"               "25"
 		"AbilityManaCost"               "75"
-		"ItemCost"                      "6700"
+		"ItemCost"                      "6950"
 		"AbilityValues"
 		{
 				"bonus_damage"			"25"
@@ -1203,7 +1202,7 @@
 		"AbilityCooldown"               "25.0"
 		"AbilityCastPoint"              "0.0"
 		"AbilityManaCost"               "125"
-		"ItemCost"                      "5600"
+		"ItemCost"                      "5500"
 		"ItemShopTags"                  "agi;str;int;attack_speed;move_speed;hard_to_tag"
 		"ItemQuality"                   "epic"
 		"ItemDisassembleRule"           "DOTA_ITEM_DISASSEMBLE_ALWAYS"
@@ -1289,7 +1288,7 @@
 		"AbilitySharedCooldown"			"shiva"
 		"AbilityCooldown"				"27"
 		"AbilityManaCost"				"75"
-		"ItemCost"						"5175"
+		"ItemCost"						"4500"
 		"ItemShopTags"					"int;armor;hard_to_tag"
 		"ItemQuality"					"epic"
 		"ItemAliases"					"shiva\'s guard;shivas"
@@ -1335,7 +1334,7 @@
 		"AbilityCooldown"				"27"
 		"AbilityCastRange"				"1600"
 		"AbilityManaCost"				"275"
-		"ItemCost"						"8200"
+		"ItemCost"						"7525"
 		"ItemDeclarations"				"DECLARE_PURCHASES_TO_TEAMMATES | DECLARE_PURCHASES_IN_SPEECH | DECLARE_PURCHASES_TO_SPECTATORS"
 		"ShouldBeSuggested"				"1"
 		"AbilityValues"
@@ -1411,7 +1410,11 @@
 		"AbilityValues"
 		{
 				"bonus_damage"			"80"
-				"corruption_armor"		"-8"
+				"corruption_armor"
+				{
+					"value"					"-8"
+					"apply_effectiveness"	"1"
+				}
 				"corruption_duration"	"7.0"
 				"bonus_damage_per_kill"	"3"
 				"bonus_damage_per_assist"	"2"
@@ -1794,7 +1797,7 @@
 		"Effect"                        "particles/generic_gameplay/dropped_item.vpcf"
 		"AbilityTextureName"            "derzko"
 		"AbilityCooldown"               "80.0"
-		"ItemCost"                      "9400"
+		"ItemCost"                      "9300"
 		"ItemShopTags"                  "str;regen_health;health_pool"
 		"ItemQuality"                   "epic"
 		"AbilityValues"
@@ -1833,7 +1836,7 @@
 		"AbilityCastPoint"              "0"
 		"AbilityCooldown"               "8"
 		"AbilityManaCost"               "50"
-		"ItemCost"                      "5500"
+		"ItemCost"                      "5400"
 
 		"AbilityValues"
 		{
@@ -1892,11 +1895,23 @@
 				"bonus_armor"			"5"
 				"bonus_health"          "0"
 				"bonus_mana"            "0"
-				"cold_movement_speed"   "-25"
-				"cold_attack_speed"     "-45"
+				"cold_movement_speed"
+				{
+					"value"					"-25"
+					"apply_effectiveness"	"1"
+				}
+				"cold_attack_speed"
+				{
+					"value"					"-45"
+					"apply_effectiveness"	"1"
+				}
 				"cold_duration_melee"   "3.0"
 				"cold_duration_ranged"  "3.0"
-				"cold_regen"  			"-40"
+				"cold_regen"
+				{
+					"value"					"-40"
+					"apply_effectiveness"	"1"
+				}
 		}
 	}
 	"item_recipe_nikes"
@@ -1922,7 +1937,7 @@
 		"Effect"                        "particles/generic_gameplay/dropped_item.vpcf"
 		"AbilityTextureName"            "govno"
 		"AbilityCooldown"				"0.6"
-		"ItemCost"                      "7550"
+		"ItemCost"                      "7450"
 		"AbilityValues"
 		{
 				"dodge_chance_pct"			"35"
@@ -2003,11 +2018,11 @@
 		"AbilityCastPoint"		"0.0"
 		"AbilityCooldown"		"25.0"
 		"AbilityManaCost"		"100"
-		"ItemCost"				"6000"
+		"ItemCost"				"5900"
 		
 		"AbilityValues"
 		{	
-				"bonus_as"										"60"
+				"bonus_as"										"70"
 				"bonus_slow_resist"								"30"
 				"slow_resistance"								"30"
 				"lifesteal_percent"								"25"
@@ -2018,7 +2033,7 @@
 				"berserk_evasion"								"0"
 				"aura_negative_armor"							"-5"
 				"aura_radius"									"900"
-				"bonus_damage"									"50"
+				"bonus_damage"									"45"
 		}
 	}
 	"item_recipe_sigma_staff"
@@ -2163,7 +2178,7 @@
 		"AbilityCastRange"				"375"
 		"AbilityCooldown"				"35"
 		"AbilityManaCost"				"100"
-		"ItemCost"						"7800"
+		"ItemCost"						"7625"
 		"AbilitySharedCooldown" 		"bloodstone"
 		"AbilityValues"
 		{
@@ -2277,7 +2292,7 @@
 		"AbilityCastRange"			"900"
 		"AbilityCooldown"			"25"
 		"AbilityManaCost"			"200"
-		"ItemCost"					"6500"
+		"ItemCost"					"6550"
 		"AbilitySharedCooldown" 	"blademail"
 		
 		"AbilityValues"
@@ -2323,7 +2338,7 @@
 		"AbilityCastRange"			"900"
 		"AbilityCooldown"			"20"
 		"AbilityManaCost"			"150"
-		"ItemCost"					"8500"
+		"ItemCost"					"8550"
 		"AbilitySharedCooldown" 	"blademail"
 		"AbilityValues"
 		{
@@ -2349,7 +2364,7 @@
 		"AbilityCooldown"				"25.0"
 		"AbilitySharedCooldown" 	"blademail"
 		"AbilityManaCost"				"25"
-		"ItemCost"						"2300"
+		"ItemCost"						"2350"
 		"ItemShopTags"					"damage;armor;int;hard_to_tag"
 		"ItemQuality"					"epic"
 		"ItemAliases"					"bm;blade mail;blademail"
@@ -2373,13 +2388,13 @@
 		"AbilityTextureName"		"charik"
 		"AbilityBehavior"		    "DOTA_ABILITY_BEHAVIOR_PASSIVE"
 		"AbilityCooldown"			"25"
-		"ItemCost"					"3500"
+		"ItemCost"					"3400"
 		"AbilityValues"
 		{
 			"bonus_strength"			"10"
 			"bonus_agility"				"18"
 			"bonus_attack_speed_stats"  "30"
-			"bonus_ms"					"10"
+			"bonus_ms"					"6"
 			"bonus_magresist"			"15"
 			"percent_min"				"35"
 			"percent_heal"				"25"
@@ -2394,7 +2409,7 @@
 		"Model"							"models/props_gameplay/red_box.vmdl" 
 		"Effect"						"particles/generic_gameplay/dropped_item.vpcf"
 		"AbilityTextureName"			"drobe"
-		"ItemCost"						"6600"
+		"ItemCost"						"6700"
 		"AbilityValues"
 		{
 			"bonus_damage"			"65"
@@ -2449,7 +2464,7 @@
     	"AbilityCooldown"          "30"
     	"AbilityManaCost"          "150"
     	"AbilityCastPoint"		   "0.25"
-		"ItemCost"				   "8500"
+		"ItemCost"				   "8600"
 		"AbilityValues"
 		{
 			"bonus_damage"			"88"
@@ -2487,6 +2502,7 @@
 		"Effect"						"particles/generic_gameplay/dropped_item.vpcf"
 		"AbilityTextureName"			"magic_crystalis"
 		"AbilityCooldown"				"0.4"
+		"ItemCost"						"2500"
 		"AbilityValues"
 		{
 			"bonus_damage"			"0"
@@ -2520,6 +2536,7 @@
 		"Effect"						"particles/generic_gameplay/dropped_item.vpcf"
 		"AbilityTextureName"			"magic_daedalus"
 		"AbilityCooldown"				"0.4"
+		"ItemCost"						"6000"
 		"AbilityValues"
 		{
 			"bonus_damage"			"0"
@@ -2736,7 +2753,7 @@
  		"AbilityBehavior"		    "DOTA_ABILITY_BEHAVIOR_UNIT_TARGET | DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES"
 		"AbilityUnitTargetTeam"		"DOTA_UNIT_TARGET_TEAM_ENEMY"
 		"AbilityUnitTargetType"		"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
-  		"ItemCost"					"8600"
+		"ItemCost"					"8150"
 		"AbilityCooldown"			"15"
 		"AbilityManaCost"			"100"
 		"AbilityCastRange"			"600"
@@ -2747,10 +2764,13 @@
 			"agi"			 		"50"
 			"int"					"10"
 			"dmg"		  			"25"
-			"ev"					"35"
-			"attack"				"20"
-			"mana_per_hit"			"40"
-			"mana_per_hit_illusion"	"0"
+			"ev"					"30"
+			"attack"				"30"
+			"mana_per_hit"
+			{
+				"value"					"40"
+				"apply_effectiveness"	"1"
+			}
 			"damage_per_burn"		"1"
 			"slow_movespeed"		"-80"
 			"duration"				"4"

@@ -25,33 +25,49 @@ end
 function peterka_r:OnSpellStart()
 	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not IsValid(caster) then return end
 	local point = self:GetCursorPosition()
-    if point == caster:GetAbsOrigin() then
-        point = point + caster:GetForwardVector()
-    end
+	local origin = caster:GetAbsOrigin()
+	local delta = point - origin
+	delta.z = 0
+	if delta:Length2D() < 1e-3 then
+		local fwd = caster:GetForwardVector()
+		fwd.z = 0
+		if fwd:Length2D() < 1e-3 then fwd = Vector(1, 0, 0) end
+		point = origin + fwd:Normalized()
+	end
 	CreateModifierThinker(caster, self, "modifier_peterka_r_thinker", {}, point, caster:GetTeamNumber(), false)
 	self:PlayEffects()
 end
 
 function peterka_r:OnProjectileHit_ExtraData( target, location, extraData )
-	if not target then return true end
+	if not IsServer() then return true end
+	if not IsValid(target) or not extraData then return true end
+	local caster = self:GetCaster()
+	if not IsValid(caster) then return true end
+	local is_real_hero = target:IsRealHero()
 	local enemies = FindUnitsInRadius(
-		self:GetCaster():GetTeamNumber(), location, nil,
-		extraData.radius, DOTA_UNIT_TARGET_TEAM_ENEMY,
+		caster:GetTeamNumber(), location, nil,
+		extraData.radius or 0, DOTA_UNIT_TARGET_TEAM_ENEMY,
 		DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0, 0, false
 	)
 	local damageTable = {
-		attacker = self:GetCaster(),
-		damage = extraData.damage,
+		attacker = caster,
+		damage = extraData.damage or 0,
 		damage_type = DAMAGE_TYPE_MAGICAL,
 		ability = self, 
 	}
 	for _,enemy in pairs(enemies) do
-		damageTable.victim = enemy
-		ApplyDamage(damageTable)
+		if IsValid(enemy) and enemy:IsAlive() then
+			damageTable.victim = enemy
+			ApplyDamage(damageTable)
+		end
 	end
-	if target:IsRealHero() then
-		self:GetCaster():ModifyGold(self:GetSpecialValueFor("gold_per_hit"), false, 0)
+	if is_real_hero and IsValid(caster) then
+		local gold = self:GetSpecialValueFor("gold_per_hit")
+		if gold > 0 then
+			caster:ModifyGold(gold, false, 0)
+		end
 	end
 	return true
 end
@@ -83,25 +99,42 @@ function modifier_peterka_r_thinker:IsPurgable() return false end
 
 function modifier_peterka_r_thinker:OnCreated( kv )
 	if IsServer() then
-		local duration = self:GetAbility():GetSpecialValueFor( "duration" )
-		self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-		local speed = self:GetAbility():GetSpecialValueFor( "speed" )
-		local distance = self:GetAbility():GetSpecialValueFor( "distance" )
-		local machines_per_sec = self:GetAbility():GetSpecialValueFor( "machines_per_sec" )
-		local collision_radius = self:GetAbility():GetSpecialValueFor( "collision_radius" )
-		local splash_radius = self:GetAbility():GetSpecialValueFor( "splash_radius" )
-		local splash_damage = self:GetAbility():GetSpecialValueFor( "damage" )
+		local ability = self:GetAbility()
+		local caster = self:GetCaster()
+		local parent = self:GetParent()
+		if not IsValid(ability, caster, parent) then
+			self:Destroy()
+			return
+		end
+		local duration = ability:GetSpecialValueFor( "duration" )
+		self.radius = ability:GetSpecialValueFor( "radius" )
+		local speed = ability:GetSpecialValueFor( "speed" )
+		local distance = ability:GetSpecialValueFor( "distance" )
+		local machines_per_sec = ability:GetSpecialValueFor( "machines_per_sec" )
+		if machines_per_sec <= 0 or speed <= 0 or distance <= 0 then
+			self:Destroy()
+			return
+		end
+		local collision_radius = ability:GetSpecialValueFor( "collision_radius" )
+		local splash_radius = ability:GetSpecialValueFor( "splash_radius" )
+		local splash_damage = ability:GetSpecialValueFor( "damage" )
 		local projectile_name = "particles/heroes/5opka/peterka_r_projectile.vpcf"
 		local interval = 1/machines_per_sec
-		local center = self:GetParent():GetOrigin()
-		local direction = (center-self:GetCaster():GetOrigin())
-		direction = Vector( direction.x, direction.y, 0 ):Normalized()
-		self:GetParent():SetForwardVector( direction )
-		self.spawn_vector = self:GetParent():GetRightVector()
+		local center = parent:GetAbsOrigin()
+		local direction = (center - caster:GetAbsOrigin())
+		direction.z = 0
+		if direction:Length2D() < 1e-3 then
+			direction = caster:GetForwardVector()
+			direction.z = 0
+			if direction:Length2D() < 1e-3 then direction = Vector(1, 0, 0) end
+		end
+		direction = direction:Normalized()
+		parent:SetForwardVector( direction )
+		self.spawn_vector = parent:GetRightVector()
 		self.center_start = center - direction*self.radius
 		self.projectile_info = {
-			Source = self:GetCaster(),
-			Ability = self:GetAbility(),
+			Source = caster,
+			Ability = ability,
 			
 		    bDeleteOnHit = true,
 		    
@@ -135,12 +168,19 @@ end
 
 function modifier_peterka_r_thinker:OnDestroy( kv )
 	if IsServer() then
-		UTIL_Remove( self:GetParent() )
+		if IsValid(self:GetParent()) then
+			UTIL_Remove( self:GetParent() )
+		end
 	end
 end
 
 
 function modifier_peterka_r_thinker:OnIntervalThink()
+	if not IsServer() then return end
+	if not IsValid(self:GetCaster(), self:GetAbility(), self:GetParent()) then
+		self:Destroy()
+		return
+	end
 	local spawn = self.center_start + self.spawn_vector*RandomInt( -self.radius, self.radius )
 	self.projectile_info.vSpawnOrigin = spawn
 	ProjectileManager:CreateLinearProjectile(self.projectile_info)
@@ -158,16 +198,18 @@ end
 
 function modifier_peterka_r_scepter:OnAbilityExecuted(params)
     if not IsServer() then return end
-	if not self:GetParent():HasScepter() then return end
-	if not params.target then return end
     local caster = self:GetParent()
+    local self_ability = self:GetAbility()
+    if not IsValid(caster, self_ability) or caster:IsIllusion() or self_ability:GetLevel() < 1 then return end
+	if not caster:HasScepter() then return end
+	if not IsValid(params.target, params.ability) then return end
 	if params.target:GetTeamNumber() == caster:GetTeamNumber() then return end
     local ability = params.ability
     if params.unit ~= caster then return end
-    if ability == self:GetAbility() or ability:IsToggle() or ability:IsPassive() then return end
+    if ability == self_ability or ability:IsToggle() or ability:IsPassive() then return end
     local pt = params.target:GetAbsOrigin()
-    caster:AddNewModifier(caster, self:GetAbility(), "modifier_peterka_r_scepter_wave", {
-        duration = self:GetAbility():GetSpecialValueFor("duration_scepter"),
+    caster:AddNewModifier(caster, self_ability, "modifier_peterka_r_scepter_wave", {
+        duration = self_ability:GetSpecialValueFor("duration_scepter"),
         tx = pt.x, ty = pt.y,
     })
 end
@@ -181,26 +223,39 @@ function modifier_peterka_r_scepter_wave:OnCreated(kv)
     if not IsServer() then return end
     local caster  = self:GetParent()
     local ability = self:GetAbility()
+    if not IsValid(caster, ability) then
+        self:Destroy()
+        return
+    end
     self.origin = caster:GetAbsOrigin()
     
     self.speed           = ability:GetSpecialValueFor("speed")
     self.distance        = ability:GetSpecialValueFor("distance_scepter")
     self.collision_rad   = ability:GetSpecialValueFor("collision_radius")
-    self.splash_radius   = ability:GetSpecialValueFor("radius_scepter")
+    self.splash_radius   = ability:GetSpecialValueFor("splash_radius")
     self.splash_damage   = ability:GetSpecialValueFor("damage")
     self.radius          = ability:GetSpecialValueFor("radius_scepter")
+    if self.speed <= 0 or self.distance <= 0 then
+        self:Destroy()
+        return
+    end
     
     local machines_per_sec = 18
     self.interval = 1 / machines_per_sec
-    local tx = kv.tx or caster:GetAbsOrigin().x
-    local ty = kv.ty or caster:GetAbsOrigin().y
+    kv = kv or {}
+    local tx = kv.tx or self.origin.x
+    local ty = kv.ty or self.origin.y
     local targetPt = Vector(tx, ty, 0)
-    local dir = (targetPt - caster:GetAbsOrigin())
+    local dir = (targetPt - self.origin)
     dir.z = 0
+    if dir:Length2D() < 1e-3 then
+        dir = caster:GetForwardVector()
+        dir.z = 0
+        if dir:Length2D() < 1e-3 then dir = Vector(1, 0, 0) end
+    end
     self.direction = dir:Normalized()
     
-    self.perp_vector = Vector(-self.direction.y, self.direction.x, 0)
-    self.perp_vector = self.perp_vector:Normalized()
+    self.perp_vector = Vector(-self.direction.y, self.direction.x, 0):Normalized()
     
     self.proj = {
         Ability           = ability,
@@ -221,9 +276,15 @@ function modifier_peterka_r_scepter_wave:OnCreated(kv)
     self:OnIntervalThink()
 end
 
+function modifier_peterka_r_scepter_wave:OnRefresh(kv)
+    self:OnCreated(kv)
+end
+
 function modifier_peterka_r_scepter_wave:OnIntervalThink()
+    if not IsServer() then return end
     local caster = self:GetParent()
-    if not caster or caster:IsNull() or not caster:IsAlive() then
+    local ability = self:GetAbility()
+    if not IsValid(caster, ability) or not caster:IsAlive() then
         self:Destroy()
         return
     end

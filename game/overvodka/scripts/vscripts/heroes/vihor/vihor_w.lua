@@ -1,111 +1,96 @@
+LinkLuaModifier("modifier_vihor_w", "heroes/vihor/vihor_w", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_vihor_w_illusion", "heroes/vihor/vihor_w", LUA_MODIFIER_MOTION_NONE)
+
 vihor_w = class({})
-LinkLuaModifier("modifier_vihor_w", "heroes/vihor/vihor_w", LUA_MODIFIER_MOTION_NONE )
-
-
 
 function vihor_w:OnSpellStart()
-	local target  = self:GetCursorTarget()
-	if target:TriggerSpellAbsorb(self) then return end
-	self.duration = self:GetSpecialValueFor("duration")
-	self.outgoing = self:GetSpecialValueFor("illusion_outgoing_damage")
-	self.incoming = self:GetSpecialValueFor("illusion_incoming_damage")
-	self.damage_percent = self:GetSpecialValueFor("damage_percent")
-	self.damage = target:GetMaxHealth() * self.damage_percent * 0.01
-	EmitSoundOn("vihor_w", self:GetCaster())
-	self:GetCaster():AddNewModifier(self:GetCaster(), self, "modifier_vihor_w", {duration = self.duration})
-	self.illusions = OvervodkaCreateIllusions(
-		self:GetCaster(),
-		target,
-		{
-			outgoing_damage = self.outgoing,
-			incoming_damage = self.incoming,
-			duration = self.duration,
-		},
-		1,
-		0,
-		false,
-		true
-	)
-	illusion = self.illusions[1]
-	self.facet = self:GetSpecialValueFor("facet")
-	illusion:SetAbsOrigin(self:GetCaster():GetAbsOrigin())
-	ProjectileManager:ProjectileDodge(self:GetCaster())
-	self:GetCaster():SetAbsOrigin(target:GetAbsOrigin())
-	if self.facet == 1 then
-		self.illusions_facet = OvervodkaCreateIllusions(
-			self:GetCaster(),
-			self:GetCaster(),
-			{
-				outgoing_damage = self.outgoing,
-				incoming_damage = self.incoming,
-				duration = self.duration,
-			},
-			1,
-			0,
-			false,
-			true
-		)
-	end
-	FindClearSpaceForUnit(self:GetCaster(), target:GetAbsOrigin(), false)
-	ApplyDamage({victim = target, attacker = self:GetCaster(), damage = self.damage, damage_type = DAMAGE_TYPE_PURE, damage_flags = DOTA_DAMAGE_FLAG_NO_DAMAGE_MULTIPLIERS, ability = self})
+    if not IsServer() then return end
+    local caster, target = self:GetCaster(), self:GetCursorTarget()
+    if not IsValid(target) or target:TriggerSpellAbsorb(self) then return end
+    local position = target:GetAbsOrigin()
+    local duration = self:GetSpecialValueFor("duration")
+    local damage = target:GetMaxHealth() * self:GetSpecialValueFor("damage_percent") / 100
+    local illusion_kv = {
+        outgoing_damage = self:GetSpecialValueFor("illusion_outgoing_damage"),
+        incoming_damage = self:GetSpecialValueFor("illusion_incoming_damage"),
+        duration = duration,
+    }
+    local illusions = OvervodkaCreateIllusions(caster, target, illusion_kv, 1, 0, false, true)
+    local illusion = illusions and illusions[1]
+    if not IsValid(illusion) then return end
+    local link = illusion:AddNewModifier(caster, self, "modifier_vihor_w_illusion", {})
+    if not IsValid(link) then
+        illusion:AddNoDraw()
+        illusion:ForceKill(false)
+        return
+    end
+    local old = caster:FindModifierByName("modifier_vihor_w")
+    if IsValid(old) then old:Destroy() end
+    FindClearSpaceForUnit(illusion, caster:GetAbsOrigin(), true)
+    local invisibility = caster:AddNewModifier(caster, self, "modifier_vihor_w", {duration = duration, illusion = illusion:entindex()})
+    if not IsValid(invisibility) then
+        illusion:AddNoDraw()
+        illusion:ForceKill(false)
+        return
+    end
+    link.invisibility = invisibility
+    EmitSoundOn("vihor_w", caster)
+    ProjectileManager:ProjectileDodge(caster)
+    FindClearSpaceForUnit(caster, position, false)
+    if self:GetSpecialValueFor("facet") == 1 then
+        OvervodkaCreateIllusions(caster, caster, illusion_kv, 1, 0, false, true)
+    end
+    if IsValid(target) then
+        ApplyDamage({victim = target, attacker = caster, damage = damage, damage_type = DAMAGE_TYPE_PURE,
+            damage_flags = DOTA_DAMAGE_FLAG_NO_DAMAGE_MULTIPLIERS, ability = self})
+    end
 end
-
 
 modifier_vihor_w = class({})
 
 function modifier_vihor_w:IsPurgable() return false end
 
-function modifier_vihor_w:OnCreated()
-	if not IsServer() then return end
-	self:StartIntervalThink(0.1)
+function modifier_vihor_w:OnCreated(kv)
+    if not IsServer() then return end
+    self.illusion = EntIndexToHScript(kv.illusion)
 end
-
 
 function modifier_vihor_w:OnDestroy()
-	if illusion and illusion:IsAlive() then
-		illusion:Kill(self:GetAbility(), self:GetCaster())
-	end
-	StopSoundOn("vihor_w", self:GetCaster())
-end
-
-function modifier_vihor_w:OnRemoved()
-end
-
-function modifier_vihor_w:OnIntervalThink()
-    if not illusion:IsAlive() then
-        self:Destroy()
+    if not IsServer() then return end
+    self.removing = true
+    StopSoundOn("vihor_w", self:GetParent())
+    if IsValid(self.illusion) and self.illusion:IsAlive() then
+        self.illusion:AddNoDraw()
+        self.illusion:ForceKill(false)
     end
 end
+
 function modifier_vihor_w:CheckState()
-	local state = {
-		[MODIFIER_STATE_INVISIBLE] = true,
-	}
-	return state
+    return {[MODIFIER_STATE_INVISIBLE] = true}
 end
 
 function modifier_vihor_w:DeclareFunctions()
-	local funcs = 
-	{
-		MODIFIER_EVENT_ON_ATTACK,
-		MODIFIER_PROPERTY_INVISIBILITY_LEVEL,
-		MODIFIER_EVENT_ON_ABILITY_EXECUTED,
-	}
-	return funcs
+    return {MODIFIER_EVENT_ON_ATTACK, MODIFIER_PROPERTY_INVISIBILITY_LEVEL, MODIFIER_EVENT_ON_ABILITY_EXECUTED}
 end
 
-function modifier_vihor_w:GetModifierInvisibilityLevel()
-	return 1
+function modifier_vihor_w:GetModifierInvisibilityLevel() return 1 end
+
+function modifier_vihor_w:OnAbilityExecuted(params)
+    if not IsServer() then return end
+    if params.unit == self:GetParent() and params.ability ~= self:GetAbility() then self:Destroy() end
 end
-function modifier_vihor_w:OnAbilityExecuted( params )
-	if IsServer() then
-		if params.unit~=self:GetParent() then return end
-		self:Destroy()
-	end
+
+function modifier_vihor_w:OnAttack(params)
+    if not IsServer() then return end
+    if params.attacker == self:GetParent() then self:Destroy() end
 end
-function modifier_vihor_w:OnAttack( params )
-	if IsServer() then
-		if params.attacker == self:GetParent() then
-			self:Destroy()
-		end
-	end
+
+modifier_vihor_w_illusion = class({})
+
+function modifier_vihor_w_illusion:IsHidden() return true end
+function modifier_vihor_w_illusion:IsPurgable() return false end
+
+function modifier_vihor_w_illusion:OnDestroy()
+    if not IsServer() then return end
+    if IsValid(self.invisibility) and not self.invisibility.removing then self.invisibility:Destroy() end
 end

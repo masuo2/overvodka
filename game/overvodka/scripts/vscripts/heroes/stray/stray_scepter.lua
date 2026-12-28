@@ -12,14 +12,16 @@ function stray_scepter:Spawn()
 end
 
 function stray_scepter:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not IsValid(caster) then return end
 	local duration = self:GetSpecialValueFor( "duration" )
 	local outgoing = self:GetSpecialValueFor( "illusion_damage_outgoing" )
 	local incoming = self:GetSpecialValueFor( "illusion_damage_incoming" )
 	local distance = 70
-	local heroes = FindUnitsInRadius(
+	local all_heroes = FindUnitsInRadius(
 		caster:GetTeamNumber(),
-		caster:GetOrigin(),
+		caster:GetAbsOrigin(),
 		nil,
 		FIND_UNITS_EVERYWHERE,
 		DOTA_UNIT_TARGET_TEAM_ENEMY,
@@ -28,13 +30,24 @@ function stray_scepter:OnSpellStart()
 		0,
 		false
 	)
+	local heroes = {}
+	for _, hero in ipairs(all_heroes) do
+		if IsValid(hero) and hero:IsRealHero() and not hero:IsIllusion() and hero:IsAlive() then
+			heroes[#heroes + 1] = hero
+		end
+	end
+
 	if not global_sounds_muted then
 		EmitGlobalSound("stray_scepter")
 	end
-    if caster:HasModifier("modifier_stray_r") then
+    if caster:HasModifier("modifier_stray_r") or caster:HasModifier("modifier_stray_r_dota") then
         caster:StopSound("stray_r")
     end
-	if #heroes<1 then return end
+	if #heroes < 1 then return end
+
+	local ring_fx = ParticleManager:CreateParticle( "particles/heroes/stray/stray_scepter_ring.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
+	ParticleManager:SetParticleControl( ring_fx, 1, Vector(10000, 1, 10000 ) )
+	ParticleManager:ReleaseParticleIndex( ring_fx )
 
 	local illusions = OvervodkaCreateIllusions(
 		caster,
@@ -49,31 +62,34 @@ function stray_scepter:OnSpellStart()
 		false,
 		true
 	)
+	if type(illusions) ~= "table" then return end
 	
-	local i = 0
-	for _,hero in pairs(heroes) do
-		i = i+1
+	for i, hero in ipairs(heroes) do
 		local illusion = illusions[i]
-		illusion:SetOwner(caster)
-		illusion:SetControllableByPlayer( -1, false )
-		FindClearSpaceForUnit( illusion, hero:GetOrigin(), false )
-		local sound_cast = "Hero_Spectre.Haunt"
-		EmitSoundOn( sound_cast, illusion )
+		if IsValid(illusion, hero) then
+			illusion:SetOwner(caster)
+			illusion:SetControllableByPlayer( -1, false )
+			FindClearSpaceForUnit( illusion, hero:GetAbsOrigin(), false )
+			EmitSoundOn( "Hero_Spectre.Haunt", illusion )
+		end
 	end
-	self:SetContextThink( DoUniqueString( "stray_scepter" ),function()
-		local i = 0
-		for _,hero in pairs(heroes) do
-			i = i+1
+	self:SetContextThink( DoUniqueString( "stray_scepter" ), function()
+		if not IsValid(self, caster) then return end
+		for i, hero in ipairs(heroes) do
 			local illusion = illusions[i]
-			illusion:AddNewModifier(
-				caster,
-				self,
-				"modifier_stray_scepter",
-				{
-					duration = duration,
-					target = hero:entindex(),
-				}
-			)
+			if IsValid(illusion, hero) and illusion:IsAlive() and hero:IsAlive() then
+				illusion:AddNewModifier(
+					caster,
+					self,
+					"modifier_stray_scepter",
+					{
+						duration = duration,
+						target = hero:entindex(),
+					}
+				)
+			elseif IsValid(illusion) and illusion:IsAlive() then
+				illusion:ForceKill(false)
+			end
 		end
 	end, FrameTime()*2)
 end
@@ -88,19 +104,16 @@ function modifier_stray_scepter:IsPurgable()
 end
 
 function modifier_stray_scepter:OnCreated( kv )
-	local delay = self:GetAbility():GetSpecialValueFor( "attack_delay" )
 	if not IsServer() then return end
-	self.target = EntIndexToHScript( kv.target )
+	local ability = self:GetAbility()
+	local delay = IsValid(ability) and ability:GetSpecialValueFor( "attack_delay" ) or 0.5
+	self.target = kv and kv.target and EntIndexToHScript( kv.target ) or nil
 	self.distance = 70
-	self.disarm = true
-	local nFXIndex = ParticleManager:CreateParticle( "particles/heroes/stray/stray_scepter_ring.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
-	ParticleManager:SetParticleControl( nFXIndex, 1, Vector(10000, 1, 10000 ) )
-	self:AddParticle( nFXIndex, false, false, -1, false, false )
-	self:StartIntervalThink( delay )
+	self:SetStackCount(1)
+	self:StartIntervalThink( math.max(delay, 0.03) )
 end
 
 function modifier_stray_scepter:OnRefresh( kv )
-	
 end
 
 function modifier_stray_scepter:OnRemoved()
@@ -108,32 +121,11 @@ end
 
 function modifier_stray_scepter:OnDestroy()
 	if not IsServer() then return end
-
-	local haunts = FindUnitsInRadius(
-		self:GetCaster():GetTeamNumber(),
-		self:GetCaster():GetOrigin(),
-		nil,
-		FIND_UNITS_EVERYWHERE,
-		DOTA_UNIT_TARGET_TEAM_FRIENDLY,
-		DOTA_UNIT_TARGET_HERO,
-		0,
-		0,
-		false
-	)
-	local found = false
-	for _,haunt in pairs(haunts) do
-		if haunt~=self:GetParent() and haunt:HasModifier( "modifier_stray_scepter" ) then
-			found = true
-			break
-		end
-	end
-	if found then return end
-
 end
 
 function modifier_stray_scepter:CheckState()
 	local state = {
-		[MODIFIER_STATE_DISARMED] = self.disarm,
+		[MODIFIER_STATE_DISARMED] = self:GetStackCount() == 1,
 		[MODIFIER_STATE_NO_UNIT_COLLISION] = true,
 		[MODIFIER_STATE_FLYING_FOR_PATHING_PURPOSES_ONLY] = true,
 	}
@@ -141,37 +133,47 @@ function modifier_stray_scepter:CheckState()
 end
 
 function modifier_stray_scepter:OnIntervalThink()
-	if self.disarm then
+	if not IsServer() then return end
+	if self:GetStackCount() == 1 then
+		self:SetStackCount(0)
 		self:StartIntervalThink( 0.1 )
-		self.disarm = false
 	else
 		self:FollowThink()
 	end
 end
 
 function modifier_stray_scepter:FollowThink()
-	if not self.target:IsAlive() then
-		self:GetParent():ForceKill( false )
+	local parent = self:GetParent()
+	if not IsValid(parent) or not parent:IsAlive() then
+		self:Destroy()
+		return
+	end
+	if not IsValid(self.target) or not self.target:IsAlive() then
+		parent:ForceKill( false )
+		self:Destroy()
+		return
+	end
+	local caster = self:GetCaster()
+	if not IsValid(caster) then
+		parent:ForceKill( false )
 		self:Destroy()
 		return
 	end
 
-	local parent = self:GetParent()
-	local origin = self.target:GetOrigin()
-	local seen = self:GetCaster():CanEntityBeSeenByMyTeam( self.target )
+	local origin = self.target:GetAbsOrigin()
+	local seen = caster:CanEntityBeSeenByMyTeam( self.target )
 
 	if not seen then
-		if (parent:GetOrigin()-origin):Length2D()>self.distance/2 then
+		if (parent:GetAbsOrigin() - origin):Length2D() > self.distance / 2 then
 			parent:MoveToPosition( origin )
 		end
 	else
-		if parent:GetAggroTarget()~=self.target then
-			local order = {
+		if parent:GetAggroTarget() ~= self.target then
+			ExecuteOrderFromTable({
 				UnitIndex = parent:entindex(),
 				OrderType = DOTA_UNIT_ORDER_ATTACK_TARGET,
 				TargetIndex = self.target:entindex(),
-			}
-			ExecuteOrderFromTable( order )
+			})
 		end
 	end
 end

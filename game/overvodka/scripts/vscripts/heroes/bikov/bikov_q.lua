@@ -17,16 +17,22 @@ end
 function bikov_q:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
-    local position = caster:GetAbsOrigin()
-    local duration = self:GetSpecialValueFor("duration")
+    local point = self:GetCursorPosition()
+    if not caster or caster:IsNull() or not point then return end
+
+    local duration = math.max(0.1, self:GetSpecialValueFor("duration"))
     local gold = self:GetSpecialValueFor("gold")
     local xp = self:GetSpecialValueFor("xp")
-    local igor = CreateUnitByName("npc_igor", self:GetCursorPosition(), false, caster, caster, caster:GetTeamNumber())
-    local playerID = caster:GetPlayerID()
-    igor:SetControllableByPlayer(playerID, true)
+    local igor = CreateUnitByName("npc_igor", point, false, caster, caster, caster:GetTeamNumber())
+    if not igor or igor:IsNull() then return end
+
+    local playerID = caster:GetPlayerOwnerID()
+    if playerID and playerID >= 0 then
+        igor:SetControllableByPlayer(playerID, true)
+    end
     igor:SetOwner(caster)
-    igor:AddNewModifier( self:GetCaster(), self, "modifier_bikov_q", {duration = duration} )
-    igor:AddNewModifier(self:GetCaster(), self, "modifier_kill", {duration = duration})
+    igor:AddNewModifier(caster, self, "modifier_bikov_q", {duration = duration})
+    igor:AddNewModifier(caster, self, "modifier_kill", {duration = duration})
     igor:SetMaximumGoldBounty(gold)
     igor:SetMinimumGoldBounty(gold)
     igor:SetDeathXP(xp)
@@ -37,7 +43,12 @@ end
 modifier_bikov_q = class({})
 
 function modifier_bikov_q:IsAura() return true end
-function modifier_bikov_q:GetAuraRadius() return self.radius or self:GetAbility():GetSpecialValueFor("radius") end
+function modifier_bikov_q:GetAuraRadius()
+    if self.radius then return self.radius end
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("radius")
+end
 function modifier_bikov_q:GetAuraSearchTeam() return DOTA_UNIT_TARGET_TEAM_FRIENDLY end
 function modifier_bikov_q:GetAuraSearchType() return DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC end
 function modifier_bikov_q:GetAuraSearchFlags() return DOTA_UNIT_TARGET_FLAG_NONE end
@@ -47,12 +58,17 @@ function modifier_bikov_q:GetModifierAura() return "modifier_bikov_q_as_aura" en
 function modifier_bikov_q:OnCreated()
     if not IsServer() then return end
     local ability = self:GetAbility()
-    self.hit_destroy = ability:GetSpecialValueFor("hit_destroy")
-    self:GetParent():SetBaseMaxHealth(self.hit_destroy)
-    self:GetParent():SetMaxHealth(self.hit_destroy)
-    self:GetParent():SetHealth(self.hit_destroy)
+    local parent = self:GetParent()
+    if not ability or ability:IsNull() or not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
+    self.hit_destroy = math.max(1, ability:GetSpecialValueFor("hit_destroy"))
+    parent:SetBaseMaxHealth(self.hit_destroy)
+    parent:SetMaxHealth(self.hit_destroy)
+    parent:SetHealth(self.hit_destroy)
 
-    self.interval       = ability:GetSpecialValueFor("interval")
+    self.interval       = math.max(0.1, ability:GetSpecialValueFor("interval"))
     self.radius         = ability:GetSpecialValueFor("radius")
     self.push_distance  = ability:GetSpecialValueFor("push_distance")
     self.damage         = ability:GetSpecialValueFor("damage")
@@ -65,12 +81,19 @@ end
 
 function modifier_bikov_q:OnIntervalThink()
     if not IsServer() then return end
-    local ability = self:GetAbility()
-    if not ability or ability:IsNull() then self:Destroy() return end
-
-    local igor   = self:GetParent()
-    if not igor:IsAlive() then return end
+    local igor = self:GetParent()
+    if not igor or igor:IsNull() or not igor:IsAlive() then
+        self:StartIntervalThink(-1)
+        return
+    end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then
+        self:StartIntervalThink(-1)
+        self:Destroy()
+        return
+    end
+    local ability = self:GetAbility()
+    if ability and ability:IsNull() then ability = nil end
     local origin = igor:GetAbsOrigin()
 
     local p = ParticleManager:CreateParticle("particles/units/heroes/hero_viper/viper_nose_dive_aoe.vpcf", PATTACH_ABSORIGIN_FOLLOW, igor)
@@ -119,7 +142,7 @@ function modifier_bikov_q:OnIntervalThink()
         FIND_ANY_ORDER, false
     )
     for _,u in ipairs(allies) do
-        if u and not u:IsNull() and u:IsAlive() and u ~= igor then
+        if u and not u:IsNull() and u:IsAlive() and u ~= igor and u:GetUnitName() ~= "npc_igor" then
             if self.heal_per_pulse > 0 then
                 u:HealWithParams(self.heal_per_pulse, ability, false, true, caster, false)
                 SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, u, self.heal_per_pulse, nil)
@@ -135,7 +158,15 @@ end
 
 function modifier_bikov_q:OnDestroy()
     if not IsServer() then return end
-    UTIL_Remove(self:GetParent())
+    self:StartIntervalThink(-1)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    parent:AddNoDraw()
+    Timers:CreateTimer(FrameTime(), function()
+        if parent and not parent:IsNull() then
+            UTIL_Remove(parent)
+        end
+    end)
 end
 
 function modifier_bikov_q:IsHidden() return true end
@@ -164,12 +195,16 @@ end
 
 function modifier_bikov_q:OnAttackLanded(params)
     if not IsServer() then return end
-    if params.target ~= self:GetParent() then return end
-    local new_health = self:GetParent():GetHealth() - 1
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
+    if not params or params.target ~= parent then return end
+    local attacker = params.attacker
+    if attacker and attacker:IsNull() then attacker = nil end
+    local new_health = parent:GetHealth() - 1
     if new_health <= 0 then
-        self:GetParent():Kill(nil, params.attacker)
+        parent:Kill(nil, attacker)
     else
-        self:GetParent():SetHealth(new_health)
+        parent:SetHealth(new_health)
     end
 end
 
@@ -178,7 +213,9 @@ function modifier_bikov_q:GetDisableHealing()
 end
 
 function modifier_bikov_q:GetModifierHealthBarPips()
-    return self:GetParent():GetMaxHealth()
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return 0 end
+    return parent:GetMaxHealth()
 end
 
 function modifier_bikov_q:GetAbsoluteNoDamageMagical()
@@ -196,7 +233,11 @@ end
 
 modifier_bikov_q_as_aura = class({})
 
-function modifier_bikov_q_as_aura:IsHidden() return self:GetAbility():GetSpecialValueFor("bonus_attack_speed") == 0 end
+function modifier_bikov_q_as_aura:IsHidden()
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return true end
+    return ability:GetSpecialValueFor("bonus_attack_speed") == 0
+end
 function modifier_bikov_q_as_aura:IsPurgable() return false end
 
 function modifier_bikov_q_as_aura:DeclareFunctions()

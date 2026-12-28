@@ -187,9 +187,6 @@ local HERO_ATTACHED_PROPS = {
 	["npc_dota_hero_antimage"] = {
 		{id = "weapon", field = "weapon", model = "models/god.vmdl"},
 	},
-	["npc_dota_hero_invoker"] = {
-		{id = "cigarette", model = "models/dvoreckov/cigarette.vmdl", attachment = "attach_mouth", origin = Vector(1, -1, 0)},
-	},
 	["npc_dota_hero_templar_assassin"] = {
 		{id = "weapon", model = "models/props_items/magicstick.vmdl", attachment = "attach_sword", scale = 0.5},
 	},
@@ -272,8 +269,17 @@ local function EnsureHeroAttachedProps(unit)
 	unit._overvodkaAttachmentMonitor = true
 	unit._overvodkaAttachmentModel = unit:GetModelName()
 
+	unit._overvodkaAttachedProps = unit._overvodkaAttachedProps or {}
+	local trackedProps = unit._overvodkaAttachedProps
+
 	Timers:CreateTimer(function()
 		if not unit or unit:IsNull() then
+			for k, prop in pairs(trackedProps) do
+				if IsValidAttachedProp(prop) then
+					UTIL_Remove(prop)
+				end
+				trackedProps[k] = nil
+			end
 			return nil
 		end
 
@@ -416,10 +422,6 @@ function OvervodkaGameMode:OnNPCSpawned( event )
 			if amor_f then
 				amor_f:SetLevel(1)
 			end
-			local ash = spawnedUnit:FindAbilityByName("ashab_innate_new")
-			if ash then
-				ash:SetLevel(1)
-			end
 			local pap = spawnedUnit:FindAbilityByName("papich_facet_regen")
 			if pap then
 				pap:SetLevel(1)
@@ -450,7 +452,10 @@ function OvervodkaGameMode:OnNPCSpawned( event )
 			end
 	  	end
 		if spawnedUnit:GetUnitName() == "npc_dota_hero_juggernaut" and golovach_spawned == 0 then
-			spawnedUnit:FindAbilityByName("golovach_innate"):StartCooldown(spawnedUnit:FindAbilityByName("golovach_innate"):GetCooldown(1))
+			local g_innate = spawnedUnit:FindAbilityByName("golovach_innate")
+			if g_innate and not g_innate:IsNull() then
+				g_innate:StartCooldown(g_innate:GetCooldown(1))
+			end
 			golovach_spawned = golovach_spawned + 1
 		end
 		-- Destroys the last hit effects
@@ -920,32 +925,50 @@ function OvervodkaGameMode:OnItemPickUp( event )
 	elseif event.itemname == "item_treasure_chest" then
 		local chestMultiplier = ChaosOrb and ChaosOrb.IsEffectActive and ChaosOrb:IsEffectActive("double_chest") and 2 or 1
 		local treasureItemName = event.itemname
-		local hContainer = item:GetContainer()
-		for k, v in pairs(self.itemSpawnLocationsInUse) do
-			if v.hDrop == hContainer then
-				if v.hItemDestinationRevealer then
-					v.hItemDestinationRevealer:RemoveSelf()
-					ParticleManager:DestroyParticle(v.nItemDestinationParticles, false)
-					DoEntFire(v.world_effects_name, "Stop", "0", 0, self, self)
+		local hContainer = item and not item:IsNull() and item:GetContainer() or nil
+		if self.itemSpawnLocationsInUse then
+			for k, v in pairs(self.itemSpawnLocationsInUse) do
+				if v.hDrop == hContainer then
+					if v.hItemDestinationRevealer and not v.hItemDestinationRevealer:IsNull() then
+						UTIL_Remove(v.hItemDestinationRevealer)
+						v.hItemDestinationRevealer = nil
+					end
+					if v.nItemDestinationParticles then
+						ParticleManager:DestroyParticle(v.nItemDestinationParticles, false)
+						ParticleManager:ReleaseParticleIndex(v.nItemDestinationParticles)
+						v.nItemDestinationParticles = nil
+					end
+					if v.world_effects_name then
+						DoEntFire(v.world_effects_name, "Stop", "0", 0, self, self)
+					end
+					v.hDrop = nil
+					table.insert(self.itemSpawnLocations, v)
+					table.remove(self.itemSpawnLocationsInUse, k)
+					break
 				end
-				table.insert(self.itemSpawnLocations, v)
-				table.remove(self.itemSpawnLocationsInUse, k)
-				break
 			end
 		end
 		for _ = 1, chestMultiplier do
 			OvervodkaGameMode:SpecialItemAdd(event)
 		end
 		Timers:CreateTimer(0.03, function()
+			if item and not item:IsNull() then
+				UTIL_Remove(item)
+			end
+			if not owner or owner:IsNull() then return end
 			RemoveItemByName(owner, treasureItemName)
-			UTIL_Remove(item)
 			for _ = 1, chestMultiplier do
 				local bonusItem = CreateItem("item_madstone_bundle", owner, owner)
-				owner:AddItem(bonusItem)
-				if GetMapName ~= "overvodka_5x5" then
+				if bonusItem and not bonusItem:IsNull() then
+					owner:AddItem(bonusItem)
+				end
+				if GetMapName() ~= "overvodka_5x5" then
 					Timers:CreateTimer(0.03, function()
+						if not owner or owner:IsNull() then return end
 						local bonusItem2 = CreateItem("item_madstone_bundle", owner, owner)
-						owner:AddItem(bonusItem2)
+						if bonusItem2 and not bonusItem2:IsNull() then
+							owner:AddItem(bonusItem2)
+						end
 					end)
 				end
 			end
@@ -963,8 +986,10 @@ end
 -- Event: OnNpcGoalReached
 --------------------------------------------------------------------------------
 function OvervodkaGameMode:OnNpcGoalReached( event )
+	if not event or not event.npc_entindex then return end
 	local npc = EntIndexToHScript( event.npc_entindex )
-	if npc:GetUnitName() == "npc_dota_treasure_courier" then
+	if not npc or npc:IsNull() then return end
+	if npc:GetUnitName() == "npc_dota_treasure_courier" and not npc._overvodka_treasure_dropped then
 		OvervodkaGameMode:TreasureDrop( npc )
 	end
 end

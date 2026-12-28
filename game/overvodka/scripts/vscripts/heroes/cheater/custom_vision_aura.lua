@@ -2,7 +2,9 @@ LinkLuaModifier("modifier_custom_vision_aura", "heroes/cheater/modifier_custom_v
 LinkLuaModifier("modifier_custom_vision_aura_lol", "heroes/cheater/modifier_custom_vision_aura_lol.lua", LUA_MODIFIER_MOTION_NONE)
 custom_vision_aura = class({})
 
-
+function custom_vision_aura:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/cheater_sounds.vsndevts", context)
+end
 
 function custom_vision_aura:GetCooldown( level )
     local base_cd = self.BaseClass.GetCooldown( self, level )
@@ -20,6 +22,7 @@ function custom_vision_aura:OnSpellStart()
     if not IsServer() then return end
 
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local duration = self:GetSpecialValueFor( "duration" )
     caster:AddNewModifier(caster, self, "modifier_custom_vision_aura_lol", { duration = duration })
     AddFOWViewer(caster:GetTeamNumber(), Vector(0, 0, 0), 12000, duration, false)
@@ -35,7 +38,9 @@ function custom_vision_aura:OnSpellStart()
         false
     )
     for _, enemy in ipairs(enemies) do
-        enemy:AddNewModifier(caster, self, "modifier_truesight", {duration = duration})
+        if enemy and not enemy:IsNull() and enemy:IsAlive() and not enemy:IsBuilding() then
+            enemy:AddNewModifier(caster, self, "modifier_truesight", {duration = duration})
+        end
     end
     EmitSoundOn("wallhack", caster)
 end

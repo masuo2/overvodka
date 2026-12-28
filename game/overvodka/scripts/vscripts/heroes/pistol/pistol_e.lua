@@ -8,6 +8,8 @@ pistol_e = class({})
 function pistol_e:Precache(ctx)
     PrecacheResource("model", "models/heroes/pangolier/pangolier_gyroshell2.vmdl", ctx)
     PrecacheResource("particle_folder", "particles/units/heroes/hero_pangolier", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/pistol_sounds.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_pangolier.vsndevts", ctx)
 end
 
 function pistol_e:GetIntrinsicModifierName()
@@ -15,21 +17,29 @@ function pistol_e:GetIntrinsicModifierName()
 end
 
 function pistol_e:OnAbilityPhaseStart()
-	if not self:GetCaster():HasModifier("modifier_pistol_mute") then
-        self:GetCaster():EmitSound("pistol_e")
-    end
+	if IsServer() then
+		local caster = self:GetCaster()
+		if caster and not caster:IsNull() and not caster:HasModifier("modifier_pistol_mute") then
+			caster:EmitSound("pistol_e")
+		end
+	end
     return true
 end
 
 function pistol_e:OnAbilityPhaseInterrupted()
-    self:GetCaster():StopSound("pistol_e")
+	if not IsServer() then return end
+	local caster = self:GetCaster()
+	if caster and not caster:IsNull() then
+		caster:StopSound("pistol_e")
+	end
 end
 
 function pistol_e:OnSpellStart()
 	if not IsServer() then return end
-	local duration = self:GetSpecialValueFor("duration")
 	local caster = self:GetCaster()
-	self:GetCaster():StopSound("pistol_w")
+	if not caster or caster:IsNull() then return end
+	local duration = math.max(0.05, self:GetSpecialValueFor("duration"))
+	caster:StopSound("pistol_w")
 	local vDir = caster:GetForwardVector()
 	local vTargetPos = caster:GetAbsOrigin() + vDir
 	local kv = {}
@@ -51,11 +61,13 @@ pistol_e_stop = class({})
 
 function pistol_e_stop:OnSpellStart()
 	if not IsServer() then return end
-	self:GetCaster():StopSound("pistol_e")
-	self:GetCaster():RemoveModifierByName("modifier_pangolier_gyroshell")
-	self:GetCaster():RemoveModifierByName("modifier_pistol_e_swap")
-	self:GetCaster():RemoveModifierByName("modifier_pistol_mute")
-	self:GetCaster():RemoveModifierByName("modifier_pistol_e_damage")
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+	caster:StopSound("pistol_e")
+	caster:RemoveModifierByName("modifier_pangolier_gyroshell")
+	caster:RemoveModifierByName("modifier_pistol_e_swap")
+	caster:RemoveModifierByName("modifier_pistol_mute")
+	caster:RemoveModifierByName("modifier_pistol_e_damage")
 end
 
 
@@ -66,20 +78,34 @@ function modifier_pistol_e_swap:IsHidden() return true end
 
 function modifier_pistol_e_swap:OnCreated()
 	if not IsServer() then return end
-	self:GetParent():SwapAbilities("pistol_e", "pistol_e_stop", false, true)
-	self:StartIntervalThink(FrameTime())
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	if parent:FindAbilityByName("pistol_e") and parent:FindAbilityByName("pistol_e_stop") then
+		parent:SwapAbilities("pistol_e", "pistol_e_stop", false, true)
+		self._swapped = true
+	end
+	self:StartIntervalThink(0.05)
 end
 
 function modifier_pistol_e_swap:OnIntervalThink()
 	if not IsServer() then return end
-	if not self:GetParent():HasModifier("modifier_pangolier_gyroshell") then
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or not parent:HasModifier("modifier_pangolier_gyroshell") then
 		self:Destroy()
 	end
 end
 
 function modifier_pistol_e_swap:OnDestroy()
 	if not IsServer() then return end
-	self:GetParent():SwapAbilities("pistol_e_stop", "pistol_e", false, true)
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	if self._swapped and parent:FindAbilityByName("pistol_e") and parent:FindAbilityByName("pistol_e_stop") then
+		parent:SwapAbilities("pistol_e_stop", "pistol_e", false, true)
+		self._swapped = false
+	end
+	if not parent:HasModifier("modifier_pangolier_gyroshell") then
+		parent:RemoveModifierByName("modifier_pistol_e_damage")
+	end
 end
 
 
@@ -95,12 +121,20 @@ function modifier_pistol_e_damage:IsHidden() return true end
 function modifier_pistol_e_damage:IsPurgable() return false end
 
 function modifier_pistol_e_damage:OnCreated()
-	self.damage_reduction = self:GetAbility():GetSpecialValueFor("damage_reduction")
+	local ability = self:GetAbility()
+	self.damage_reduction = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("damage_reduction") or 0
+end
+
+function modifier_pistol_e_damage:OnRefresh()
+	self:OnCreated()
 end
 
 function modifier_pistol_e_damage:OnDestroy()
 	if not IsServer() then return end
-	self:GetParent():StartGesture(ACT_DOTA_OVERRIDE_ABILITY_3)
+	local parent = self:GetParent()
+	if parent and not parent:IsNull() and parent:IsAlive() then
+		parent:StartGesture(ACT_DOTA_OVERRIDE_ABILITY_3)
+	end
 end
 
 function modifier_pistol_e_damage:DeclareFunctions()
@@ -110,5 +144,5 @@ function modifier_pistol_e_damage:DeclareFunctions()
 end
 
 function modifier_pistol_e_damage:GetModifierIncomingDamage_Percentage()
-	return -self.damage_reduction
+	return -(self.damage_reduction or 0)
 end

@@ -4,10 +4,13 @@ LinkLuaModifier("modifier_eldzhey_shard", "heroes/eldzhey/eldzhey_shard", LUA_MO
 
 function eldzhey_shard:Precache(context)
     PrecacheResource("particle", "particles/items_fx/drum_of_endurance_buff.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/eldzhey_sounds.vsndevts", context)
 end
 
 function eldzhey_shard:OnSpellStart()
+    if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local duration = self:GetSpecialValueFor("duration")
     if not global_sounds_muted then
         EmitSoundOn("vivo", caster)
@@ -27,7 +30,7 @@ function eldzhey_shard:OnSpellStart()
     )
 
     for _, unit in ipairs(allies) do
-        if unit:IsIllusion() then
+        if unit and not unit:IsNull() and unit:IsAlive() and unit:IsIllusion() then
             unit:AddNewModifier(caster, self, "modifier_eldzhey_shard", {duration = duration})
         end
     end
@@ -48,10 +51,18 @@ end
 
 function modifier_eldzhey_shard:OnCreated()
     local ability = self:GetAbility()
-    if ability then
+    if ability and not ability:IsNull() then
         self.bonus_range = ability:GetSpecialValueFor("bonus_range")
         self.bonus_ms = ability:GetSpecialValueFor("bonus_ms")
     end
+end
+
+function modifier_eldzhey_shard:OnRefresh()
+    self:OnCreated()
+end
+
+function modifier_eldzhey_shard:OnDestroy()
+    if not IsServer() then return end
 end
 
 function modifier_eldzhey_shard:GetModifierAttackRangeBonus()

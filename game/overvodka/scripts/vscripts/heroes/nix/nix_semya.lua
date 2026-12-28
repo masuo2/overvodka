@@ -17,21 +17,27 @@ function nix_semya:GetCastRange(location, target)
 end
 
 function nix_semya:Precache(context)
+	PrecacheResource("soundfile", "soundevents/heroes/nix_sounds.vsndevts", context)
 	PrecacheResource("particle", "particles/heroes/nix/nix_semya_tether.vpcf", context)
 	PrecacheResource("particle", "particles/heroes/nix/forms/pravin/nix_semya_tether.vpcf", context)
 end
 
 function nix_semya:OnSpellStart()
     if not IsServer() then return end
+    local caster = self:GetCaster()
     local target = self:GetCursorTarget()
+    if not caster or caster:IsNull() or not target or target:IsNull() then return end
     if target:TriggerSpellAbsorb( self ) then return end
     local duration = self:GetSpecialValueFor("duration")
-    self:GetCaster():EmitSound("semya")
-    self.modifier = target:AddNewModifier( self:GetCaster(), self, "modifier_nix_semya_debuff", { duration = duration } )
+    self.modifier = target:AddNewModifier( caster, self, "modifier_nix_semya_debuff", { duration = duration } )
+    if self.modifier and not self.modifier:IsNull() then
+        caster:EmitSound("semya")
+    end
 end
 
 modifier_nix_semya_debuff = class({})
 
+function modifier_nix_semya_debuff:IsDebuff() return true end
 function modifier_nix_semya_debuff:IsPurgable() return false end
 
 function modifier_nix_semya_debuff:GetCurrentParticleName()
@@ -45,6 +51,9 @@ end
 
 function modifier_nix_semya_debuff:RefreshParticle()
     if not IsServer() then return end
+    local parent = self:GetParent()
+    local caster = self:GetCaster()
+    if not parent or parent:IsNull() or not caster or caster:IsNull() then return end
 
     local particle_name = self:GetCurrentParticleName()
     if self.current_particle_name == particle_name then return end
@@ -55,26 +64,46 @@ function modifier_nix_semya_debuff:RefreshParticle()
         self.particle = nil
     end
 
-    self.particle = ParticleManager:CreateParticle(particle_name, PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControlEnt(self.particle, 0, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0, 0, 0), true)
-    ParticleManager:SetParticleControlEnt(self.particle, 1, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_attack1", Vector(0, 0, 0), true)
+    self.particle = ParticleManager:CreateParticle(particle_name, PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControlEnt(self.particle, 0, parent, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0, 0, 0), true)
+    ParticleManager:SetParticleControlEnt(self.particle, 1, caster, PATTACH_POINT_FOLLOW, "attach_attack1", Vector(0, 0, 0), true)
     self.current_particle_name = particle_name
 end
 
 function modifier_nix_semya_debuff:ApplySemyaTick()
-    local duration = self:GetAbility():GetSpecialValueFor("duration")
-    local damage = self:GetAbility():GetSpecialValueFor("dps")
-    local damage_steal = self:GetAbility():GetSpecialValueFor("damage_steal")
-    local magresist = self:GetAbility():GetSpecialValueFor("magresist")
-    local ms = self:GetAbility():GetSpecialValueFor("ms")
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    local caster = self:GetCaster()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
+    if not caster or caster:IsNull() or not caster:IsAlive() then return end
 
-    if damage > 0 then
-        ApplyDamage({ victim = self:GetParent(), attacker = self:GetCaster(), damage = damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = self:GetAbility() })
+    local ability = self:GetAbility()
+    local valid_ability = (ability and not ability:IsNull()) and ability or nil
+    local duration = valid_ability and valid_ability:GetSpecialValueFor("duration") or (self.duration or 10)
+    local damage = valid_ability and valid_ability:GetSpecialValueFor("dps") or (self.dps or 0)
+    local damage_steal = valid_ability and valid_ability:GetSpecialValueFor("damage_steal") or (self.damage_steal or 0)
+    local magresist = valid_ability and valid_ability:GetSpecialValueFor("magresist") or (self.magresist or 0)
+    local ms = valid_ability and valid_ability:GetSpecialValueFor("ms") or (self.ms or 0)
+    if valid_ability then
+        self.duration = duration
+        self.dps = damage
+        self.damage_steal = damage_steal
+        self.magresist = magresist
+        self.ms = ms
     end
 
-    if self:GetParent() and not self:GetParent():IsNull() and not self:GetParent():IsDebuffImmune() then
-        local buff = self:GetCaster():AddNewModifier(self:GetCaster(), self:GetAbility(), "modifier_nix_semya_steal_buff", { duration = duration })
-        if buff then
+    if damage > 0 then
+        ApplyDamage({ victim = parent, attacker = caster, damage = damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = valid_ability })
+    end
+
+    if self:IsNull() then return end
+    if parent:IsNull() or not parent:IsAlive() then return end
+    if caster:IsNull() or not caster:IsAlive() then return end
+
+    if not parent:IsDebuffImmune() then
+        local mod_ability = (valid_ability and not valid_ability:IsNull()) and valid_ability or nil
+        local buff = caster:AddNewModifier(caster, mod_ability, "modifier_nix_semya_steal_buff", { duration = duration })
+        if buff and not buff:IsNull() then
             buff:AddStack({
                 damage = damage_steal,
                 magresist = magresist,
@@ -82,8 +111,9 @@ function modifier_nix_semya_debuff:ApplySemyaTick()
             })
         end
 
-        local debuff = self:GetParent():AddNewModifier(self:GetCaster(), self:GetAbility(), "modifier_nix_semya_steal_debuff", { duration = duration })
-        if debuff then
+        if parent:IsNull() or not parent:IsAlive() then return end
+        local debuff = parent:AddNewModifier(caster, mod_ability, "modifier_nix_semya_steal_debuff", { duration = duration })
+        if debuff and not debuff:IsNull() then
             debuff:AddStack({
                 damage = damage_steal,
                 magresist = magresist,
@@ -95,10 +125,24 @@ end
 
 function modifier_nix_semya_debuff:OnCreated()
     if not IsServer() then return end
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.duration = ability:GetSpecialValueFor("duration")
+        self.dps = ability:GetSpecialValueFor("dps")
+        self.damage_steal = ability:GetSpecialValueFor("damage_steal")
+        self.magresist = ability:GetSpecialValueFor("magresist")
+        self.ms = ability:GetSpecialValueFor("ms")
+        self.break_distance = ability:GetSpecialValueFor("break_distance")
+    end
     self.logic_interval = 1
-    self.next_logic_time = GameRules:GetGameTime() + self.logic_interval
+    local now = GameRules:GetGameTime()
+    self.next_logic_time = now + self.logic_interval
+    self._next_fow_time = 0
 
     self:ApplySemyaTick()
+    if self:IsNull() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
     self:RefreshParticle()
     self:StartIntervalThink(0.1)
 end
@@ -118,29 +162,51 @@ end
 
 function modifier_nix_semya_debuff:OnIntervalThink()
     if not IsServer() then return end
-    local radius = self:GetAbility():GetSpecialValueFor("break_distance")
+    local parent = self:GetParent()
+    local caster = self:GetCaster()
+    if not parent or parent:IsNull() or not parent:IsAlive() or not caster or caster:IsNull() then
+        if not self:IsNull() then
+            self:Destroy()
+        end
+        return
+    end
+
+    if parent:IsInvulnerable() or parent:IsIllusion() or (not caster:IsAlive()) then
+        if not self:IsNull() then
+            self:Destroy()
+        end
+        return
+    end
+
+    local ability = self:GetAbility()
+    local radius = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("break_distance") or (self.break_distance or 800)
+    self.break_distance = radius
+
+    if (parent:GetAbsOrigin() - caster:GetAbsOrigin()):Length2D() > radius then
+        if not self:IsNull() then
+            self:Destroy()
+        end
+        return
+    end
 
     self:RefreshParticle()
 
-    if self:GetParent():IsInvulnerable() or self:GetParent():IsIllusion() or ( not self:GetCaster():IsAlive()) then
-        if not self:IsNull() then
-            self:Destroy()
-        end
-        return
-    end
-
-    if (self:GetParent():GetAbsOrigin() - self:GetCaster():GetAbsOrigin()):Length2D() > radius then
-        if not self:IsNull() then
-            self:Destroy()
-        end
-        return
-    end
-
-    AddFOWViewer(self:GetCaster():GetTeamNumber(), self:GetParent():GetAbsOrigin(), 150, 0.15, false)
     local game_time = GameRules:GetGameTime()
-    while game_time >= (self.next_logic_time or 0) do
+    if game_time >= (self._next_fow_time or 0) then
+        AddFOWViewer(caster:GetTeamNumber(), parent:GetAbsOrigin(), 150, 0.25, false)
+        self._next_fow_time = game_time + 0.2
+    end
+
+    local interval = self.logic_interval or 1
+    local ticks = 0
+    while game_time >= (self.next_logic_time or game_time) and ticks < 4 do
+        self.next_logic_time = (self.next_logic_time or game_time) + interval
+        ticks = ticks + 1
         self:ApplySemyaTick()
-        self.next_logic_time = (self.next_logic_time or game_time) + self.logic_interval
+        if self:IsNull() then return end
+    end
+    if (self.next_logic_time or game_time) < game_time then
+        self.next_logic_time = game_time + interval
     end
 end
 
@@ -159,6 +225,7 @@ function modifier_nix_semya_steal_buff:OnCreated()
 end
 
 function modifier_nix_semya_steal_buff:AddCustomTransmitterData()
+    self._txData = self._txData or {}
     self._txData.damage_total = self.damage_total or 0
     self._txData.magresist_total = self.magresist_total or 0
     self._txData.ms_total = self.ms_total or 0
@@ -213,6 +280,7 @@ function modifier_nix_semya_steal_debuff:OnCreated()
 end
 
 function modifier_nix_semya_steal_debuff:AddCustomTransmitterData()
+    self._txData = self._txData or {}
     self._txData.damage_total = self.damage_total or 0
     self._txData.magresist_total = self.magresist_total or 0
     self._txData.ms_total = self.ms_total or 0
@@ -238,6 +306,7 @@ function modifier_nix_semya_steal_debuff:AddStack(values)
     self:SendBuffRefreshToClients()
 end
 
+function modifier_nix_semya_steal_debuff:IsDebuff() return true end
 function modifier_nix_semya_steal_debuff:IsPurgable() return false end
 
 function modifier_nix_semya_steal_debuff:DeclareFunctions()

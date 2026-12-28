@@ -6,22 +6,29 @@ function modifier_custom_evasion:RemoveOnDeath() return false end
 
 function modifier_custom_evasion:OnCreated()
     if not IsServer() then return end
-    self.current_evasion = 30
-    self:StartIntervalThink(0.1)
+    self:SetStackCount(0)
+    self:OnIntervalThink()
+    self:StartIntervalThink(0.2)
 end
 
 function modifier_custom_evasion:OnIntervalThink()
     if not IsServer() then return end
-    if self:GetParent():PassivesDisabled() then
-        self.current_evasion = 0
+    local caster = self:GetParent()
+    local ability = self:GetAbility()
+    if not caster or caster:IsNull() or not ability or ability:IsNull() then return end
+    if ability:GetLevel() <= 0 or caster:PassivesDisabled() then
+        if self:GetStackCount() ~= 0 then
+            self:SetStackCount(0)
+        end
         return
     end
-    local caster = self:GetParent()
-    local max_evasion = self:GetAbility():GetSpecialValueFor( "max_evasion" )
-    local mid_evasion = self:GetAbility():GetSpecialValueFor( "mid_evasion" )
-    local min_evasion = self:GetAbility():GetSpecialValueFor( "min_evasion" )
-    local close_range = self:GetAbility():GetSpecialValueFor( "close_range" )
-    local mid_range = self:GetAbility():GetSpecialValueFor( "mid_range" )
+    if not caster:IsAlive() then return end
+
+    local max_evasion = ability:GetSpecialValueFor( "max_evasion" )
+    local mid_evasion = ability:GetSpecialValueFor( "mid_evasion" )
+    local min_evasion = ability:GetSpecialValueFor( "min_evasion" )
+    local close_range = ability:GetSpecialValueFor( "close_range" )
+    local mid_range = ability:GetSpecialValueFor( "mid_range" )
     local enemies = FindUnitsInRadius(
         caster:GetTeamNumber(),
         caster:GetAbsOrigin(),
@@ -30,24 +37,24 @@ function modifier_custom_evasion:OnIntervalThink()
         DOTA_UNIT_TARGET_TEAM_ENEMY,
         DOTA_UNIT_TARGET_HERO,
         DOTA_UNIT_TARGET_FLAG_NONE,
-        FIND_ANY_ORDER,
+        FIND_CLOSEST,
         false
     )
-    if #enemies == 0 then
-        self.current_evasion = max_evasion
-        return
+    local evasion = max_evasion
+    if #enemies > 0 then
+        local closest = enemies[1]
+        if closest and not closest:IsNull() then
+            local closest_distance = (closest:GetAbsOrigin() - caster:GetAbsOrigin()):Length2D()
+            if closest_distance <= close_range then
+                evasion = min_evasion
+            elseif closest_distance <= mid_range then
+                evasion = mid_evasion
+            end
+        end
     end
-    local closest_distance = mid_range
-    for _, enemy in pairs(enemies) do
-        local distance = (enemy:GetAbsOrigin() - caster:GetAbsOrigin()):Length2D()
-        closest_distance = math.min(closest_distance, distance)
-    end
-    if closest_distance <= close_range then
-        self.current_evasion = min_evasion
-    elseif closest_distance <= mid_range then
-        self.current_evasion = mid_evasion
-    else
-        self.current_evasion = max_evasion
+    evasion = math.floor(evasion or 0)
+    if self:GetStackCount() ~= evasion then
+        self:SetStackCount(evasion)
     end
 end
 
@@ -60,5 +67,5 @@ function modifier_custom_evasion:DeclareFunctions()
 end
 
 function modifier_custom_evasion:GetModifierEvasion_Constant()
-    return self.current_evasion or 0
+    return self:GetStackCount()
 end

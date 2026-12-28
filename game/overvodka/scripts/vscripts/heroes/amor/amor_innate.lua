@@ -5,7 +5,12 @@ LinkLuaModifier("modifier_amor_bkb",            "heroes/amor/amor_innate", LUA_M
 
 amor_innate = class({})
 
-
+function amor_innate:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/amor_sounds.vsndevts", ctx)
+    PrecacheResource("particle", "particles/common/impacts/healing_ward_death_sparks.vpcf", ctx)
+    PrecacheResource("particle", "particles/units/heroes/hero_largo/largo_catchy_lick_heal.vpcf", ctx)
+    PrecacheResource("particle", "particles/items_fx/black_king_bar_avatar.vpcf", ctx)
+end
 
 function amor_innate:GetIntrinsicModifierName()
     return "modifier_amor_innate_handler"
@@ -22,8 +27,11 @@ function modifier_amor_innate_handler:OnCreated()
 
     self.ability = self:GetAbility()
     self.parent  = self:GetParent()
-    self.last_level = (self:GetAbility() and self:GetAbility():GetLevel()) or 0
+    self.last_level = (self.ability and not self.ability:IsNull() and self.ability:GetLevel()) or 0
     self.was_below = false
+    if not self.parent or self.parent:IsNull() or not self.parent:IsRealHero() or self.parent:IsIllusion() then
+        return
+    end
     self:StartIntervalThink(0.1)
 end
 
@@ -32,9 +40,18 @@ function modifier_amor_innate_handler:OnIntervalThink()
 
     local ability = self:GetAbility()
     local parent = self:GetParent()
-    if not ability or ability:IsNull() then return end
-    if not parent or parent:IsNull() then return end
-    if not parent:IsRealHero() or parent:IsIllusion() then return end
+    if not ability or ability:IsNull() then
+        self:StartIntervalThink(-1)
+        return
+    end
+    if not parent or parent:IsNull() then
+        self:StartIntervalThink(-1)
+        return
+    end
+    if not parent:IsRealHero() or parent:IsIllusion() then
+        self:StartIntervalThink(-1)
+        return
+    end
     local lvl = ability:GetLevel() or 0
     if lvl ~= (self.last_level or 0) then
         self.last_level = lvl
@@ -69,7 +86,10 @@ function modifier_amor_innate_handler:OnIntervalThink()
 
     parent:AddNewModifier(parent, ability, "modifier_amor_innate_buff", { duration = dur })
     if parent:HasTalent("special_bonus_unique_amor_8") then
-        parent:AddNewModifier(parent, ability, "modifier_amor_bkb", { duration = ability:GetSpecialValueFor("immune_duration") })
+        local immune_dur = ability:GetSpecialValueFor("immune_duration") or 0
+        if immune_dur > 0 then
+            parent:AddNewModifier(parent, ability, "modifier_amor_bkb", { duration = immune_dur })
+        end
     end
 
     local charges = parent:FindModifierByName("modifier_amor_innate_charges")
@@ -140,6 +160,7 @@ function modifier_amor_innate_charges:OnCreated()
 end
 
 function modifier_amor_innate_charges:AddCustomTransmitterData()
+    self._txData = self._txData or {}
     self._txData.tg = self._total_gold or 0
     self._txData.td = self._total_dmg or 0
     self._txData.ta = self._total_as or 0
@@ -224,7 +245,9 @@ function modifier_amor_bkb:DeclareFunctions()
 end
 
 function modifier_amor_bkb:GetModifierMagicalResistanceBonus()
-    return self:GetAbility():GetSpecialValueFor("magic_resistance") or 0
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("magic_resistance") or 0
 end
 
 function modifier_amor_bkb:CheckState()
@@ -235,4 +258,8 @@ end
 
 function modifier_amor_bkb:GetEffectName()
     return "particles/items_fx/black_king_bar_avatar.vpcf"
+end
+
+function modifier_amor_bkb:GetEffectAttachType()
+    return PATTACH_ABSORIGIN_FOLLOW
 end

@@ -12,11 +12,12 @@ local ALT_PAIRS = {
 
 function frisk_w:Precache(context)
     PrecacheResource("particle", "particles/econ/items/lanaya/ta_ti9_immortal_shoulders/ta_ti9_refraction_form.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/frisk_sounds.vsndevts", context)
 end
 
 function frisk_w:GetAbilityTextureName()
     local caster = self:GetCaster()
-    if caster and caster:HasModifier("modifier_frisk_w") then
+    if caster and not caster:IsNull() and caster:HasModifier("modifier_frisk_w") then
         return "frisk_w_alt"
     end
     return "frisk_w"
@@ -29,9 +30,12 @@ function frisk_w:SyncAltLevels()
     local lvl = self:GetLevel()
     for _, pair in ipairs(ALT_PAIRS) do
         local alt = caster:FindAbilityByName(pair[2])
-        if alt then
+        if alt and not alt:IsNull() then
             local max = (alt.GetMaxLevel and alt:GetMaxLevel()) or 4
-            alt:SetLevel(math.min(lvl, max))
+            local target_lvl = math.min(lvl, max)
+            if alt:GetLevel() ~= target_lvl then
+                alt:SetLevel(target_lvl)
+            end
         end
     end
 end
@@ -49,6 +53,7 @@ end
 function frisk_w:OnSpellStart()
     if not IsServer() then return end
     local c = self:GetCaster()
+    if not c or c:IsNull() then return end
 
     local m = c:FindModifierByName("modifier_frisk_w")
     if m then
@@ -70,13 +75,15 @@ function modifier_frisk_w:RemoveOnDeath() return false end
 
 function modifier_frisk_w:OnCreated()
     if not IsServer() then return end
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     self.pairs = ALT_PAIRS
 
     for _, info in ipairs(self.pairs) do
-        local a = self:GetCaster():FindAbilityByName(info[1])
-        local b = self:GetCaster():FindAbilityByName(info[2])
-        if a and b then
-            self:GetCaster():SwapAbilities(info[1], info[2], false, true)
+        local a = caster:FindAbilityByName(info[1])
+        local b = caster:FindAbilityByName(info[2])
+        if a and not a:IsNull() and b and not b:IsNull() then
+            caster:SwapAbilities(info[1], info[2], false, true)
             b:SetHidden(false)
         end
     end
@@ -89,11 +96,13 @@ end
 
 function modifier_frisk_w:OnDestroy()
     if not IsServer() then return end
-    for _, info in ipairs(self.pairs) do
-        local a = self:GetCaster():FindAbilityByName(info[1])
-        local b = self:GetCaster():FindAbilityByName(info[2])
-        if a and b then
-            self:GetCaster():SwapAbilities(info[2], info[1], false, true)
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
+    for _, info in ipairs(self.pairs or ALT_PAIRS) do
+        local a = caster:FindAbilityByName(info[1])
+        local b = caster:FindAbilityByName(info[2])
+        if a and not a:IsNull() and b and not b:IsNull() then
+            caster:SwapAbilities(info[2], info[1], false, true)
             b:SetHidden(true)
         end
     end

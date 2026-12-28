@@ -14,22 +14,26 @@ function golovach_e:Precache( context )
 end
 
 function golovach_e:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
 	local target = self:GetCursorTarget()
+	if not caster or caster:IsNull() or not target or target:IsNull() then return end
 	if target:TriggerSpellAbsorb(self) then return end
 	local duration = self:GetSpecialValueFor("duration")
-	EmitSoundOn( "golovach_e_start", self:GetCaster() )
-	self:GetCaster():AddNewModifier(self:GetCaster(), self, "modifier_golovach_run", {target = target:entindex(), duration = duration})
-	self:GetCaster():AddNewModifier(self:GetCaster(), self, "modifier_generic_lifesteal_lua",{duration = duration})
+	EmitSoundOn( "golovach_e_start", caster )
+	caster:AddNewModifier(caster, self, "modifier_golovach_run", {target = target:entindex(), duration = duration})
+	caster:AddNewModifier(caster, self, "modifier_generic_lifesteal_lua", {duration = duration})
 	target:AddNewModifier(caster, self, "modifier_golovach_e", { duration = duration })
 	self:PlayEffects( target )
 end
 
 function golovach_e:PlayEffects( target )
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() or not target or target:IsNull() then return end
 	local particle_cast = "particles/units/heroes/hero_invoker/invoker_cold_snap.vpcf"
-	local direction = target:GetOrigin()-self:GetCaster():GetOrigin()
+	local direction = target:GetOrigin() - caster:GetOrigin()
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_POINT_FOLLOW, target )
 	ParticleManager:SetParticleControlEnt(effect_cast, 0, target, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
-	ParticleManager:SetParticleControl( effect_cast, 1, self:GetCaster():GetOrigin() + direction )
+	ParticleManager:SetParticleControl( effect_cast, 1, caster:GetOrigin() + direction )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end

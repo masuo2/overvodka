@@ -10,6 +10,7 @@ function sahur_w:GetIntrinsicModifierName()
 end
 
 function sahur_w:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/sahur_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/units/heroes/hero_phantom_assassin/phantom_assassin_crit_impact.vpcf", context)
     PrecacheResource("particle", "particles/heroes/sahur/sahur_w_impact.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/drow/drow_arcana/drow_arcana_silenced_v2.vpcf", context)
@@ -32,82 +33,82 @@ end
 
 function modifier_sahur_w:OnAttackLanded(params)
     if not IsServer() then return end
-    if params.attacker:IsIllusion() and not params.attacker:HasShard() then return end
+    if not params then return end
     local parent = self:GetParent()
+    local attacker = params.attacker
     local target = params.target
     local ability = self:GetAbility()
 
-    if params.attacker ~= parent then return end
-    if not ability or parent:PassivesDisabled() then return end
+    if not parent or parent:IsNull() or not attacker or attacker:IsNull() or attacker ~= parent then return end
+    if not ability or ability:IsNull() or ability:GetLevel() <= 0 or parent:PassivesDisabled() then return end
+    if parent:IsIllusion() and not parent:HasShard() then return end
+    if not target or target:IsNull() then return end
+    if target:GetTeamNumber() == parent:GetTeamNumber() then return end
     if not target:IsAlive() or target:IsMagicImmune() or target:IsDebuffImmune() or target:IsInvulnerable() or target:IsOutOfGame() then return end
     if target:IsBuilding() or target:IsOther() then return end
 
-    if RandomInt(0, 100) > ability:GetSpecialValueFor("chance") then return end
-    if params.attacker:HasShard() and not params.attacker:IsIllusion() then
-        local illusions = OvervodkaCreateIllusions(
-            parent,
-            parent,
-            {
-                outgoing_damage = self:GetAbility():GetSpecialValueFor("illusion_damage_outgoing") - 100,
-                incoming_damage = self:GetAbility():GetSpecialValueFor("illusion_damage_incoming") - 100,
-                duration = self:GetAbility():GetSpecialValueFor("illusion_duration"),
-            },
-            1,
-            50,
-            false,
-            true
-        )
-        local illusion = illusions[1]
-        illusion:SetAbsOrigin(target:GetAbsOrigin())
-        FindClearSpaceForUnit(illusion, target:GetAbsOrigin(), true)
-        illusion:SetOwner(parent)
-        local order = {
-            UnitIndex = illusion:entindex(),
-            OrderType = DOTA_UNIT_ORDER_ATTACK_TARGET,
-            TargetIndex = target:entindex(),
-        }
-        ExecuteOrderFromTable( order )
+    local chance = ability:GetSpecialValueFor("chance")
+    if chance <= 0 or not RollPercentage(chance) then return end
+    if parent:HasShard() and not parent:IsIllusion() then
+        local illusion_duration = ability:GetSpecialValueFor("illusion_duration")
+        if illusion_duration > 0 then
+            local illusions = OvervodkaCreateIllusions(
+                parent,
+                parent,
+                {
+                    outgoing_damage = ability:GetSpecialValueFor("illusion_damage_outgoing") - 100,
+                    incoming_damage = ability:GetSpecialValueFor("illusion_damage_incoming") - 100,
+                    duration = illusion_duration,
+                },
+                1,
+                50,
+                false,
+                true
+            )
+            local illusion = illusions and illusions[1]
+            if illusion and not illusion:IsNull() and target and not target:IsNull() and target:IsAlive() then
+                local target_pos = target:GetAbsOrigin()
+                illusion:SetAbsOrigin(target_pos)
+                FindClearSpaceForUnit(illusion, target_pos, true)
+                illusion:SetOwner(parent)
+                local order = {
+                    UnitIndex = illusion:entindex(),
+                    OrderType = DOTA_UNIT_ORDER_ATTACK_TARGET,
+                    TargetIndex = target:entindex(),
+                }
+                ExecuteOrderFromTable( order )
+            end
+        end
     end
-    local effects = {}
 
+    local chosen_modifier
+    local chosen_duration
     local random_int = RandomInt(1, 4)
     if random_int == 1 then
-        table.insert(effects, {
-            modifier = "modifier_sahur_w_stun",
-            duration = ability:GetSpecialValueFor("stun_duration")
-        })
+        chosen_modifier = "modifier_sahur_w_stun"
+        chosen_duration = ability:GetSpecialValueFor("stun_duration")
+    elseif random_int == 2 then
+        chosen_modifier = "modifier_sahur_w_silence"
+        chosen_duration = ability:GetSpecialValueFor("silence_duration")
+    elseif random_int == 3 then
+        chosen_modifier = "modifier_sahur_w_disarm"
+        chosen_duration = ability:GetSpecialValueFor("disarm_duration")
+    else
+        chosen_modifier = "modifier_sahur_w_mute"
+        chosen_duration = ability:GetSpecialValueFor("mute_duration")
     end
 
-    if random_int == 2 then
-        table.insert(effects, {
-            modifier = "modifier_sahur_w_silence",
-            duration = ability:GetSpecialValueFor("silence_duration")
-        })
-    end
-
-    if random_int == 3 then
-        table.insert(effects, {
-            modifier = "modifier_sahur_w_disarm",
-            duration = ability:GetSpecialValueFor("disarm_duration")
-        })
-    end
-
-    if random_int == 4 then
-        table.insert(effects, {
-            modifier = "modifier_sahur_w_mute",
-            duration = ability:GetSpecialValueFor("mute_duration")
-        })
-    end
-
-    if #effects > 0 then
-        local chosen = effects[RandomInt(1, #effects)]
-        local actual_duration = chosen.duration * (1 - target:GetStatusResistance())
-        target:AddNewModifier(parent, ability, chosen.modifier, { duration = actual_duration })
+    if chosen_modifier and chosen_duration and chosen_duration > 0 and target and not target:IsNull() and target:IsAlive() then
+        local actual_duration = chosen_duration * (1 - target:GetStatusResistance())
+        if actual_duration > 0 then
+            target:AddNewModifier(parent, ability, chosen_modifier, { duration = actual_duration })
+        end
         EmitSoundOn("chto", parent)
+        local target_origin = target:GetAbsOrigin()
         local particle = ParticleManager:CreateParticle("particles/heroes/sahur/sahur_w_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
-        ParticleManager:SetParticleControl(particle, 0, target:GetAbsOrigin())
+        ParticleManager:SetParticleControl(particle, 0, target_origin)
         ParticleManager:SetParticleControl(particle, 1, Vector(50, 0, 0))
-        ParticleManager:SetParticleControl(particle, 3, target:GetAbsOrigin())
+        ParticleManager:SetParticleControl(particle, 3, target_origin)
         ParticleManager:ReleaseParticleIndex(particle)
     end
 end

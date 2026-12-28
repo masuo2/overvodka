@@ -19,20 +19,30 @@ end
 function silvername_w_facet_3:OnSpellStart()
     if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
     local origin = caster:GetAbsOrigin()
 	local point = self:GetCursorPosition()
     local max_range = self:GetSpecialValueFor( "cast_range" )
 	local direction = (point - origin)
-    if direction:Length2D() > max_range then
+	direction.z = 0
+	local dist = direction:Length2D()
+    if dist > max_range and dist > 0 then
 		point = origin + direction:Normalized() * max_range
+		dist = max_range
 	end
 
 	if caster:HasModifier( "modifier_silvername_w_facet_3" ) then
 		self:RefundManaCost()
-        self:SetCurrentAbilityCharges( self:GetCurrentAbilityCharges() + 1 )
+        if self:GetMaxAbilityCharges( self:GetLevel() ) > 0 then
+            self:SetCurrentAbilityCharges( self:GetCurrentAbilityCharges() + 1 )
+        else
+            self:EndCooldown()
+        end
 		return
 	end
-	caster:AddNewModifier( caster, self, "modifier_silvername_w_facet_3", { x = point.x, y = point.y } )
+	local speed = math.max( self:GetSpecialValueFor( "ball_lightning_move_speed" ) or 1, 1 )
+	local safety_duration = (dist / speed) + 1.0
+	caster:AddNewModifier( caster, self, "modifier_silvername_w_facet_3", { x = point.x, y = point.y, duration = safety_duration } )
 end
 
 
@@ -44,20 +54,25 @@ function modifier_silvername_w_facet_3:IsStunDebuff() return false end
 function modifier_silvername_w_facet_3:IsPurgable() return false end
 
 function modifier_silvername_w_facet_3:OnCreated( kv )
+	kv = kv or {}
 	self.parent = self:GetParent()
 	self.ability = self:GetAbility()
+	if not self.parent or self.parent:IsNull() or not self.ability or self.ability:IsNull() then
+		if IsServer() then self:Destroy() end
+		return
+	end
 	self.team = self.parent:GetTeamNumber()
 
-	self.radius = self:GetAbility():GetSpecialValueFor( "ball_lightning_aoe" )
-	self.vision = self:GetAbility():GetSpecialValueFor( "ball_lightning_vision_radius" )
-	self.speed = self:GetAbility():GetSpecialValueFor( "ball_lightning_move_speed" )
+	self.radius = self.ability:GetSpecialValueFor( "ball_lightning_aoe" )
+	self.vision = self.ability:GetSpecialValueFor( "ball_lightning_vision_radius" )
+	self.speed = math.max( self.ability:GetSpecialValueFor( "ball_lightning_move_speed" ) or 1, 1 )
 
 	if not IsServer() then return end
-	self.damage = self:GetAbility():GetSpecialValueFor( "damage" )
-	self.abilityDamageType = self:GetAbility():GetAbilityDamageType()
+	self.damage = self.ability:GetSpecialValueFor( "damage" )
+	self.abilityDamageType = self.ability:GetAbilityDamageType()
 
-	self.center = Vector( kv.x, kv.y, 0 )
-	self.origin = self:GetParent():GetAbsOrigin()
+	self.origin = self.parent:GetAbsOrigin()
+	self.center = Vector( tonumber(kv.x) or self.origin.x, tonumber(kv.y) or self.origin.y, 0 )
 
 	self.damageTable = { attacker = self.parent, damage = self.damage, damage_type = self.abilityDamageType, ability = self.ability }
 
@@ -76,8 +91,12 @@ end
 
 function modifier_silvername_w_facet_3:OnDestroy()
 	if not IsServer() then return end
-	self:GetParent():RemoveHorizontalMotionController( self )
-	StopSoundOn( "Hero_StormSpirit.BallLightning.Loop", self.parent )
+	local parent = self:GetParent()
+	if parent and not parent:IsNull() then
+		parent:RemoveHorizontalMotionController( self )
+		FindClearSpaceForUnit( parent, parent:GetAbsOrigin(), true )
+		StopSoundOn( "Hero_StormSpirit.BallLightning.Loop", parent )
+	end
 end
 
 function modifier_silvername_w_facet_3:CheckState()
@@ -87,35 +106,50 @@ function modifier_silvername_w_facet_3:CheckState()
 end
 
 function modifier_silvername_w_facet_3:UpdateHorizontalMotion( me, dt )
+	if not me or me:IsNull() or not me:IsAlive() then
+		self:Destroy()
+		return
+	end
+
 	local origin = me:GetAbsOrigin()
 	local direction = self.center - origin
-	local distance = direction:Length2D()
 	direction.z = 0
+	local distance = direction:Length2D()
+	local step = self.speed * dt
+
+	if distance <= math.max( 100, step ) then
+		local final_pos = GetGroundPosition( self.center, me )
+		me:SetAbsOrigin( final_pos )
+		if self.effect_cast then
+			ParticleManager:SetParticleControl( self.effect_cast, 1, final_pos )
+		end
+		self:Destroy()
+		return
+	end
+
 	direction = direction:Normalized()
 
-	local target = origin + direction*self.speed*dt
+	local target = GetGroundPosition( origin + direction * step, me )
 	me:SetAbsOrigin( target )
 
-	local enemies = FindUnitsInRadius( self.team, origin, nil, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0, 0, false )
+	local enemies = FindUnitsInRadius( self.team, target, nil, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0, 0, false )
 	for _,enemy in pairs(enemies) do
-		if not self.enemies[enemy] then
+		if enemy and not enemy:IsNull() and enemy:IsAlive() and not enemy:IsInvulnerable() and not self.enemies[enemy] then
 			self.enemies[enemy] = true
 			self.damageTable.victim = enemy
 			ApplyDamage( self.damageTable )
 		end
 	end
 
-	GridNav:DestroyTreesAroundPoint( me:GetAbsOrigin(), self.tree, false )
-	AddFOWViewer( self.team, origin, self.vision, 0.1, false)
-	ParticleManager:SetParticleControl( self.effect_cast, 1, origin )
-	if distance<100 then
-		self:Destroy()
-		return
+	if self.effect_cast then
+		ParticleManager:SetParticleControl( self.effect_cast, 1, target )
 	end
 
-	local travel = (self.origin - me:GetAbsOrigin()):Length2D()
-	if travel - self.travel_total<self.tick then return end
+	local travel = (self.origin - target):Length2D()
+	if travel - self.travel_total < self.tick then return end
 	self.travel_total = self.travel_total + self.tick
+	GridNav:DestroyTreesAroundPoint( target, self.tree, false )
+	AddFOWViewer( self.team, target, self.vision, 0.25, false )
 end
 
 function modifier_silvername_w_facet_3:OnHorizontalMotionInterrupted()

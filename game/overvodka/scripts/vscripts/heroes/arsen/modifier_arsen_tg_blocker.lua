@@ -15,28 +15,21 @@ end
 function modifier_arsen_tg_blocker:OnCreated( kv )
 	if not IsServer() then return end
 
-	if kv.model==1 then
-		-- references
-		self.fade_min = self:GetAbility():GetSpecialValueFor( "warrior_fade_min_dist" )
-		self.fade_max = self:GetAbility():GetSpecialValueFor( "warrior_fade_max_dist" )
-		self.gold = self:GetAbility():GetSpecialValueFor( "golt" )
-		self.fade_range = self.fade_max-self.fade_min
-		self.caster = self:GetCaster()
-		self.parent = self:GetParent()
-		self.origin = self.parent:GetOrigin()
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+
+	if kv and kv.model == 1 then
+		local caster = self:GetCaster()
 		local model = "models/arsen/arsen_arena.vmdl"
-		if self.caster:HasModifier( "modifier_overvodka_store_skin_9" ) then
+		if kv.has_skin == 1 or (caster and not caster:IsNull() and caster:HasModifier( "modifier_overvodka_store_skin_9" )) then
 			model = "models/arsen/arsen_skin/arsen_skin_arena.vmdl"
 		end
 
 		-- replace model for even soldiers
-		self:GetParent():SetOriginalModel( model )
-		self:GetParent():SetRenderAlpha( 0 )
-		self:GetParent():SetModelScale( 1.4 )
-		self:GetParent().model = 1
-
-		-- Start interval
-		self:StartIntervalThink( 0.1 )
+		parent:SetOriginalModel( model )
+		parent:SetRenderAlpha( 0 )
+		parent:SetModelScale( 1.4 )
+		parent.model = 1
 	end
 end
 
@@ -48,8 +41,15 @@ end
 
 function modifier_arsen_tg_blocker:OnDestroy()
 	if not IsServer() then return end
-	self:GetParent():ForceKill( false )
-	-- UTIL_Remove( self:GetParent() )
+	local parent = self:GetParent()
+	if parent and not parent:IsNull() then
+		parent:AddNoDraw()
+		Timers:CreateTimer( FrameTime(), function()
+			if parent and not parent:IsNull() then
+				UTIL_Remove( parent )
+			end
+		end )
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -69,57 +69,4 @@ function modifier_arsen_tg_blocker:CheckState()
 	}
 
 	return state
-end
-
---------------------------------------------------------------------------------
--- Interval Effects
-function modifier_arsen_tg_blocker:OnIntervalThink()
-	local alpha = 0
-
-	-- find enemies
-	local enemies = FindUnitsInRadius(
-		self.caster:GetTeamNumber(),	-- int, your team number
-		self.origin,	-- point, center point
-		nil,	-- handle, cacheUnit. (not known)
-		self.fade_max,	-- float, radius. or use FIND_UNITS_EVERYWHERE
-		DOTA_UNIT_TARGET_TEAM_ENEMY,	-- int, team filter
-		DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,	-- int, type filter
-		DOTA_UNIT_TARGET_FLAG_INVULNERABLE + DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES,	-- int, flag filter
-		FIND_CLOSEST,	-- int, order filter
-		false	-- bool, can grow cache
-	)
-	local units = FindUnitsInRadius(
-		self.caster:GetTeamNumber(),	-- int, your team number
-		self.origin,	-- point, center point
-		nil,	-- handle, cacheUnit. (not known)
-		self.fade_max,	-- float, radius. or use FIND_UNITS_EVERYWHERE
-		DOTA_UNIT_TARGET_TEAM_ENEMY,	-- int, team filter
-		DOTA_UNIT_TARGET_HERO,	-- int, type filter
-		DOTA_UNIT_TARGET_FLAG_INVULNERABLE + DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES,	-- int, flag filter
-		FIND_CLOSEST,	-- int, order filter
-		false	-- bool, can grow cache
-	)
- 	for i,unit in ipairs(units) do
- 		k = 0
- 		if not unit:IsIllusion() then
- 			k = k + 1
- 			if k % 3 ~= 0 then
-        		self.caster:ModifyGold(self.gold, false, 0)
-        	end
-        end
-    end
-	-- find out distance between closest enemy
-	if #enemies>0 then
-		local enemy = enemies[1]
-		local range = math.max( self.parent:GetRangeToUnit( enemy ), self.fade_min )
-		range = math.min( range, self.fade_max )-self.fade_min
-		alpha = self:Interpolate( range/self.fade_range, 255, 0 )
-	end
-
-	-- set alpha based on distance
-	self.parent:SetRenderAlpha( alpha )
-end
-
-function modifier_arsen_tg_blocker:Interpolate( value, min, max )
-	return value*(max-min) + min
 end

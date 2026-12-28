@@ -14,21 +14,19 @@ end
 
 --------------------------------------------------------------------------------
 function modifier_c4_ring:OnCreated( kv )
-	local nFXIndex = ParticleManager:CreateParticle( "particles/doom_bringer_doom_ring_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	self.radius = 300
+	local nFXIndex = ParticleManager:CreateParticle( "particles/common/aoe/doom/doom_ring.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent )
 	ParticleManager:SetParticleControl( nFXIndex, 1, Vector( self.radius, 1, self.radius ) )
 	self:AddParticle( nFXIndex, false, false, -1, false, false )
-	local nFXIndex1 = ParticleManager:CreateParticle( "particles/heroes/cheater/c4_bomb_radius.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
+	local nFXIndex1 = ParticleManager:CreateParticle( "particles/heroes/cheater/c4_bomb_radius.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent )
 	ParticleManager:SetParticleControl( nFXIndex1, 1, Vector( self.radius, 1, self.radius ) )
 	self:AddParticle( nFXIndex1, false, false, -1, false, false )
 end
 
 function modifier_c4_ring:OnRefresh( kv )
-	local nFXIndex = ParticleManager:CreateParticle( "particles/doom_bringer_doom_ring_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
-	ParticleManager:SetParticleControl( nFXIndex, 1, Vector( self.radius, 1, self.radius ) )
-	self:AddParticle( nFXIndex, false, false, -1, false, false )
-	local nFXIndex1 = ParticleManager:CreateParticle( "particles/heroes/cheater/c4_bomb_radius.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
-	ParticleManager:SetParticleControl( nFXIndex1, 1, Vector( self.radius, 1, self.radius ) )
-	self:AddParticle( nFXIndex1, false, false, -1, false, false )
 end
 
 function modifier_c4_ring:OnDestroy( kv )

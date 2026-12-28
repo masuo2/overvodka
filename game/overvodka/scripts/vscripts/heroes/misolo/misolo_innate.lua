@@ -82,14 +82,23 @@ function misolo_innate:SpawnSpider(position)
     local spider_lifetime = 25
 
     if IsValid(web_ability) then
-        local web_level = math.max(web_ability:GetLevel() - 1, 0)
-        spider_health = web_ability:GetLevelSpecialValueNoOverride("spider_health", web_level)
-        spider_damage = web_ability:GetLevelSpecialValueNoOverride("spider_damage", web_level)
-        spider_movespeed = web_ability:GetLevelSpecialValueNoOverride("spider_movespeed", web_level)
-        spider_bat = web_ability:GetLevelSpecialValueNoOverride("spider_bat", web_level)
-        spider_bounty_gold = web_ability:GetLevelSpecialValueNoOverride("spider_bounty_gold", web_level)
-        spider_bounty_xp = web_ability:GetLevelSpecialValueNoOverride("spider_bounty_xp", web_level)
-        spider_lifetime = web_ability:GetLevelSpecialValueNoOverride("spider_lifetime", web_level)
+        if web_ability:GetLevel() > 0 then
+            spider_health = web_ability:GetSpecialValueFor("spider_health")
+            spider_damage = web_ability:GetSpecialValueFor("spider_damage")
+            spider_movespeed = web_ability:GetSpecialValueFor("spider_movespeed")
+            spider_bat = web_ability:GetSpecialValueFor("spider_bat")
+            spider_bounty_gold = web_ability:GetSpecialValueFor("spider_bounty_gold")
+            spider_bounty_xp = web_ability:GetSpecialValueFor("spider_bounty_xp")
+            spider_lifetime = web_ability:GetSpecialValueFor("spider_lifetime")
+        else
+            spider_health = web_ability:GetLevelSpecialValueNoOverride("spider_health", 0)
+            spider_damage = web_ability:GetLevelSpecialValueNoOverride("spider_damage", 0)
+            spider_movespeed = web_ability:GetLevelSpecialValueNoOverride("spider_movespeed", 0)
+            spider_bat = web_ability:GetLevelSpecialValueNoOverride("spider_bat", 0)
+            spider_bounty_gold = web_ability:GetLevelSpecialValueNoOverride("spider_bounty_gold", 0)
+            spider_bounty_xp = web_ability:GetLevelSpecialValueNoOverride("spider_bounty_xp", 0)
+            spider_lifetime = web_ability:GetLevelSpecialValueNoOverride("spider_lifetime", 0)
+        end
     end
 
     spider:SetBaseMaxHealth(spider_health)
@@ -122,13 +131,13 @@ function misolo_innate:SpawnSpider(position)
         1200,
         DOTA_UNIT_TARGET_TEAM_ENEMY,
         DOTA_UNIT_TARGET_HERO,
-        DOTA_UNIT_TARGET_FLAG_NONE,
+        DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE + DOTA_UNIT_TARGET_FLAG_NO_INVIS,
         FIND_CLOSEST,
         false
     )
 
     for _, enemy in ipairs(enemies) do
-        if enemy:IsRealHero() and not enemy:IsIllusion() then
+        if enemy:IsRealHero() and not enemy:IsIllusion() and not enemy:IsInvulnerable() and not enemy:IsOutOfGame() then
             ExecuteOrderFromTable({
                 UnitIndex = spider:entindex(),
                 OrderType = DOTA_UNIT_ORDER_ATTACK_TARGET,
@@ -140,7 +149,8 @@ function misolo_innate:SpawnSpider(position)
 end
 
 function misolo_innate:SpawnSpiders(position, count)
-    for _ = 1, count do
+    local to_spawn = math.min(count or 0, self:GetMaxSpiders())
+    for _ = 1, to_spawn do
         self:SpawnSpider(GetGroundPosition(position + RandomVector(RandomFloat(0, 80)), nil))
     end
 end
@@ -152,11 +162,13 @@ function modifier_misolo_innate:IsAura() return true end
 function modifier_misolo_innate:IsAuraActiveOnDeath() return false end
 
 function modifier_misolo_innate:GetAuraRadius()
-    if self:GetParent():PassivesDisabled() then
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not IsValid(parent, ability) or parent:PassivesDisabled() then
         return 0
     end
 
-    return self:GetAbility():GetSpecialValueFor("radius")
+    return ability:GetSpecialValueFor("radius")
 end
 
 function modifier_misolo_innate:GetAuraSearchTeam()

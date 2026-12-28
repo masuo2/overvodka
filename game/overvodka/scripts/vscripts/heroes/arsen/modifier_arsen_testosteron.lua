@@ -5,13 +5,22 @@ function modifier_arsen_testosteron:IsDebuff() return false end
 function modifier_arsen_testosteron:IsPurgable() return true end
 
 function modifier_arsen_testosteron:OnCreated( kv )
-	self.armor = self:GetAbility():GetSpecialValueFor( "bonus_armor" )
-	self.str = self:GetAbility():GetSpecialValueFor( "bonus_str" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.armor = ability:GetSpecialValueFor( "bonus_armor" )
+		self.str = ability:GetSpecialValueFor( "bonus_str" )
+	else
+		self.armor = 0
+		self.str = 0
+	end
 end
 
 function modifier_arsen_testosteron:OnRefresh( kv )
-	self.armor = self:GetAbility():GetSpecialValueFor( "bonus_armor" )
-	self.str = self:GetAbility():GetSpecialValueFor( "bonus_str" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.armor = ability:GetSpecialValueFor( "bonus_armor" )
+		self.str = ability:GetSpecialValueFor( "bonus_str" )
+	end
 end
 
 function modifier_arsen_testosteron:OnRemoved()
@@ -31,7 +40,7 @@ function modifier_arsen_testosteron:DeclareFunctions()
 end
 
 function modifier_arsen_testosteron:GetModifierPhysicalArmorBonus()
-	return self.armor
+	return self.armor or 0
 end
 
 function modifier_arsen_testosteron:GetModifierModelScale()
@@ -39,7 +48,7 @@ function modifier_arsen_testosteron:GetModifierModelScale()
 end
 
 function modifier_arsen_testosteron:GetModifierBonusStats_Strength()
-	return self.str
+	return self.str or 0
 end
 
 function modifier_arsen_testosteron:GetEffectName()

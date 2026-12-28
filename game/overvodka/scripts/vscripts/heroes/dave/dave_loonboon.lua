@@ -7,11 +7,10 @@ LinkLuaModifier( "modifier_dave_sunflower_passive_aura", "heroes/dave/dave_sunfl
 function dave_loonboon:Precache(context)
     PrecacheResource( "particle", "particles/heroes/dave/dave_loonboon_projectile.vpcf", context )
     PrecacheResource( "particle", "particles/econ/items/huskar/huskar_ti8/huskar_ti8_shoulder_heal.vpcf", context )
-    PrecacheResource("model", "models/pvz/sunflower_defaultflower_mesh.vmdl", context )
-    PrecacheResource("particle", "particles/units/heroes/hero_treant/treant_eyesintheforest.vpcf", context )
+    PrecacheResource( "model", "models/pvz/sunflower_defaultflower_mesh.vmdl", context )
+    PrecacheResource( "particle", "particles/units/heroes/hero_treant/treant_eyesintheforest.vpcf", context )
 end
 
-hit = false
 function dave_loonboon:OnSpellStart()
     if not IsServer() then return end
     if not global_sounds_muted then
@@ -20,70 +19,59 @@ function dave_loonboon:OnSpellStart()
     self:GetCaster():AddNewModifier( self:GetCaster(), self, "modifier_dave_loonboon", { duration = self:GetSpecialValueFor( "duration" ) } )
 end
 
-function dave_loonboon:OnProjectileHitHandle(target, location, projectilehandle)
-    if not target then return end
+function dave_loonboon:LaunchNut(origin, target, bounces, ignore_target)
     local caster = self:GetCaster()
-    local ability = self
-    local radius = self:GetSpecialValueFor("radius")
-    local damage = self:GetSpecialValueFor("damage")
-    local stun_duration = self:GetSpecialValueFor("stun_dur")
-    if not hit then
-        hit = true
-        target:AddNewModifier(caster, self, "modifier_generic_stunned_lua", { duration = stun_duration })
-        ApplyDamage({
-            victim = target,
-            attacker = caster,
-            damage = damage,
-            damage_type = DAMAGE_TYPE_MAGICAL,
-            ability = ability,
-        })
-        local enemies = FindUnitsInRadius(
-            caster:GetTeamNumber(),
-            target:GetAbsOrigin(),
-            nil,
-            radius,
-            DOTA_UNIT_TARGET_TEAM_ENEMY,
-            DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-            DOTA_UNIT_TARGET_FLAG_NONE,
-            FIND_CLOSEST,
-            false
-        )
-        for _, enemy in pairs(enemies) do
-            if enemy ~= target then
-                local projectile_direction = (enemy:GetAbsOrigin() - target:GetAbsOrigin()):Normalized()
-                local projectile_info = {
-                    Ability = self,
-                    EffectName = "particles/heroes/dave/dave_loonboon_projectile.vpcf",
-                    vSpawnOrigin = target:GetAbsOrigin(),
-                    fDistance = 900,
-                    fStartRadius = 115,
-                    fEndRadius = 120,
-                    Source = caster,
-                    bHasFrontalCone = false,
-                    bReplaceExisting = false,
-                    iUnitTargetTeam = DOTA_UNIT_TARGET_TEAM_ENEMY,
-                    iUnitTargetType = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-                    bDeleteOnHit = true,
-                    vVelocity = projectile_direction * 1000,
-                    bProvidesVision = true,
-                    iVisionRadius = 200,
-                    iVisionTeamNumber = caster:GetTeamNumber(),
-                }
-                ProjectileManager:DestroyLinearProjectile(projectilehandle)
-                ProjectileManager:CreateLinearProjectile(projectile_info)
-                return
-            end
+    local direction = target:GetAbsOrigin() - origin
+    direction.z = 0
+    if direction:Length2D() == 0 then direction = caster:GetForwardVector() end
+    ProjectileManager:CreateLinearProjectile({
+        Ability = self,
+        EffectName = "particles/heroes/dave/dave_loonboon_projectile.vpcf",
+        vSpawnOrigin = origin,
+        fDistance = self:GetSpecialValueFor("radius"),
+        fStartRadius = 115,
+        fEndRadius = 120,
+        Source = caster,
+        iUnitTargetTeam = DOTA_UNIT_TARGET_TEAM_ENEMY,
+        iUnitTargetType = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+        bDeleteOnHit = false,
+        vVelocity = direction:Normalized() * 1000,
+        bProvidesVision = true,
+        iVisionRadius = 200,
+        iVisionTeamNumber = caster:GetTeamNumber(),
+        ExtraData = { bounces = bounces, ignore_target = ignore_target or -1 },
+    })
+end
+
+function dave_loonboon:OnProjectileHit_ExtraData(target, location, data)
+    if not IsServer() then return true end
+    if not IsValid(target) then return true end
+    if target:entindex() == data.ignore_target then return false end
+    local caster = self:GetCaster()
+    if not IsValid(caster) then return true end
+    local origin = target:GetAbsOrigin()
+    local target_index = target:entindex()
+    target:AddNewModifier(caster, self, "modifier_generic_stunned_lua", { duration = self:GetSpecialValueFor("stun_dur") })
+    ApplyDamage({
+        victim = target,
+        attacker = caster,
+        damage = self:GetSpecialValueFor("damage"),
+        damage_type = DAMAGE_TYPE_MAGICAL,
+        ability = self,
+    })
+    if data.bounces <= 0 or not IsValid(caster, self) then return true end
+    local enemies = FindUnitsInRadius(
+        caster:GetTeamNumber(), origin, nil, self:GetSpecialValueFor("radius"),
+        DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+        DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE + DOTA_UNIT_TARGET_FLAG_NO_INVIS, FIND_CLOSEST, false
+    )
+    for _, enemy in ipairs(enemies) do
+        if enemy:entindex() ~= target_index then
+            self:LaunchNut(origin, enemy, data.bounces - 1, target_index)
+            break
         end
-    else
-        target:AddNewModifier(caster, self, "modifier_generic_stunned_lua", { duration = stun_duration })
-        ApplyDamage({
-            victim = target,
-            attacker = caster,
-            damage = damage,
-            damage_type = DAMAGE_TYPE_MAGICAL,
-            ability = ability,
-        })
     end
+    return true
 end
 
 modifier_dave_loonboon = class({})
@@ -93,27 +81,29 @@ function modifier_dave_loonboon:IsPurgable()
 end
 
 function modifier_dave_loonboon:OnCreated( kv )
+    self:OnRefresh()
     if not IsServer() then return end
-    self.move_speed = self:GetAbility():GetSpecialValueFor( "move_speed" )
-    self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-    self.interval = self:GetAbility():GetSpecialValueFor( "interval" )
-    self.facet = self:GetAbility():GetSpecialValueFor( "hasfacet" )
-    if self.facet == 1 and self:GetParent():FindAbilityByName("dave_sunflower") then
-        local sunflower = CreateUnitByName("npc_sunflower", self:GetParent():GetAbsOrigin(), true, self:GetParent(), nil, self:GetParent():GetTeamNumber())
-        sunflower:SetOwner(self:GetParent())
-        FindClearSpaceForUnit(sunflower, sunflower:GetAbsOrigin(), true)
+    if self:GetAbility():GetSpecialValueFor("hasfacet") == 1 then
         local ability = self:GetParent():FindAbilityByName("dave_sunflower")
-        sunflower:AddNewModifier(self:GetParent(), ability, "modifier_dave_sunflower_passive", {duration = ability:GetSpecialValueFor('duration')})
-        EmitSoundOn("gribochki", self:GetParent())
+        if IsValid(ability) and ability:IsTrained() then
+            ability:SpawnSunflower(self:GetParent():GetAbsOrigin())
+        end
     end
-    self:StartIntervalThink(self.interval)
     self:OnIntervalThink()
+end
+
+function modifier_dave_loonboon:OnRefresh()
+    self.move_speed = self:GetAbility():GetSpecialValueFor("move_speed")
+    self.radius = self:GetAbility():GetSpecialValueFor("radius")
+    self.interval = self:GetAbility():GetSpecialValueFor("interval")
+    if IsServer() then self:StartIntervalThink(self.interval) end
 end
 
 function modifier_dave_loonboon:OnIntervalThink()
     if not IsServer() then return end
     local parent = self:GetParent()
     local ability = self:GetAbility()
+    if not IsValid(ability) then self:Destroy() return end
     local parent_origin = parent:GetAbsOrigin()
     local parent_team = parent:GetTeamNumber()
     local plants = FindUnitsInRadius(parent_team,
@@ -125,51 +115,23 @@ function modifier_dave_loonboon:OnIntervalThink()
         DOTA_UNIT_TARGET_FLAG_PLAYER_CONTROLLED,
         FIND_ANY_ORDER,
         false)
-    for _,unit in pairs(plants) do
-        unit:AddNewModifier(parent, ability, "modifier_dave_loonboon_plants", { duration = 1.55 } )
+    for _,unit in ipairs(plants) do
+        if unit:GetOwner() == parent then
+            unit:AddNewModifier(parent, ability, "modifier_dave_loonboon_plants", { duration = self.interval + 0.05 } )
+        end
     end
     local enemies = FindUnitsInRadius(
         parent_team,
-        parent:GetOrigin(),
+        parent_origin,
         nil,
         self.radius,
         DOTA_UNIT_TARGET_TEAM_ENEMY,
-        DOTA_UNIT_TARGET_HERO,
-        DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE,
+        DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+        DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE + DOTA_UNIT_TARGET_FLAG_NO_INVIS,
         FIND_CLOSEST,
         false
     )
-    if #enemies == 0 then return end
-    local t = 0
-    for _,enemy in pairs(enemies) do
-        if t == 1 then return end
-        local target = enemy:GetAbsOrigin()
-        local projectile_direction = (target - parent_origin)
-        projectile_direction.z = 0
-        projectile_direction = projectile_direction:Normalized()
-        local distince = 900
-        local arrow_projectile = {
-            Ability             = ability,
-            EffectName          = "particles/heroes/dave/dave_loonboon_projectile.vpcf",
-            vSpawnOrigin        = parent_origin,
-            fDistance           = distince,
-            fStartRadius        = 115,
-            fEndRadius          = 120,
-            Source              = parent,
-            bHasFrontalCone     = false,
-            bReplaceExisting    = false,
-            iUnitTargetTeam     = DOTA_UNIT_TARGET_TEAM_ENEMY,
-            iUnitTargetType     = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-            bDeleteOnHit        = true,
-            vVelocity           = projectile_direction * 1000,
-            bProvidesVision     = true,
-            iVisionRadius       = 200,
-            iVisionTeamNumber   = parent_team,
-        }
-        t = t + 1
-        hit = false
-        ProjectileManager:CreateLinearProjectile(arrow_projectile)
-    end
+    if enemies[1] then ability:LaunchNut(parent_origin, enemies[1], 1) end
 end
 
 
@@ -212,7 +174,8 @@ function modifier_dave_loonboon_plants:OnCreated( kv )
 end
 
 
-function modifier_dave_loonboon_plants:OnRemoved()
+function modifier_dave_loonboon_plants:OnRefresh()
+    self:OnCreated()
 end
 
 

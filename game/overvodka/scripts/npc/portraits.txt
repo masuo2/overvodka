@@ -2240,6 +2240,33 @@
             }
         }
     }
+    "models/sans/error/error_sans.vmdl"
+    {
+        "PortraitLightPosition"       "20 -56 151"
+        "PortraitLightAngles"         "18 90 0"
+        "PortraitLightFOV"            "60"
+        "PortraitLightDistance"       "95"
+        "PortraitLightColor"          "211 225 255"
+        "PortraitLightScale"          "3.25"
+        "PortraitAmbientColor"        "156 183 235"
+        "PortraitAmbientScale"        "3.5"
+        "PortraitBackgroundTexture"   "materials/vgui/hud/heroportraits/portraitbackground_glacier.vmat"
+        "PortraitBackgroundColor1"    "0.12 0.20 0.39"
+        "PortraitBackgroundColor2"    "0.12 0.20 0.39"
+        "PortraitBackgroundColor3"    "0.12 0.20 0.39"
+        "PortraitBackgroundColor4"    "0.12 0.20 0.39"
+        "PortraitAnimationActivity"   "ACT_DOTA_LOADOUT"
+
+        "cameras"
+        {
+            "default"
+            {
+                "PortraitPosition"    "329 -139 136"
+                "PortraitAngles"      "1.5 157 0"
+                "PortraitFOV"         "14"
+            }
+        }
+    }
     "models/chef/chef.vmdl"
     {
         "PortraitLightPosition"     "8.34 -51.72 127.79"

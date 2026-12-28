@@ -4,7 +4,7 @@
     const shared = GetOvervodkaUiSharedState();
     if (shared.cooldownHUDCleanup) shared.cooldownHUDCleanup();
     const entries = {}, revisions = {}, generations = {}, subscriptions = [];
-    let bindings = [], stopped = false, bindingScheduled = false, ticking = false, retries = 0;
+    let bindings = [], stopped = false, bindingScheduled = false, refreshScheduled = false, lastSyncedUnit = -1, ticking = false, retries = 0;
 
     function Alive(panel) { return !!(panel && panel.IsValid()); }
     function Restore(binding) {
@@ -131,15 +131,23 @@
         ScheduleBind(true);
     }
 
-    function Refresh() {
+    function RefreshNow() {
+        refreshScheduled = false;
         if (stopped) return;
         ResetBindings();
         if (!Alive(root) || Game.GameStateIs(DOTA_GameState.DOTA_GAMERULES_STATE_POST_GAME)) { Stop(); return; }
         const unit = Players.GetLocalPlayerPortraitUnit();
-        if (Entities.IsValidEntity(unit) && Entities.GetPlayerOwnerID(unit) === GetOvervodkaLocalPlayerID()) {
+        if (Entities.IsValidEntity(unit) && Entities.GetPlayerOwnerID(unit) === GetOvervodkaLocalPlayerID() && unit !== lastSyncedUnit) {
+            lastSyncedUnit = unit;
             GameEvents.SendCustomGameEventToServer("overvodka_cooldown_sync", { unit_entindex: unit });
         }
         ScheduleBind(true);
+    }
+
+    function Refresh() {
+        if (stopped || refreshScheduled) return;
+        refreshScheduled = true;
+        $.Schedule(0.03, RefreshNow);
     }
 
     subscriptions.push(GameEvents.Subscribe("overvodka_cooldown_state", Receive));

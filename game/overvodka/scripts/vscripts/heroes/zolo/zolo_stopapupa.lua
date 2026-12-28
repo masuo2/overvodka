@@ -13,37 +13,47 @@ function zolo_stopapupa:GetIntrinsicModifierName()
 end
 
 function zolo_stopapupa:GetCastRange(vLocation, hTarget)
-    return self:GetCaster():Script_GetAttackRange()
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then
+		return self.BaseClass.GetCastRange(self, vLocation, hTarget)
+	end
+	return caster:Script_GetAttackRange()
 end
 
 function zolo_stopapupa:OnOrbImpact( params )
+	if not IsServer() then return end
+	local caster = self:GetCaster()
+	local target = params and params.target
+	if not caster or caster:IsNull() or not target or target:IsNull() then return end
 	local duration = self:GetSpecialValueFor( "armor_duration" )
 	local bash = self:GetSpecialValueFor( "ministun_duration" )
 	local chance = self:GetSpecialValueFor( "chance" )
-	local str = self:GetCaster():GetStrength()
+	local str = caster.GetStrength and caster:GetStrength() or 0
 	local damage = self:GetSpecialValueFor( "str_damage" ) * str * 0.01
 	local random_chance = RandomInt(1, 100)
 	if random_chance < chance then
-		self:GetCaster():ModifyGold(300, false, 0)
-		SendOverheadEventMessage(nil, OVERHEAD_ALERT_GOLD, self:GetCaster(), 300, nil)
+		caster:ModifyGold(300, false, 0)
+		SendOverheadEventMessage(nil, OVERHEAD_ALERT_GOLD, caster, 300, nil)
 	end
-	self:PlayEffects(params.target)
-	ApplyDamage({victim = params.target, attacker = self:GetCaster(), damage = damage, damage_type = DAMAGE_TYPE_PURE, ability = self})
-	if params.target and not params.target:IsNull() then
-		params.target:AddNewModifier(
-			self:GetCaster(), 
+	self:PlayEffects(target)
+	if damage > 0 then
+		ApplyDamage({victim = target, attacker = caster, damage = damage, damage_type = DAMAGE_TYPE_PURE, ability = self})
+	end
+	if target and not target:IsNull() and target:IsAlive() then
+		target:AddNewModifier(
+			caster, 
 			self, 
 			"modifier_zolo_stopapupa", 
 			{ duration = duration }
 		)
-		params.target:AddNewModifier(
-			self:GetCaster(), 
+		target:AddNewModifier(
+			caster, 
 			self, 
 			"modifier_dark_willow_debuff_fear", 
 			{ duration = bash }
 		)
-		params.target:AddNewModifier(
-			self:GetCaster(), 
+		target:AddNewModifier(
+			caster, 
 			self, 
 			"modifier_zolo_slow", 
 			{ duration = bash }
@@ -52,18 +62,21 @@ function zolo_stopapupa:OnOrbImpact( params )
 end
 
 function zolo_stopapupa:PlayEffects(target)
+	if not target or target:IsNull() then return end
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local particle_cast = "particles/econ/items/abaddon/abaddon_alliance/abaddon_aphotic_shield_alliance_explosion.vpcf"
 	local Chance = RandomInt(1,5)
 	if Chance == 1 then
-		EmitSoundOn( "mayas", self:GetCaster() )
+		EmitSoundOn( "mayas", caster )
 	elseif Chance == 2 then
-		EmitSoundOn( "stopapupa", self:GetCaster() )
+		EmitSoundOn( "stopapupa", caster )
 	elseif Chance == 3 then
-		EmitSoundOn( "nizkaya", self:GetCaster() )	
+		EmitSoundOn( "nizkaya", caster )	
 	elseif Chance == 4 then
-		EmitSoundOn( "raif", self:GetCaster() )
+		EmitSoundOn( "raif", caster )
 	elseif Chance == 5 then
-		EmitSoundOn( "snadom", self:GetCaster() )	
+		EmitSoundOn( "snadom", caster )	
 	end
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
@@ -77,7 +90,15 @@ function modifier_zolo_slow:IsStunDebuff() return false end
 function modifier_zolo_slow:IsPurgable() return true end
 
 function modifier_zolo_slow:OnCreated( kv )
-	self.slow = self:GetAbility():GetSpecialValueFor( "slow" )
+	local ability = self:GetAbility()
+	self.slow = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "slow" ) or 0
+end
+
+function modifier_zolo_slow:OnRefresh( kv )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.slow = ability:GetSpecialValueFor( "slow" )
+	end
 end
 
 function modifier_zolo_slow:DeclareFunctions()
@@ -87,7 +108,7 @@ function modifier_zolo_slow:DeclareFunctions()
 end
 
 function modifier_zolo_slow:GetModifierMoveSpeedBonus_Percentage()
-	return -self.slow
+	return -(self.slow or 0)
 end
 
 
@@ -99,11 +120,15 @@ function modifier_zolo_stopapupa:IsStunDebuff() return false end
 function modifier_zolo_stopapupa:IsPurgable() return true end
 
 function modifier_zolo_stopapupa:OnCreated( kv )
-	self.armor = self:GetAbility():GetSpecialValueFor( "armor" )
+	local ability = self:GetAbility()
+	self.armor = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "armor" ) or 0
 end
 
 function modifier_zolo_stopapupa:OnRefresh( kv )
-	self.armor = self:GetAbility():GetSpecialValueFor( "armor" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.armor = ability:GetSpecialValueFor( "armor" )
+	end
 end
 
 function modifier_zolo_stopapupa:DeclareFunctions()
@@ -113,5 +138,5 @@ function modifier_zolo_stopapupa:DeclareFunctions()
 end
 
 function modifier_zolo_stopapupa:GetModifierPhysicalArmorBonus()
-	return -self.armor
+	return -(self.armor or 0)
 end

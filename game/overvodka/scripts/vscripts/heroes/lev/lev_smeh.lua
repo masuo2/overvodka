@@ -4,10 +4,13 @@ LinkLuaModifier("modifier_lev_smeh_debuff_2", "heroes/lev/lev_smeh", LUA_MODIFIE
 lev_smeh = class({})
 
 function lev_smeh:Spawn()
-    CustomIndicator:RegisterLinear(self, { range = "distance", radius = "width_initial", end_radius = "width_end" })
+    if CustomIndicator then
+        CustomIndicator:RegisterLinear(self, { range = "distance", radius = "width_initial", end_radius = "width_end" })
+    end
 end
 
 function lev_smeh:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/lev_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6_knockback_debuff.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6_debuff_feet.vpcf", context)
@@ -18,6 +21,8 @@ function lev_smeh:OnSpellStart()
     if not IsServer() then return end
 
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
+
     local cursor = self:GetCursorPosition()
     local origin = caster:GetAbsOrigin()
     local direction = cursor - origin
@@ -26,6 +31,10 @@ function lev_smeh:OnSpellStart()
     if direction:Length2D() < 1 then
         direction = caster:GetForwardVector()
         direction.z = 0
+    end
+
+    if direction:Length2D() < 0.001 then
+        direction = Vector(1, 0, 0)
     end
 
     direction = direction:Normalized()
@@ -60,7 +69,7 @@ end
 
 function lev_smeh:OnProjectileHit(target, location)
     if not IsServer() then return end
-    if not target or target:IsNull() then
+    if not target or target:IsNull() or not target:IsAlive() then
         return false
     end
 
@@ -101,21 +110,26 @@ function modifier_lev_smeh_debuff:OnCreated()
     if not IsServer() then return end
 
     local ability = self:GetAbility()
-    if not ability then
+    local parent = self:GetParent()
+    if not ability or ability:IsNull() or not parent or parent:IsNull() then
         self:Destroy()
         return
     end
 
     local caster = self:GetCaster()
-    local parent = self:GetParent()
+    if caster and not caster:IsNull() then
+        ApplyDamage({
+            victim = parent,
+            attacker = caster,
+            damage = ability:GetSpecialValueFor("damage"),
+            damage_type = DAMAGE_TYPE_MAGICAL,
+            ability = ability,
+        })
+    end
 
-    ApplyDamage({
-        victim = parent,
-        attacker = caster,
-        damage = ability:GetSpecialValueFor("damage"),
-        damage_type = DAMAGE_TYPE_MAGICAL,
-        ability = ability,
-    })
+    if self:IsNull() or not parent or parent:IsNull() or not parent:IsAlive() then
+        return
+    end
 
     local particle = ParticleManager:CreateParticle(
         "particles/econ/items/invoker/invoker_ti6/invoker_deafening_blast_ti6_knockback_debuff.vpcf",
@@ -131,24 +145,39 @@ function modifier_lev_smeh_debuff:OnCreated()
     )
     self:AddParticle(particle, false, false, -1, false, false)
 
-    self:StartIntervalThink(0.03)
+    local pos = parent:GetAbsOrigin()
+    self.last_tree_pos = pos
+    GridNav:DestroyTreesAroundPoint(pos, 100, false)
+
+    self:StartIntervalThink(0.1)
 end
 
 function modifier_lev_smeh_debuff:OnIntervalThink()
     if not IsServer() then return end
-    GridNav:DestroyTreesAroundPoint(self:GetParent():GetAbsOrigin(), 100, false)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then
+        self:StartIntervalThink(-1)
+        return
+    end
+
+    local pos = parent:GetAbsOrigin()
+    if not self.last_tree_pos or (pos - self.last_tree_pos):Length2D() >= 16 then
+        self.last_tree_pos = pos
+        GridNav:DestroyTreesAroundPoint(pos, 100, false)
+    end
 end
 
 function modifier_lev_smeh_debuff:OnDestroy()
     if not IsServer() then return end
 
     local ability = self:GetAbility()
+    local caster = self:GetCaster()
     local parent = self:GetParent()
-    if not ability or not parent or parent:IsNull() or not parent:IsAlive() then
+    if not ability or ability:IsNull() or not caster or caster:IsNull() or not parent or parent:IsNull() or not parent:IsAlive() then
         return
     end
 
-    parent:AddNewModifier(self:GetCaster(), ability, "modifier_lev_smeh_debuff_2", {
+    parent:AddNewModifier(caster, ability, "modifier_lev_smeh_debuff_2", {
         duration = ability:GetSpecialValueFor("duration"),
     })
 end
@@ -159,6 +188,17 @@ function modifier_lev_smeh_debuff_2:IsHidden() return false end
 function modifier_lev_smeh_debuff_2:IsPurgable() return true end
 function modifier_lev_smeh_debuff_2:IsDebuff() return true end
 
+function modifier_lev_smeh_debuff_2:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.slow_pct = ability:GetSpecialValueFor("slow_pct")
+    end
+end
+
+function modifier_lev_smeh_debuff_2:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_lev_smeh_debuff_2:DeclareFunctions()
     return {
         MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE,
@@ -166,7 +206,11 @@ function modifier_lev_smeh_debuff_2:DeclareFunctions()
 end
 
 function modifier_lev_smeh_debuff_2:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("slow_pct")
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.slow_pct = ability:GetSpecialValueFor("slow_pct")
+    end
+    return self.slow_pct or 0
 end
 
 function modifier_lev_smeh_debuff_2:CheckState()

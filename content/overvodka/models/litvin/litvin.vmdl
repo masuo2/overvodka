@@ -25,6 +25,10 @@
 								from = "look_0_material.vmat"
 								to = "models/litvin/lit_look.vmat"
 							},
+							{
+								from = "shoes_material.vmat"
+								to = "models/litvin/lit_shoes.vmat"
+							},
 						]
 						use_global_default = false
 						global_default_material = ""

@@ -7,6 +7,7 @@ function ashab_car:Precache(context)
     PrecacheResource( "model", "models/tamaev/car/tamaev_car.vmdl", context )
     PrecacheResource( "particle", "particles/heroes/ashab/ashab_car_aoe.vpcf", context )
     PrecacheResource( "particle", "particles/heroes/ashab/ashab_car_destroy.vpcf", context )
+    PrecacheResource( "soundfile", "soundevents/heroes/ashab_sounds.vsndevts", context )
 end
 
 function ashab_car:GetCooldown(level)
@@ -28,13 +29,18 @@ end
 function ashab_car:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local point = self:GetCursorPosition()
     local duration = self:GetSpecialValueFor("duration")
     local gold = self:GetSpecialValueFor("gold")
     local xp = self:GetSpecialValueFor("xp")
     local car = CreateUnitByName("npc_ashab_car", point, true, caster, caster, caster:GetTeamNumber())
+    if not car or car:IsNull() then return end
     FindClearSpaceForUnit(car, point, true)
-    car:SetControllableByPlayer(caster:GetPlayerID(), false)
+    local pid = caster:GetPlayerOwnerID()
+    if pid and pid >= 0 then
+        car:SetControllableByPlayer(pid, false)
+    end
     car:SetOwner(caster)
     car:AddNewModifier(caster, self, "modifier_kill", {duration = duration})
     car:AddNewModifier(caster, self, "modifier_phased", {duration = duration})
@@ -42,7 +48,7 @@ function ashab_car:OnSpellStart()
     car:SetMinimumGoldBounty(gold)
     car:SetDeathXP(xp)
     EmitSoundOn("ashab_car", caster)
-    car:AddNewModifier(self:GetCaster(), self, "modifier_ashab_car_passive", {duration = duration})
+    car:AddNewModifier(caster, self, "modifier_ashab_car_passive", {duration = duration})
 end
 
 modifier_ashab_car_passive = class({})
@@ -56,25 +62,39 @@ function modifier_ashab_car_passive:IsPurgable()
 end
 
 function modifier_ashab_car_passive:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.radius = ability:GetSpecialValueFor("radius")
+        self.aura_duration = ability:GetSpecialValueFor("aura_duration")
+    else
+        self.radius = 500
+        self.aura_duration = 1
+    end
+
     if not IsServer() then return end
-    local base_hp = self:GetAbility():GetSpecialValueFor("base_hp")
-    self:GetParent():SetBaseMaxHealth(base_hp)
-    self:GetParent():SetMaxHealth(base_hp)
-    self:GetParent():SetHealth(base_hp)
-    local particle = ParticleManager:CreateParticle("particles/heroes/ashab/ashab_car_aoe.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(particle, 1, Vector(self:GetAbility():GetSpecialValueFor("radius"), self:GetAbility():GetSpecialValueFor("radius"), self:GetAbility():GetSpecialValueFor("radius")))
-    ParticleManager:SetParticleControl(particle, 2, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(particle, 3, self:GetParent():GetAbsOrigin())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local base_hp = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("base_hp") or 1
+    base_hp = math.max(1, base_hp)
+    parent:SetBaseMaxHealth(base_hp)
+    parent:SetMaxHealth(base_hp)
+    parent:SetHealth(base_hp)
+    local particle = ParticleManager:CreateParticle("particles/heroes/ashab/ashab_car_aoe.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl(particle, 0, parent:GetAbsOrigin())
+    ParticleManager:SetParticleControl(particle, 1, Vector(self.radius, self.radius, self.radius))
+    ParticleManager:SetParticleControl(particle, 2, parent:GetAbsOrigin())
+    ParticleManager:SetParticleControl(particle, 3, parent:GetAbsOrigin())
     self:AddParticle(particle, false, false, -1, false, false)
 end
 
 function modifier_ashab_car_passive:OnDestroy()
     if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
     local particle = ParticleManager:CreateParticle("particles/heroes/ashab/ashab_car_destroy.vpcf", PATTACH_WORLDORIGIN, nil)
-    ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
+    ParticleManager:SetParticleControl(particle, 0, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(particle)
-    self:GetParent():AddNoDraw()
+    parent:AddNoDraw()
 end
 
 function modifier_ashab_car_passive:DeclareFunctions()
@@ -91,24 +111,31 @@ end
 
 function modifier_ashab_car_passive:OnAttackLanded(keys)
     if not IsServer() then return end
-    if keys.target == self:GetParent() then
-        if keys.attacker:GetTeamNumber() == self:GetParent():GetTeamNumber() then
-            if self:GetParent():GetHealthPercent() > 50 then
-                self:GetParent():SetHealth(self:GetParent():GetHealth() - 10)
-            else
-                self:Destroy()
-                self:GetParent():Kill(nil, keys.attacker)
-            end
-            return
-        end
-        local new_health = self:GetParent():GetHealth() - 1
-        new_health = math.floor(new_health)
-        if new_health <= 0 then
-            self:Destroy()
-            self:GetParent():Kill(nil, keys.attacker)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
+    if keys.target ~= parent then return end
+    local attacker = keys.attacker
+    if not attacker or attacker:IsNull() then return end
+
+    if attacker:GetTeamNumber() == parent:GetTeamNumber() then
+        if parent:GetHealthPercent() > 50 then
+            parent:SetHealth(parent:GetHealth() - 10)
         else
-            self:GetParent():SetHealth(new_health)
+            self:Destroy()
+            if not parent:IsNull() and parent:IsAlive() then
+                parent:Kill(nil, attacker)
+            end
         end
+        return
+    end
+    local new_health = math.floor(parent:GetHealth() - 1)
+    if new_health <= 0 then
+        self:Destroy()
+        if not parent:IsNull() and parent:IsAlive() then
+            parent:Kill(nil, attacker)
+        end
+    else
+        parent:SetHealth(new_health)
     end
 end
 
@@ -121,7 +148,9 @@ function modifier_ashab_car_passive:CheckState()
 end
 
 function modifier_ashab_car_passive:GetModifierHealthBarPips()
-    return self:GetParent():GetMaxHealth()
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return 0 end
+    return parent:GetMaxHealth()
 end
 
 function modifier_ashab_car_passive:GetAbsoluteNoDamageMagical()
@@ -151,15 +180,11 @@ function modifier_ashab_car_passive:GetModifierAura()
 end
 
 function modifier_ashab_car_passive:GetAuraDuration()
-    if self:GetAbility() then
-        return self:GetAbility():GetSpecialValueFor("aura_duration")
-    end
+    return self.aura_duration or 1
 end
 
 function modifier_ashab_car_passive:GetAuraRadius()
-    if self:GetAbility() then
-        return self:GetAbility():GetSpecialValueFor("radius")
-    end
+    return self.radius or 500
 end
 
 modifier_ashab_car_passive_aura = class({})
@@ -172,8 +197,25 @@ function modifier_ashab_car_passive_aura:IsPurgable()
     return false
 end
 
+function modifier_ashab_car_passive_aura:UpdateValues()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.bonus_ms = ability:GetSpecialValueFor("bonus_ms")
+        self.hpregen = ability:GetSpecialValueFor("hpregen")
+        self.bonus_as = ability:GetSpecialValueFor("bonus_as")
+    else
+        self.bonus_ms = self.bonus_ms or 0
+        self.hpregen = self.hpregen or 0
+        self.bonus_as = self.bonus_as or 0
+    end
+end
+
 function modifier_ashab_car_passive_aura:OnCreated()
-    if not IsServer() then return end
+    self:UpdateValues()
+end
+
+function modifier_ashab_car_passive_aura:OnRefresh()
+    self:UpdateValues()
 end
 
 function modifier_ashab_car_passive_aura:OnDestroy()
@@ -190,13 +232,13 @@ function modifier_ashab_car_passive_aura:DeclareFunctions()
 end
 
 function modifier_ashab_car_passive_aura:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("bonus_ms")
+    return self.bonus_ms or 0
 end
 
 function modifier_ashab_car_passive_aura:GetModifierHealthRegenPercentage()
-    return self:GetAbility():GetSpecialValueFor("hpregen")
+    return self.hpregen or 0
 end
 
 function modifier_ashab_car_passive_aura:GetModifierAttackSpeedBonus_Constant()
-    return self:GetAbility():GetSpecialValueFor("bonus_as")
+    return self.bonus_as or 0
 end

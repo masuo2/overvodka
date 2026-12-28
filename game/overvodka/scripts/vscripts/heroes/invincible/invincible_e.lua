@@ -17,66 +17,90 @@ end
 function invincible_e:Precache(context)
 	PrecacheResource("particle", "particles/invincible_e.vpcf", context)
 	PrecacheResource("particle", "particles/heroes/invincible/invincible_e_heal.vpcf", context)
-	PrecacheResource("particle", "particles/bloodseeker_rupture_new.vpcf", context)
+	PrecacheResource("particle", "particles/common/debuffs/rupture/rupture_debuff.vpcf", context)
+	PrecacheResource("soundfile", "soundevents/heroes/invincible_sounds.vsndevts", context)
 end
 
 function invincible_e:GetAbilityTextureName()
-    if self:GetCaster():HasArcana() then
+    local caster = self:GetCaster()
+    if IsValid(caster) and caster:HasArcana() then
         return "invincible_e_arcana"
     end
     return "invincible_e"
 end
 
 function invincible_e:GetCastRange(vLocation, hTarget)
-    return self:GetCaster():Script_GetAttackRange()
+    local caster = self:GetCaster()
+    if not IsValid(caster) then return 0 end
+    return caster:Script_GetAttackRange()
 end
 
 function invincible_e:OnOrbImpact( params )
 	if not IsServer() then return end
+	if not params then return end
 	local caster = self:GetCaster()
 	local target = params.target
+	if not IsValid(caster, target) or not target:IsAlive() then return end
 	if target:IsBuilding() or target:IsWard() or target:GetUnitName() == "npc_factory" then return end
 	EmitSoundOn("invincible_e", target)
 	local damage = self:GetSpecialValueFor("bonus_damage")
 	ApplyDamage({victim = target, attacker = caster, damage = damage, damage_type = self:GetAbilityDamageType(), ability = self})
-	local dmg = (params.damage + damage) * self:GetSpecialValueFor("lifesteal") * 0.01
-	caster:HealWithParams(dmg, self, false, true, caster, false)
-    SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, caster, dmg, caster:GetPlayerOwner())
-	local effect_cast_caster = ParticleManager:CreateParticle( "particles/heroes/invincible/invincible_e_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
-	ParticleManager:SetParticleControl( effect_cast_caster, 0, caster:GetAbsOrigin() )
-	ParticleManager:SetParticleControl( effect_cast_caster, 1, caster:GetAbsOrigin() )
-	ParticleManager:ReleaseParticleIndex( effect_cast_caster )
-	local effect_cast = ParticleManager:CreateParticle( "particles/invincible_e.vpcf", PATTACH_ABSORIGIN_FOLLOW, target )
-	ParticleManager:SetParticleControlEnt(effect_cast, 0, target, PATTACH_POINT_FOLLOW, "attach_hitloc", target:GetOrigin(), true)
-	ParticleManager:SetParticleControlForward( effect_cast, 1, (caster:GetOrigin()-target:GetOrigin()):Normalized() )
-	ParticleManager:ReleaseParticleIndex( effect_cast )
+	local dmg = ((params.damage or 0) + damage) * self:GetSpecialValueFor("lifesteal") * 0.01
+	if dmg > 0 and IsValid(caster) and caster:IsAlive() then
+		caster:HealWithParams(dmg, self, false, true, caster, false)
+		SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, caster, dmg, caster:GetPlayerOwner())
+		local effect_cast_caster = ParticleManager:CreateParticle( "particles/heroes/invincible/invincible_e_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
+		ParticleManager:SetParticleControl( effect_cast_caster, 0, caster:GetAbsOrigin() )
+		ParticleManager:SetParticleControl( effect_cast_caster, 1, caster:GetAbsOrigin() )
+		ParticleManager:ReleaseParticleIndex( effect_cast_caster )
+	end
+	if IsValid(caster, target) then
+		local dir = caster:GetOrigin() - target:GetOrigin()
+		if dir:Length2D() < 1e-3 then
+			dir = caster:GetForwardVector()
+		else
+			dir = dir:Normalized()
+		end
+		local effect_cast = ParticleManager:CreateParticle( "particles/invincible_e.vpcf", PATTACH_ABSORIGIN_FOLLOW, target )
+		ParticleManager:SetParticleControlEnt(effect_cast, 0, target, PATTACH_POINT_FOLLOW, "attach_hitloc", target:GetOrigin(), true)
+		ParticleManager:SetParticleControlForward( effect_cast, 1, dir )
+		ParticleManager:ReleaseParticleIndex( effect_cast )
+	end
 	local radius = self:GetSpecialValueFor("facet_radius")
-	if radius > 0 then
+	if radius > 0 and dmg > 0 and IsValid(caster) then
 		local heal = dmg * self:GetSpecialValueFor("facet_pct") * 0.01
-		local caster_origin = caster:GetAbsOrigin()
-		local friends = FindUnitsInRadius(caster:GetTeamNumber(), caster_origin, nil, radius, DOTA_UNIT_TARGET_TEAM_FRIENDLY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0, FIND_ANY_ORDER, false)
-		for _,unit in pairs(friends) do
-			if unit ~= caster then
-				unit:HealWithParams(heal, self, false, true, caster, false)
-				SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, unit, heal, unit:GetPlayerOwner())
-				local effect_cast_unit = ParticleManager:CreateParticle( "particles/heroes/invincible/invincible_e_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, unit )
-				ParticleManager:SetParticleControl( effect_cast_unit, 0, unit:GetAbsOrigin() )
-				ParticleManager:SetParticleControl( effect_cast_unit, 1, unit:GetAbsOrigin() )
-				ParticleManager:ReleaseParticleIndex( effect_cast_unit )
+		if heal > 0 then
+			local caster_origin = caster:GetAbsOrigin()
+			local friends = FindUnitsInRadius(caster:GetTeamNumber(), caster_origin, nil, radius, DOTA_UNIT_TARGET_TEAM_FRIENDLY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0, FIND_ANY_ORDER, false)
+			for _,unit in pairs(friends) do
+				if IsValid(unit) and unit ~= caster and unit:IsAlive() then
+					unit:HealWithParams(heal, self, false, true, caster, false)
+					SendOverheadEventMessage(nil, OVERHEAD_ALERT_HEAL, unit, heal, unit:GetPlayerOwner())
+					local effect_cast_unit = ParticleManager:CreateParticle( "particles/heroes/invincible/invincible_e_heal.vpcf", PATTACH_ABSORIGIN_FOLLOW, unit )
+					ParticleManager:SetParticleControl( effect_cast_unit, 0, unit:GetAbsOrigin() )
+					ParticleManager:SetParticleControl( effect_cast_unit, 1, unit:GetAbsOrigin() )
+					ParticleManager:ReleaseParticleIndex( effect_cast_unit )
+				end
 			end
 		end
 	end
-	if caster:HasShard() and IsValid(target) and not target:IsDebuffImmune() then
+	if IsValid(caster, target) and caster:HasShard() and not target:IsDebuffImmune() then
 		local shard_duration = self:GetSpecialValueFor("shard_duration")
-        local steal_pct = self:GetSpecialValueFor("pct_damage")
-        local target_damage = target:GetAverageTrueAttackDamage(nil) or 0
-        local existing_debuff = target:FindModifierByNameAndCaster("modifier_invincible_e_debuff", caster)
-        if IsValid(existing_debuff) then
-            target_damage = target_damage + existing_debuff:GetStackCount()
-        end
-        local stolen_damage = math.max(0, target_damage * steal_pct * 0.01)
-		target:AddNewModifier( caster, self, "modifier_invincible_e_debuff", { duration = shard_duration, stolen_damage = stolen_damage } )
-		caster:AddNewModifier( caster, self, "modifier_invincible_e_buff", { duration = shard_duration, stolen_damage = stolen_damage } )
+		if shard_duration > 0 then
+			local steal_pct = self:GetSpecialValueFor("pct_damage")
+			local target_damage = target:GetAverageTrueAttackDamage(nil) or 0
+			local existing_debuff = target:FindModifierByNameAndCaster("modifier_invincible_e_debuff", caster)
+			if IsValid(existing_debuff) then
+				target_damage = target_damage + existing_debuff:GetStackCount()
+			end
+			local stolen_damage = math.max(0, target_damage * steal_pct * 0.01)
+			if target:IsAlive() then
+				target:AddNewModifier( caster, self, "modifier_invincible_e_debuff", { duration = shard_duration, stolen_damage = stolen_damage } )
+			end
+			if caster:IsAlive() then
+				caster:AddNewModifier( caster, self, "modifier_invincible_e_buff", { duration = shard_duration, stolen_damage = stolen_damage } )
+			end
+		end
 	end
 end
 
@@ -114,7 +138,7 @@ function modifier_invincible_e_debuff:GetModifierPreAttack_BonusDamage()
 end
 
 function modifier_invincible_e_debuff:GetEffectName()
-    return "particles/bloodseeker_rupture_new.vpcf"
+    return "particles/common/debuffs/rupture/rupture_debuff.vpcf"
 end
 
 function modifier_invincible_e_debuff:GetEffectAttachType()
@@ -146,7 +170,7 @@ function modifier_invincible_e_buff:GetModifierPreAttack_BonusDamage()
 end
 
 function modifier_invincible_e_buff:GetEffectName()
-    return "particles/bloodseeker_rupture_new.vpcf"
+    return "particles/common/debuffs/rupture/rupture_debuff.vpcf"
 end
 
 function modifier_invincible_e_buff:GetEffectAttachType()

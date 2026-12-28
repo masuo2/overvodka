@@ -1,7 +1,7 @@
 LinkLuaModifier("modifier_papich_w_thinker", "heroes/papich/papich_w", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_papich_w_enemy",   "heroes/papich/papich_w", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_papich_w_caster",  "heroes/papich/papich_w", LUA_MODIFIER_MOTION_NONE)
-LinkLuaModifier("modifier_papich_w_pull",    "heroes/papich/papich_w", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_papich_w_pull",    "heroes/papich/papich_w", LUA_MODIFIER_MOTION_HORIZONTAL)
 LinkLuaModifier("modifier_papich_w_ally",    "heroes/papich/papich_w", LUA_MODIFIER_MOTION_NONE)
 
 papich_w = class({})
@@ -11,6 +11,7 @@ function papich_w:GetAOERadius()
 end
 
 function papich_w:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/papich_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_arc_warden/arc_warden_magnetic_cast.vpcf", ctx)
     PrecacheResource("particle", "particles/heroes/papich/papich_w_zone.vpcf", ctx)
     PrecacheResource("particle", "particles/heroes/papich/papich_w_pull.vpcf", ctx)
@@ -20,17 +21,18 @@ function papich_w:GetBehavior()
     local behavior = self.BaseClass.GetBehavior(self)
     local caster   = self:GetCaster()
 
-    if caster and caster:HasScepter() then
+    if caster and not caster:IsNull() and caster:HasScepter() then
         local nBehavior = tonumber(tostring(behavior))
-        return nBehavior + DOTA_ABILITY_BEHAVIOR_UNIT_TARGET
+        return bit.bor(nBehavior, DOTA_ABILITY_BEHAVIOR_UNIT_TARGET)
     end
 
     return behavior
 end
 
 function papich_w:CastFilterResultTarget(target)
-	if self:GetCaster():HasScepter() then
-		return UnitFilter(target, DOTA_UNIT_TARGET_TEAM_FRIENDLY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_NONE, self:GetCaster():GetTeamNumber())
+	local caster = self:GetCaster()
+	if caster and not caster:IsNull() and caster:HasScepter() then
+		return UnitFilter(target, DOTA_UNIT_TARGET_TEAM_FRIENDLY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_NONE, caster:GetTeamNumber())
 	end
     return UF_SUCCESS
 end
@@ -73,7 +75,13 @@ function papich_w:OnSpellStart()
         target:AddNewModifier(caster, self, "modifier_papich_w_ally", {duration = dur})
     end
 
-    CreateModifierThinker(
+    if IsValid(self._active_thinker) then
+        local old_mod = self._active_thinker:FindModifierByName("modifier_papich_w_thinker")
+        if old_mod and not old_mod:IsNull() then
+            old_mod:Destroy()
+        end
+    end
+    self._active_thinker = CreateModifierThinker(
         caster, self, "modifier_papich_w_thinker",
         {
             duration   = dur,
@@ -116,10 +124,11 @@ function modifier_papich_w_thinker:OnCreated(kv)
     ParticleManager:SetParticleControl(fx, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(fx, 1, Vector(self.radius, 1, 1))
     self:AddParticle(fx, false, false, -1, false, false)
-    if self:GetCaster():HasScepter() then
+    local caster = self:GetCaster()
+    if IsValid(caster) and caster:HasScepter() then
         local pull = ParticleManager:CreateParticle("particles/heroes/papich/papich_w_pull.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-        ParticleManager:SetParticleControl(fx, 0, self:GetParent():GetAbsOrigin())
-        self:AddParticle(fx, false, false, -1, false, false)
+        ParticleManager:SetParticleControl(pull, 0, self:GetParent():GetAbsOrigin())
+        self:AddParticle(pull, false, false, -1, false, false)
     end
     if self.follow_target then
         self:StartIntervalThink(0.03)
@@ -150,15 +159,22 @@ function modifier_papich_w_thinker:GetModifierAura() return "modifier_papich_w_e
 
 function modifier_papich_w_thinker:OnDestroy()
     if not IsServer() then return end
-    local caster = self:GetCaster()
-    if caster and not caster:IsNull() then
-        local buff = caster:FindModifierByName("modifier_papich_w_caster")
-        if buff and not buff:IsNull() and buff.SetTotals then
-            buff:SetTotals(0, 0)
+    local ability = self:GetAbility()
+    local parent = self:GetParent()
+    local is_current = (not IsValid(ability)) or (ability._active_thinker == parent)
+    if is_current then
+        local caster = self:GetCaster()
+        if caster and not caster:IsNull() then
+            local buff = caster:FindModifierByName("modifier_papich_w_caster")
+            if buff and not buff:IsNull() and buff.SetTotals then
+                buff:SetTotals(0, 0)
+            end
         end
     end
-    if self:GetParent() and not self:GetParent():IsNull() then
-        UTIL_Remove(self:GetParent())
+    if IsValid(parent) then
+        Timers:CreateTimer(FrameTime(), function()
+            if IsValid(parent) then UTIL_Remove(parent) end
+        end)
     end
 end
 
@@ -238,19 +254,34 @@ end
 modifier_papich_w_caster = class({})
 
 function modifier_papich_w_caster:OnCreated(kv)
-    local ability = self:GetAbility()
-    self.as = ability and ability:GetSpecialValueFor("attack_speed_bonus") or 0
-    self.ms = ability and ability:GetSpecialValueFor("slow") or 0
+    self:SetHasCustomTransmitterData(true)
+    self._txData = self._txData or {}
+    self.total_int = 0
+    self.total_str = 0
+    self._inside    = false
+    self._victims   = 0
+    self._has_bonus = false
+    self:OnRefresh(kv)
+    if IsServer() then
+        self:StartIntervalThink(0.2)
+    end
+end
 
+function modifier_papich_w_caster:OnRefresh(kv)
+    local ability = self:GetAbility()
+    self.as = IsValid(ability) and ability:GetSpecialValueFor("attack_speed_bonus") or 0
+    self.ms = IsValid(ability) and ability:GetSpecialValueFor("slow") or 0
+    local caster = IsValid(ability) and ability:GetCaster() or self:GetCaster()
+    self.has_scepter = IsValid(caster) and caster:HasScepter() or false
+
+    if not IsServer() then return end
+    kv = kv or {}
     self.center = Vector(
         tonumber(kv.center_x or 0),
         tonumber(kv.center_y or 0),
         tonumber(kv.center_z or 0)
     )
     self.radius = tonumber(kv.radius or 0)
-
-    self.total_int = 0
-    self.total_str = 0
 
     self.follow_target = nil
     if kv.follow_ent ~= nil then
@@ -262,22 +293,7 @@ function modifier_papich_w_caster:OnCreated(kv)
             end
         end
     end
-
-    self.has_scepter = ability
-        and ability:GetCaster()
-        and ability:GetCaster():HasScepter()
-        or false
-
-    self._inside    = false
-    self._victims   = 0
-    self._has_bonus = false
-
-    if IsServer() then
-        self:SetHasCustomTransmitterData(true)
-        self._txData = self._txData or {}
-        self:StartIntervalThink(0.2)
-        self:SendBuffRefreshToClients()
-    end
+    self:SendBuffRefreshToClients()
 end
 
 
@@ -456,12 +472,12 @@ function modifier_papich_w_caster:GetModifierBonusStats_Intellect()
 end
 
 function modifier_papich_w_caster:GetModifierEvasion_Constant(params)
-    if not params or not params.attacker then return 0 end
+    if not params or not params.attacker or params.attacker:IsNull() then return 0 end
     if not self._inside then return 0 end
     local dist = (params.attacker:GetAbsOrigin() - self.center):Length2D()
     if dist > (self.radius or 0) then
         local ability = self:GetAbility()
-        return ability and ability:GetSpecialValueFor("evasion_chance") or 0
+        return IsValid(ability) and ability:GetSpecialValueFor("evasion_chance") or 0
     end
     return 0
 end
@@ -470,8 +486,9 @@ modifier_papich_w_pull = class({})
 
 function modifier_papich_w_pull:IsHidden()      return true end
 function modifier_papich_w_pull:IsDebuff()      return true  end
-function modifier_papich_w_pull:IsStunDebuff()  return true  end
+function modifier_papich_w_pull:IsStunDebuff()  return false end
 function modifier_papich_w_pull:IsPurgable()    return false  end
+function modifier_papich_w_pull:GetMotionControllerPriority() return DOTA_MOTION_CONTROLLER_PRIORITY_LOW end
 
 function modifier_papich_w_pull:OnCreated(kv)
     if not IsServer() then return end
@@ -483,14 +500,17 @@ function modifier_papich_w_pull:OnCreated(kv)
     end
 
     self.pull_speed = ability:GetSpecialValueFor("pull_speed") or 0
-
     self.center = Vector(
         tonumber(kv.center_x or 0),
         tonumber(kv.center_y or 0),
         tonumber(kv.center_z or 0)
     )
-
-    self:StartIntervalThink(FrameTime())
+    self.motion_applied = false
+    if not self:ApplyHorizontalMotionController() then
+        self:Destroy()
+        return
+    end
+    self.motion_applied = true
 end
 
 function modifier_papich_w_pull:OnRefresh(kv)
@@ -509,11 +529,10 @@ function modifier_papich_w_pull:OnRefresh(kv)
     )
 end
 
-function modifier_papich_w_pull:OnIntervalThink()
+function modifier_papich_w_pull:UpdateHorizontalMotion(parent, dt)
     if not IsServer() then return end
 
-    local parent = self:GetParent()
-    if not parent or parent:IsNull() then
+    if not IsValid(parent) or not parent:IsAlive() or parent:IsOutOfGame() or parent:IsInvulnerable() or parent:IsDebuffImmune() then
         self:Destroy()
         return
     end
@@ -523,16 +542,24 @@ function modifier_papich_w_pull:OnIntervalThink()
     if direction:Length2D() < 200 then return end
 
     direction = direction:Normalized()
-    local point = parent:GetAbsOrigin() + direction * self.pull_speed * FrameTime()
-
+    local point = GetGroundPosition(parent:GetAbsOrigin() + direction * self.pull_speed * dt, parent)
     parent:SetAbsOrigin(point)
+end
+
+function modifier_papich_w_pull:OnHorizontalMotionInterrupted()
+    if IsServer() then
+        self:Destroy()
+    end
 end
 
 function modifier_papich_w_pull:OnDestroy()
     if not IsServer() then return end
     local parent = self:GetParent()
-    if parent and not parent:IsNull() then
-        if not parent:IsOutOfGame() and not parent:IsInvulnerable() then
+    if IsValid(parent) then
+        if self.motion_applied then
+            parent:RemoveHorizontalMotionController(self)
+        end
+        if parent:IsAlive() and not parent:IsOutOfGame() and not parent:IsInvulnerable() then
             FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
         end
     end
@@ -569,18 +596,27 @@ function modifier_papich_w_ally:OnIntervalThink()
         return
     end
 
+    local new_as, new_ms, new_int = 0, 0, 0
     local buff = self.caster:FindModifierByName("modifier_papich_w_caster")
-    if not buff or buff:IsNull() then
-        self.as        = 0
-        self.ms        = 0
-        self.total_int = 0
-    else
-        self.as        = buff.as or 0
-        self.ms        = buff.ms or 0
-        self.total_int = buff.total_int or 0
+    if buff and not buff:IsNull() then
+        new_as  = buff.as or 0
+        new_ms  = buff.ms or 0
+        new_int = buff.total_int or 0
     end
 
-    self:SendBuffRefreshToClients()
+    if new_as ~= self.as or new_ms ~= self.ms or new_int ~= self.total_int then
+        local int_changed = (new_int ~= self.total_int)
+        self.as        = new_as
+        self.ms        = new_ms
+        self.total_int = new_int
+        if int_changed then
+            local parent = self:GetParent()
+            if IsValid(parent) then
+                parent:CalculateStatBonus(true)
+            end
+        end
+        self:SendBuffRefreshToClients()
+    end
 end
 
 function modifier_papich_w_ally:AddCustomTransmitterData()

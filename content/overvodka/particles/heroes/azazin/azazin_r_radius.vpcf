@@ -47,7 +47,7 @@
 			m_ChildRef = resource:"particles/heroes/azazin/azazin_r_radius_butterfly.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/ti9_emblem_effect_ground_flower_model_new.vpcf"
+			m_ChildRef = resource:"particles/heroes/azazin/azazin_r_flower_models.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/common/aoe/bodyguard/bodyguard_radius_start.vpcf"

@@ -37,16 +37,18 @@ function prince_q:OnSpellStart()
 
     self.caster = self:GetCaster()
     self.target = self:GetCursorTarget()
+    if not self.caster or self.caster:IsNull() or not self.target or self.target:IsNull() or not self.target:IsAlive() then return end
     self.previous_position = self.caster:GetAbsOrigin()
     if self.target:TriggerSpellAbsorb(self) then return end
 
-    self.caster:AddNewModifier(self.caster, self, "modifier_prince_q_caster", {
+    local mod = self.caster:AddNewModifier(self.caster, self, "modifier_prince_q_caster", {
         target_entindex = self.target:entindex()
     })
+    if not mod or mod:IsNull() then return end
 
     self:SetActivated(false)
 
-    local prince_r = self:GetCaster():FindAbilityByName("prince_r")
+    local prince_r = self.caster:FindAbilityByName("prince_r")
     if prince_r then
         prince_r:SetActivated(false)
     end
@@ -90,9 +92,18 @@ function modifier_prince_q_caster:OnCreated(kv)
         return
     end
     Timers:CreateTimer(FrameTime(), function()
-        if (not self.parent:IsNull()) then
-            self.caster:StartGesture(ACT_DOTA_ATTACK_EVENT)
-            self:PerformSlash()
+        if not self or self:IsNull() then return end
+        if not self.parent or self.parent:IsNull() or not self.caster or self.caster:IsNull() or not self.caster:IsAlive() then
+            self:Destroy()
+            return
+        end
+        if not self.target or self.target:IsNull() or not self.target:IsAlive() then
+            self:Destroy()
+            return
+        end
+        self.caster:StartGesture(ACT_DOTA_ATTACK_EVENT)
+        self:PerformSlash()
+        if self and not self:IsNull() then
             self:StartIntervalThink(self.attack_interval)
         end
     end)
@@ -118,7 +129,8 @@ function modifier_prince_q_caster:OnTakeDamage(params)
 
     local heal = params.damage * (self.magic_lifesteal * 0.01)
     if heal > 0 then
-        self.caster:HealWithParams( heal, self, false, true, self.caster, false )
+        local inflictor = (self.ability and not self.ability:IsNull()) and self.ability or nil
+        self.caster:HealWithParams( heal, inflictor, false, true, self.caster, true )
         local p = ParticleManager:CreateParticle("particles/items3_fx/octarine_core_lifesteal.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.caster)
         ParticleManager:ReleaseParticleIndex(p)
     end
@@ -154,7 +166,7 @@ function modifier_prince_q_caster:PerformSlash()
     caster:StartGesture(ACT_DOTA_ATTACK_EVENT)
     target:EmitSound("Hero_Abaddon.Attack")
 
-    local hit_pfx = ParticleManager:CreateParticle("particles/econ/items/juggernaut/jugg_arcana/juggernaut_arcana_omni_slash_tgt.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy)
+    local hit_pfx = ParticleManager:CreateParticle("particles/econ/items/juggernaut/jugg_arcana/juggernaut_arcana_omni_slash_tgt.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
     ParticleManager:SetParticleControlEnt( hit_pfx, 0, caster, PATTACH_POINT_FOLLOW, "attach_attack1", caster:GetAbsOrigin(), true )
     ParticleManager:SetParticleControl(hit_pfx, 1, current_position)
     ParticleManager:ReleaseParticleIndex(hit_pfx)
@@ -166,19 +178,21 @@ function modifier_prince_q_caster:PerformSlash()
 
     local dmg = self.damage
     if caster:HasTalent("special_bonus_unique_prince_8") then
-        dmg = dmg + caster:GetAverageTrueAttackDamage(nil) * self:GetAbility():GetSpecialValueFor("damage_pct") * 0.01
+        dmg = dmg + caster:GetAverageTrueAttackDamage(nil) * ability:GetSpecialValueFor("damage_pct") * 0.01
     end
     caster:PerformAttack(target, true, true, true, false, false, true, true)
-    ApplyDamage({
-        attacker = caster,
-        victim = target,
-        ability = ability,
-        damage = dmg,
-        damage_type = DAMAGE_TYPE_MAGICAL
-    })
+    if target and not target:IsNull() and target:IsAlive() and caster and not caster:IsNull() then
+        ApplyDamage({
+            attacker = caster,
+            victim = target,
+            ability = ability,
+            damage = dmg,
+            damage_type = DAMAGE_TYPE_MAGICAL
+        })
+    end
 
     self.attacks_left = self.attacks_left - 1
-    if self.attacks_left <= 0 then
+    if self.attacks_left <= 0 and self and not self:IsNull() then
         self:Destroy()
     end
 end
@@ -193,19 +207,23 @@ end
 
 function modifier_prince_q_caster:OnDestroy()
     if not IsServer() then return end
+    if self.ability and not self.ability:IsNull() then
+        self.ability:SetActivated(true)
+    end
     if self.caster and not self.caster:IsNull() then
         self.caster:FadeGesture(ACT_DOTA_ATTACK_EVENT)
-        self.ability:SetActivated(true)
         local prince_r = self.caster:FindAbilityByName("prince_r")
-        if prince_r then
+        if prince_r and not prince_r:IsNull() then
             prince_r:SetActivated(true)
         end
-        ExecuteOrderFromTable({
-            UnitIndex = self.caster:entindex(),
-            OrderType = DOTA_UNIT_ORDER_ATTACK_MOVE,
-            Position = self.caster:GetAbsOrigin(),
-            Queue = true,
-        })
+        if self.caster:IsAlive() then
+            ExecuteOrderFromTable({
+                UnitIndex = self.caster:entindex(),
+                OrderType = DOTA_UNIT_ORDER_ATTACK_MOVE,
+                Position = self.caster:GetAbsOrigin(),
+                Queue = true,
+            })
+        end
     end
 end
 

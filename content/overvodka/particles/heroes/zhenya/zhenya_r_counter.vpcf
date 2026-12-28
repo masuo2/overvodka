@@ -27,7 +27,7 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/monkey_king_quad_tap_debuff_new.vpcf"
+			m_ChildRef = resource:"particles/common/counters/quad_tap/quad_tap_debuff.vpcf"
 			m_bDisableChild = true
 		},
 		{
@@ -44,7 +44,7 @@
 			m_ChildRef = resource:"particles/heroes/zhenya/zhenya_r_counter_number.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/monkey_king_quad_tap_stack_number_new.vpcf"
+			m_ChildRef = resource:"particles/common/counters/quad_tap/quad_tap_number.vpcf"
 			m_bDisableChild = true
 		},
 	]

@@ -17,8 +17,12 @@ epstein_r_pantera = class(epstein_r)
 
 
 
-local function RModifier(ability, suffix)
-    local prefix = ability and ability:GetAbilityName() == "epstein_r_pantera" and "modifier_pantera_r_" or "modifier_epstein_r_"
+local function RModifier(ability, suffix, is_pantera)
+    local pantera = is_pantera
+    if pantera == nil then
+        pantera = IsValid(ability) and ability:GetAbilityName() == "epstein_r_pantera"
+    end
+    local prefix = pantera and "modifier_pantera_r_" or "modifier_epstein_r_"
     return prefix .. suffix
 end
 
@@ -57,7 +61,7 @@ function epstein_r:OnSpellStart()
     EmitSoundOn("epstein_r", house)
     FindClearSpaceForUnit(house, point, true)
 
-    house:AddNewModifier(house, nil, "modifier_kill", { duration = house_duration })
+    house:AddNewModifier(house, nil, "modifier_kill", { duration = house_duration + 0.1 })
     house:AddNewModifier(house, self, "modifier_epstein_r_house", { duration = house_duration })
 
     local p = ParticleManager:CreateParticle("particles/heroes/epstein/epstein_r_house_spawn.vpcf", PATTACH_ABSORIGIN_FOLLOW, house)
@@ -71,28 +75,32 @@ function modifier_epstein_r_house:IsPurgable() return false end
 
 function modifier_epstein_r_house:OnCreated(kv)
     local ability = self:GetAbility()
-    local caster = ability:GetCaster()
-    self.pull_radius = ability:GetSpecialValueFor("pull_radius")
-    self.grab_radius = ability:GetSpecialValueFor("grab_radius")
+    local caster = IsValid(ability) and ability:GetCaster() or nil
+    self.is_pantera = IsValid(ability) and (ability:GetAbilityName() == "epstein_r_pantera") or false
+    self.pull_radius = IsValid(ability) and ability:GetSpecialValueFor("pull_radius") or 0
+    self.grab_radius = IsValid(ability) and ability:GetSpecialValueFor("grab_radius") or 0
 
     if not IsServer() then return end
+    if not IsValid(ability, caster) then
+        self:Destroy()
+        return
+    end
     self:StartIntervalThink(0.15)
 
     if caster:HasScepter() then
         local house_eidx = self:GetParent():entindex()
         local caster_eidx = caster:entindex()
         local delay = ability:GetSpecialValueFor("scepter_delay")
+        local diddy_duration = math.max(1.0, ability:GetSpecialValueFor("diddy_duration"))
         Timers:CreateTimer(delay, function()
             local house = EntIndexToHScript(house_eidx)
             local c = EntIndexToHScript(caster_eidx)
-            if not house or house:IsNull() or not IsValidEntity(house) then return end
-            if not c or c:IsNull() or not IsValidEntity(c) then return end
-            if not c:HasScepter() then return end
-
-            if self._diddy_spawned then return end
+            if not IsValid(house) or not house:IsAlive() then return end
+            if not IsValid(c) or not c:HasScepter() then return end
+            if not self or self:IsNull() or self._diddy_spawned then return end
             self._diddy_spawned = true
 
-            local diddy_duration = ability:GetSpecialValueFor("diddy_duration")
+            local ab = IsValid(ability) and ability or nil
             local diddy = CreateUnitByName("npc_diddy", house:GetAbsOrigin(), true, c, c, c:GetTeamNumber())
             if not diddy or diddy:IsNull() then return end
 
@@ -101,9 +109,9 @@ function modifier_epstein_r_house:OnCreated(kv)
             FindClearSpaceForUnit(diddy, house:GetAbsOrigin() + RandomVector(150), true)
 
             diddy:AddNewModifier(diddy, nil, "modifier_kill", { duration = diddy_duration })
-            diddy:AddNewModifier(c, ability, "modifier_epstein_r_diddy_state", { duration = diddy_duration })
+            diddy:AddNewModifier(c, ab, "modifier_epstein_r_diddy_state", { duration = diddy_duration })
 
-            diddy:AddNewModifier(c, ability, "modifier_epstein_r_diddy_ai", {duration = diddy_duration, caster_entindex = c:entindex()})
+            diddy:AddNewModifier(c, ab, "modifier_epstein_r_diddy_ai", {duration = diddy_duration, caster_entindex = c:entindex(), is_pantera = self.is_pantera and 1 or 0})
             local p = ParticleManager:CreateParticle("particles/econ/items/earthshaker/earthshaker_arcana/earthshaker_arcana_spawn_v2.vpcf", PATTACH_ABSORIGIN_FOLLOW, diddy)
             ParticleManager:ReleaseParticleIndex(p)
             EmitSoundOn("epstein_house_diddy", diddy)
@@ -116,11 +124,11 @@ function modifier_epstein_r_house:OnIntervalThink()
 
     local parent = self:GetParent()
     local ability = self:GetAbility()
-    if not parent or parent:IsNull() or not IsValidEntity(parent) then
+    if not IsValid(parent) then
         self:Destroy()
         return
     end
-    if not ability then
+    if not IsValid(ability) then
         return
     end
 
@@ -133,14 +141,14 @@ function modifier_epstein_r_house:OnIntervalThink()
     )
 
     for _, enemy in pairs(enemies) do
-        if enemy and not enemy:IsNull() and IsValidEntity(enemy) and enemy:IsAlive() then
+        if IsValid(enemy) and enemy:IsAlive() then
             if not HasRModifier(enemy, "imprisoned")
                 and not enemy:HasModifier("modifier_epstein_r_hand_pull")
                 and not HasRModifier(enemy, "grab_warning")
                 and not enemy:HasModifier("modifier_epstein_r_grab_cd")
                 and not enemy:IsOutOfGame()
             then
-                enemy:AddNewModifier(parent, ability, RModifier(ability, "grab_warning"), {
+                enemy:AddNewModifier(parent, ability, RModifier(ability, "grab_warning", self.is_pantera), {
                     house_entindex = parent:entindex()
                 })
             end
@@ -151,13 +159,18 @@ end
 function modifier_epstein_r_house:OnDestroy()
     if not IsServer() then return end
     local parent = self:GetParent()
-    if parent and not parent:IsNull() and IsValidEntity(parent) then
-        UTIL_Remove(parent)
+    if IsValid(parent) then
+        parent:AddNoDraw()
+        Timers:CreateTimer(FrameTime(), function()
+            if parent and not parent:IsNull() and IsValidEntity(parent) then
+                UTIL_Remove(parent)
+            end
+        end)
     end
 end
 
 function modifier_epstein_r_house:IsAura() return true end
-function modifier_epstein_r_house:GetModifierAura() return RModifier(self:GetAbility(), "pull") end
+function modifier_epstein_r_house:GetModifierAura() return RModifier(self:GetAbility(), "pull", self.is_pantera) end
 function modifier_epstein_r_house:GetAuraRadius() return self.pull_radius or 0 end
 function modifier_epstein_r_house:GetAuraDuration() return 0.2 end
 function modifier_epstein_r_house:GetAuraSearchTeam() return DOTA_UNIT_TARGET_TEAM_ENEMY end
@@ -165,9 +178,8 @@ function modifier_epstein_r_house:GetAuraSearchType() return DOTA_UNIT_TARGET_HE
 function modifier_epstein_r_house:GetAuraSearchFlags() return 0 end
 
 function modifier_epstein_r_house:GetAuraEntityReject(ent)
-    if not ent then return true end
-    if ent:IsNull() then return true end
-    if ent:IsOutOfGame() then return true end
+    if not ent or ent:IsNull() then return true end
+    if ent:IsOutOfGame() or ent:IsDebuffImmune() then return true end
     if HasRModifier(ent, "imprisoned") then return true end
     if ent:HasModifier("modifier_epstein_r_hand_pull") then return true end
     return false
@@ -191,12 +203,15 @@ function modifier_epstein_r_pull:IsPurgable() return false end
 
 function modifier_epstein_r_pull:OnCreated(kv)
     if not IsServer() then return end
-    if HasRModifier(self:GetParent(), "imprisoned") or self:GetParent():HasModifier("modifier_epstein_r_hand_pull") or self:GetParent():IsDebuffImmune() then
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not IsValid(parent, ability) or HasRModifier(parent, "imprisoned") or parent:HasModifier("modifier_epstein_r_hand_pull") or parent:IsDebuffImmune() then
         self:Destroy()
         return
     end
-    self.pull_speed = self:GetAbility():GetSpecialValueFor("pull_speed")
-    self:StartIntervalThink(FrameTime())
+    self.pull_speed = ability:GetSpecialValueFor("pull_speed")
+    self._dt = 0.05
+    self:StartIntervalThink(self._dt)
 end
 
 function modifier_epstein_r_pull:OnIntervalThink()
@@ -204,11 +219,7 @@ function modifier_epstein_r_pull:OnIntervalThink()
 
     local parent = self:GetParent()
     local house = self:GetCaster()
-    if not parent or parent:IsNull() or not IsValidEntity(parent) then
-        self:Destroy()
-        return
-    end
-    if not house or house:IsNull() or not IsValidEntity(house) then
+    if not IsValid(parent, house) then
         self:Destroy()
         return
     end
@@ -219,6 +230,9 @@ function modifier_epstein_r_pull:OnIntervalThink()
 
     if HasRModifier(parent, "imprisoned") or parent:HasModifier("modifier_epstein_r_hand_pull") then
         self:Destroy()
+        return
+    end
+    if parent:IsCurrentlyHorizontalMotionControlled() then
         return
     end
 
@@ -233,16 +247,16 @@ function modifier_epstein_r_pull:OnIntervalThink()
     end
 
     local dir = delta:Normalized()
-    local step = self.pull_speed * FrameTime()
+    local step = self.pull_speed * self._dt
     if step > dist then step = dist end
 
-    parent:SetAbsOrigin(pos + dir * step)
+    parent:SetAbsOrigin(GetGroundPosition(pos + dir * step, parent))
 end
 
 function modifier_epstein_r_pull:OnDestroy()
     if not IsServer() then return end
     local parent = self:GetParent()
-    if parent and not parent:IsNull() and IsValidEntity(parent) and parent:IsAlive() and not parent:IsOutOfGame() and not HasRModifier(parent, "imprisoned") and not parent:HasModifier("modifier_epstein_r_hand_pull") and not parent:IsDebuffImmune() then
+    if IsValid(parent) and parent:IsAlive() and not parent:IsOutOfGame() and not HasRModifier(parent, "imprisoned") and not parent:HasModifier("modifier_epstein_r_hand_pull") and not parent:IsDebuffImmune() then
         FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
     end
 end
@@ -255,35 +269,39 @@ function modifier_epstein_r_grab_warning:IsPurgable() return true end
 
 function modifier_epstein_r_grab_warning:OnCreated(kv)
     if not IsServer() then return end
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not IsValid(parent, ability) then
+        self:Destroy()
+        return
+    end
 
-    self.grab_radius = self:GetAbility():GetSpecialValueFor("grab_radius")
-    self.grab_windup = self:GetAbility():GetSpecialValueFor("grab_windup")
-    self.time = 0
+    self.grab_radius = ability:GetSpecialValueFor("grab_radius")
+    self.grab_windup = ability:GetSpecialValueFor("grab_windup")
+    self.is_pantera = (ability:GetAbilityName() == "epstein_r_pantera")
+    self.end_time = GameRules:GetGameTime() + self.grab_windup
 
     self.house = nil
     if kv and kv.house_entindex then
         self.house = EntIndexToHScript(tonumber(kv.house_entindex))
     end
 
-    local p = ParticleManager:CreateParticle("particles/heroes/epstein/shared/epstein_grab_warning.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
+    local p = ParticleManager:CreateParticle("particles/heroes/epstein/shared/epstein_grab_warning.vpcf", PATTACH_OVERHEAD_FOLLOW, parent)
     self:AddParticle(p, false, false, -1, false, false)
-    if self:GetParent():IsRealHero() and not self:GetAbility().already_playing_sound then
-        self:GetParent():EmitSound("epstein_warning")
-        self:GetAbility().already_playing_sound = true
+    if parent:IsRealHero() and not ability.already_playing_sound then
+        parent:EmitSound("epstein_warning")
+        ability.already_playing_sound = true
+        self._started_sound = true
     end
     self.fired = false
-    self:StartIntervalThink(FrameTime())
+    self:StartIntervalThink(0.1)
 end
 
 function modifier_epstein_r_grab_warning:OnIntervalThink()
     if not IsServer() then return end
 
     local parent = self:GetParent()
-    if not parent or parent:IsNull() or not IsValidEntity(parent) then
-        self:Destroy()
-        return
-    end
-    if not parent:IsAlive() or parent:IsOutOfGame() then
+    if not IsValid(parent) or not parent:IsAlive() or parent:IsOutOfGame() then
         self:Destroy()
         return
     end
@@ -294,21 +312,20 @@ function modifier_epstein_r_grab_warning:OnIntervalThink()
     end
 
     local house = self.house
-    if not house or house:IsNull() or not IsValidEntity(house) then
+    if not IsValid(house) then
         self:Destroy()
         return
     end
 
-    self.time = self.time + FrameTime()
-
+    local ability = self:GetAbility()
     local dist = (house:GetAbsOrigin() - parent:GetAbsOrigin()):Length2D()
     if dist > self.grab_radius then
-        parent:AddNewModifier(house, self:GetAbility(), "modifier_epstein_r_grab_cd", { duration = 0.5 })
+        parent:AddNewModifier(house, IsValid(ability) and ability or nil, "modifier_epstein_r_grab_cd", { duration = 0.5 })
         self:Destroy()
         return
     end
 
-    if not self.fired and self.time >= self.grab_windup then
+    if not self.fired and GameRules:GetGameTime() >= self.end_time then
         self.fired = true
         self:FireHandProjectile(house, parent)
         self:Destroy()
@@ -317,22 +334,23 @@ end
 
 function modifier_epstein_r_grab_warning:FireHandProjectile(house, target)
     if not IsServer() then return end
-    if not house or house:IsNull() or not IsValidEntity(house) then return end
-    if not target or target:IsNull() or not IsValidEntity(target) then return end
+    if not IsValid(house, target) then return end
+    local ability = self:GetAbility()
+    if not IsValid(ability) then return end
 
-    target:RemoveModifierByNameAndCaster(RModifier(self:GetAbility(), "pull"), house)
+    target:RemoveModifierByNameAndCaster(RModifier(ability, "pull", self.is_pantera), house)
 
     local info = {
         Target = target,
         Source = house,
-        Ability = self:GetAbility(),
+        Ability = ability,
         EffectName = "particles/heroes/epstein/shared/epstein_grab_projectile.vpcf",
         iMoveSpeed = 1200,
         bDodgeable = true,
         bVisibleToEnemies = true,
         bProvidesVision = true,
         iVisionRadius = 200,
-        iVisionTeamNumber = self:GetCaster():GetTeamNumber(),
+        iVisionTeamNumber = house:GetTeamNumber(),
         iSourceAttachment = DOTA_PROJECTILE_ATTACHMENT_HITLOCATION,
         ExtraData = {
             house_entindex = house:entindex()
@@ -344,9 +362,15 @@ end
 
 function modifier_epstein_r_grab_warning:OnDestroy()
     if not IsServer() then return end
-    self:GetParent():StopSound("epstein_warning")
-    if self:GetAbility() then
-        self:GetAbility().already_playing_sound = false
+    if self._started_sound then
+        local parent = self:GetParent()
+        if IsValid(parent) then
+            parent:StopSound("epstein_warning")
+        end
+        local ability = self:GetAbility()
+        if IsValid(ability) then
+            ability.already_playing_sound = false
+        end
     end
 end
 
@@ -405,6 +429,7 @@ function modifier_epstein_r_hand_pull:OnCreated(kv)
         self:Destroy()
         return
     end
+    self.motion_applied = true
 end
 
 function modifier_epstein_r_hand_pull:CheckState()
@@ -418,11 +443,7 @@ function modifier_epstein_r_hand_pull:UpdateHorizontalMotion(unit, dt)
     if not IsServer() then return end
 
     local house = self.house
-    if not house or house:IsNull() or not IsValidEntity(house) then
-        self:Destroy()
-        return
-    end
-    if not unit or unit:IsNull() or not IsValidEntity(unit) then
+    if not IsValid(house) or not IsValid(unit) or not unit:IsAlive() then
         self:Destroy()
         return
     end
@@ -443,7 +464,7 @@ function modifier_epstein_r_hand_pull:UpdateHorizontalMotion(unit, dt)
     local step = self.hand_pull_speed * dt
     if step > dist then step = dist end
 
-    unit:SetAbsOrigin(pos + dir * step)
+    unit:SetAbsOrigin(GetGroundPosition(pos + dir * step, unit))
 end
 
 function modifier_epstein_r_hand_pull:OnHorizontalMotionInterrupted(unit)
@@ -453,17 +474,17 @@ end
 
 function modifier_epstein_r_hand_pull:Imprison(unit, house)
     if not IsServer() then return end
-    if not unit or unit:IsNull() or not IsValidEntity(unit) then return end
-    if not house or house:IsNull() or not IsValidEntity(house) then return end
+    if not IsValid(unit, house) then return end
 
-    local dur = self:GetAbility():GetSpecialValueFor("house_duration")
-    local kill = house:FindModifierByName("modifier_kill")
-    if kill then
-        dur = kill:GetRemainingTime()
+    local ability = self:GetAbility()
+    local dur = IsValid(ability) and ability:GetSpecialValueFor("house_duration") or 1.0
+    local house_mod = house:FindModifierByName("modifier_epstein_r_house")
+    if house_mod and not house_mod:IsNull() then
+        dur = house_mod:GetRemainingTime()
     end
     if dur < 0.1 then dur = 0.1 end
 
-    unit:AddNewModifier(house, self:GetAbility(), RModifier(self:GetAbility(), "imprisoned"), {
+    unit:AddNewModifier(house, IsValid(ability) and ability or nil, RModifier(ability, "imprisoned"), {
         duration = dur,
         house_entindex = house:entindex()
     })
@@ -472,8 +493,13 @@ end
 function modifier_epstein_r_hand_pull:OnDestroy()
     if not IsServer() then return end
     local parent = self:GetParent()
-    if parent and not parent:IsNull() and IsValidEntity(parent) and parent:IsAlive() and not parent:IsOutOfGame() then
-        FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
+    if IsValid(parent) then
+        if self.motion_applied then
+            parent:RemoveHorizontalMotionController(self)
+        end
+        if parent:IsAlive() and not parent:IsOutOfGame() then
+            FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
+        end
     end
 end
 
@@ -485,53 +511,67 @@ function modifier_epstein_r_imprisoned:IsPurgable() return false end
 
 function modifier_epstein_r_imprisoned:OnCreated(kv)
     if not IsServer() then return end
+    local ability = self:GetAbility()
+    local parent = self:GetParent()
+    if not IsValid(parent, ability) then
+        self:Destroy()
+        return
+    end
 
-    self.damage_interval = self:GetAbility():GetSpecialValueFor("imprison_damage_interval")
-    self.damage_base = self:GetAbility():GetSpecialValueFor("imprison_damage_base")
-    self.damage_pct = self:GetAbility():GetSpecialValueFor("imprison_damage_pct")
+    self.damage_interval = math.max(0.1, ability:GetSpecialValueFor("imprison_damage_interval"))
+    self.damage_base = ability:GetSpecialValueFor("imprison_damage_base")
+    self.damage_pct = ability:GetSpecialValueFor("imprison_damage_pct")
+    self.caster_hero = ability:GetCaster()
 
     self.house = nil
     if kv and kv.house_entindex then
         self.house = EntIndexToHScript(tonumber(kv.house_entindex))
     end
 
-    local parent = self:GetParent()
     parent:AddNoDraw()
+    if IsValid(self.house) then
+        parent:SetAbsOrigin(self.house:GetAbsOrigin())
+    end
 
+    self._tick = 0.1
     self._acc = 0
-    self:StartIntervalThink(FrameTime())
+    self:StartIntervalThink(self._tick)
 end
 
 function modifier_epstein_r_imprisoned:OnIntervalThink()
     if not IsServer() then return end
 
     local parent = self:GetParent()
-    if not parent or parent:IsNull() or not IsValidEntity(parent) or not parent:IsAlive() then
+    if not IsValid(parent) or not parent:IsAlive() then
         self:Destroy()
         return
     end
 
     local house = self.house
-    if not house or house:IsNull() or not IsValidEntity(house) then
+    if not IsValid(house) then
         self:Destroy()
         return
     end
 
-    parent:SetAbsOrigin(house:GetAbsOrigin())
+    local hpos = house:GetAbsOrigin()
+    if (hpos - parent:GetAbsOrigin()):Length2D() > 1 then
+        parent:SetAbsOrigin(hpos)
+    end
 
-    self._acc = (self._acc or 0) + FrameTime()
-    if self._acc < (self.damage_interval or 0.5) then return end
-    self._acc = 0
+    self._acc = (self._acc or 0) + self._tick
+    if self._acc < self.damage_interval then return end
+    self._acc = self._acc - self.damage_interval
 
-    local caster_hero = self:GetAbility():GetCaster()
-    if not caster_hero or caster_hero:IsNull() or not IsValidEntity(caster_hero) then
+    local ability = self:GetAbility()
+    local caster_hero = IsValid(ability) and ability:GetCaster() or self.caster_hero
+    if not IsValid(caster_hero) then
         return
     end
 
     local maxhp = parent:GetMaxHealth()
     local damage_per_sec = self.damage_base + (maxhp * self.damage_pct * 0.01)
     local damage = damage_per_sec * self.damage_interval
-    ApplyDamage({victim = parent, attacker = caster_hero, ability = self:GetAbility(), damage = damage, damage_type = DAMAGE_TYPE_MAGICAL})
+    ApplyDamage({victim = parent, attacker = caster_hero, ability = IsValid(ability) and ability or nil, damage = damage, damage_type = DAMAGE_TYPE_MAGICAL})
 end
 
 function modifier_epstein_r_imprisoned:CheckState()
@@ -558,8 +598,9 @@ end
 
 function modifier_epstein_r_imprisoned:GetModifierAvoidDamage(params)
     if not IsServer() then return 0 end
-    local caster_hero = self:GetAbility() and self:GetAbility():GetCaster() or nil
-    if not caster_hero or caster_hero:IsNull() or not IsValidEntity(caster_hero) then
+    local ability = self:GetAbility()
+    local caster_hero = IsValid(ability) and ability:GetCaster() or self.caster_hero
+    if not IsValid(caster_hero) then
         return 0
     end
 
@@ -573,22 +614,13 @@ function modifier_epstein_r_imprisoned:OnDestroy()
     if not IsServer() then return end
 
     local parent = self:GetParent()
-    if parent and not parent:IsNull() and IsValidEntity(parent) then
+    if IsValid(parent) then
         parent:RemoveNoDraw()
-
-        if parent:IsAlive() and not parent:IsOutOfGame() then
-            FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
-            return
-        end
+        if not parent:IsAlive() then return end
 
         local house = self.house
-        if house and not house:IsNull() and IsValidEntity(house) then
-            local center = house:GetAbsOrigin()
-            local release_pos = center + RandomVector(180)
-            FindClearSpaceForUnit(parent, release_pos, true)
-        else
-            FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
-        end
+        local pos = IsValid(house) and (house:GetAbsOrigin() + RandomVector(180)) or parent:GetAbsOrigin()
+        FindClearSpaceForUnit(parent, pos, true)
     end
 end
 
@@ -620,6 +652,7 @@ function modifier_epstein_r_diddy_ai:OnCreated(kv)
     self.parent = self:GetParent()
     self.ability = self:GetAbility()
     self.caster = self:GetCaster()
+    self.is_pantera = (kv and tonumber(kv.is_pantera) == 1) or (IsValid(self.ability) and self.ability:GetAbilityName() == "epstein_r_pantera") or false
 
     self.caster_entindex = kv and kv.caster_entindex and tonumber(kv.caster_entindex) or -1
 
@@ -629,12 +662,12 @@ function modifier_epstein_r_diddy_ai:OnCreated(kv)
     self.follow_dist_min = 300
     self.follow_dist_max = 400
 
-    self.enemy_search_radius = self.ability:GetSpecialValueFor("diddy_enemy_search_radius")
-    self.oil_interval = math.max(0.3, self.ability:GetSpecialValueFor("diddy_oil_cooldown"))
+    self.enemy_search_radius = IsValid(self.ability) and self.ability:GetSpecialValueFor("diddy_enemy_search_radius") or 800
+    self.oil_interval = math.max(0.3, IsValid(self.ability) and self.ability:GetSpecialValueFor("diddy_oil_cooldown") or 2.0)
 
-    self.oil_aoe = self.ability:GetSpecialValueFor("diddy_oil_aoe") or 275
+    self.oil_aoe = (IsValid(self.ability) and self.ability:GetSpecialValueFor("diddy_oil_aoe")) or 275
 
-    self.oil_duration = self.ability:GetSpecialValueFor("diddy_oil_duration") or 6
+    self.oil_duration = (IsValid(self.ability) and self.ability:GetSpecialValueFor("diddy_oil_duration")) or 6
     if self.oil_duration <= 0 then self.oil_duration = 6 end
 
     self._oil_winding = false
@@ -652,7 +685,7 @@ end
 
 function modifier_epstein_r_diddy_ai:OnIntervalThink()
     if not IsServer() then return end
-    if not _Valid(self.parent) then self:Destroy(); return end
+    if not _Valid(self.parent) or not self.parent:IsAlive() then self:Destroy(); return end
     if self._oil_winding then return end
     local caster = EntIndexToHScript(self.caster_entindex or -1)
     local now = GameRules:GetGameTime()
@@ -666,7 +699,7 @@ function modifier_epstein_r_diddy_ai:OnIntervalThink()
         if dist > self.follow_tp_dist then
             local dir = caster:GetForwardVector()
             dir.z = 0
-            dir = dir:Normalized()
+            dir = dir:Length2D() > 0.001 and dir:Normalized() or Vector(1, 0, 0)
             local r = RotatePosition(Vector(0,0,0), QAngle(0, RandomInt(-110,110), 0), dir * RandomInt(self.follow_dist_min, self.follow_dist_max))
             local tp = cpos + r
             FindClearSpaceForUnit(self.parent, tp, true)
@@ -676,7 +709,7 @@ function modifier_epstein_r_diddy_ai:OnIntervalThink()
 
                 local owner_dir = caster:GetForwardVector()
                 owner_dir.z = 0
-                owner_dir = owner_dir:Normalized()
+                owner_dir = owner_dir:Length2D() > 0.001 and owner_dir:Normalized() or Vector(1, 0, 0)
 
                 local base = owner_dir * RandomInt(self.follow_dist_min, self.follow_dist_max)
                 local right = RotatePosition(Vector(0,0,0), QAngle(0, -90, 0), base) + cpos
@@ -718,7 +751,7 @@ end
 function modifier_epstein_r_diddy_ai:BeginOil(target, caster)
     if not IsServer() then return end
     if self._oil_winding then return end
-    if not _Valid(self.parent) or not _Valid(caster) then return end
+    if not _Valid(self.parent) or not self.parent:IsAlive() or not _Valid(caster) then return end
 
     self._oil_winding = true
 
@@ -740,7 +773,7 @@ function modifier_epstein_r_diddy_ai:BeginOil(target, caster)
     self.parent:StartGesture(ACT_DOTA_CAST_ABILITY_1)
 
     Timers:CreateTimer(0.25, function()
-        if not _Valid(self.parent) then return end
+        if not self or self:IsNull() or not _Valid(self.parent) or not self.parent:IsAlive() then return end
 
         local c = EntIndexToHScript(caster_entindex)
         if not _Valid(c) or not c:IsAlive() or c:IsOutOfGame() then
@@ -748,8 +781,6 @@ function modifier_epstein_r_diddy_ai:BeginOil(target, caster)
             self.parent:FadeGesture(ACT_DOTA_CAST_ABILITY_1)
             return
         end
-
-        --self.parent:FadeGesture(ACT_DOTA_CAST_ABILITY_1)
 
         local pos = fallback_pos
         if target_entindex ~= -1 then
@@ -768,7 +799,7 @@ end
 
 function modifier_epstein_r_diddy_ai:OilAt(pos, caster)
     if not IsServer() then return end
-    if not _Valid(self.parent) or not _Valid(caster) then return end
+    if not _Valid(self.parent) or not self.parent:IsAlive() or not _Valid(caster) then return end
 
     local p = ParticleManager:CreateParticle("particles/units/heroes/hero_batrider/batrider_stickynapalm_impact.vpcf", PATTACH_WORLDORIGIN, self.parent)
 	ParticleManager:SetParticleControl(p, 0, pos)
@@ -786,9 +817,11 @@ function modifier_epstein_r_diddy_ai:OilAt(pos, caster)
         FIND_ANY_ORDER, false
     )
 
+    local ab = IsValid(self.ability) and self.ability or nil
+    local oil_mod = RModifier(ab, "diddy_oil", self.is_pantera)
     for _, v in pairs(victims) do
         if _Valid(v) and v:IsAlive() and (not v:IsOutOfGame()) then
-            v:AddNewModifier(caster, self.ability, RModifier(self.ability, "diddy_oil"), { duration = self.oil_duration })
+            v:AddNewModifier(caster, ab, oil_mod, { duration = self.oil_duration })
         end
     end
 end
@@ -825,11 +858,12 @@ function modifier_epstein_r_diddy_oil:_ReadSpecials()
     local ability = self:GetAbility()
     self.ability = ability
     self.caster = self:GetCaster()
+    local valid_ab = IsValid(ability)
 
-    self.ms_slow_per_stack = (ability and ability:GetSpecialValueFor("diddy_oil_ms_slow")) or 0
-    self.as_slow_per_stack = (ability and ability:GetSpecialValueFor("diddy_oil_as_slow")) or 0
-    self.damage_per_stack = (ability and ability:GetSpecialValueFor("diddy_oil_damage")) or 0
-    self.max_stacks = (ability and ability:GetSpecialValueFor("diddy_oil_max_stacks")) or 20
+    self.ms_slow_per_stack = (valid_ab and ability:GetSpecialValueFor("diddy_oil_ms_slow")) or self.ms_slow_per_stack or 0
+    self.as_slow_per_stack = (valid_ab and ability:GetSpecialValueFor("diddy_oil_as_slow")) or self.as_slow_per_stack or 0
+    self.damage_per_stack = (valid_ab and ability:GetSpecialValueFor("diddy_oil_damage")) or self.damage_per_stack or 0
+    self.max_stacks = (valid_ab and ability:GetSpecialValueFor("diddy_oil_max_stacks")) or self.max_stacks or 20
 end
 
 function modifier_epstein_r_diddy_oil:_EnsureFx()
@@ -854,7 +888,7 @@ function modifier_epstein_r_diddy_oil:_DealOilDamage(stacks)
         attacker = parent
     end
 
-    ApplyDamage({victim = parent, attacker = attacker, ability = self.ability, damage = dmg, damage_type = DAMAGE_TYPE_MAGICAL})
+    ApplyDamage({victim = parent, attacker = attacker, ability = IsValid(self.ability) and self.ability or nil, damage = dmg, damage_type = DAMAGE_TYPE_MAGICAL})
 end
 
 function modifier_epstein_r_diddy_oil:OnCreated()

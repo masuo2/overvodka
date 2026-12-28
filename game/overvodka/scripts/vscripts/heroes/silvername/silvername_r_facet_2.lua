@@ -47,7 +47,7 @@ function modifier_silvername_r_facet_2_transformation:OnCreated()
     local parent  = self:GetParent()
     local ability = self:GetAbility()
 
-    if not parent or parent:IsNull() then return end
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
     if not ability or ability:IsNull() then return end
 
     local p = ParticleManager:CreateParticle("particles/silvername_r_facet_2_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
@@ -68,7 +68,7 @@ function modifier_silvername_r_facet_2_transformation:OnDestroy()
     local parent  = self:GetParent()
     local ability = self:GetAbility()
 
-    if not parent or parent:IsNull() then return end
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
     if not ability or ability:IsNull() then return end
 
     local duration = ability:GetSpecialValueFor("duration")
@@ -89,6 +89,12 @@ function modifier_silvername_r_facet_2_buff:GetAuraSearchTeam() return DOTA_UNIT
 function modifier_silvername_r_facet_2_buff:GetAuraSearchType() return DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC end
 function modifier_silvername_r_facet_2_buff:GetAuraSearchFlags() return DOTA_UNIT_TARGET_FLAG_PLAYER_CONTROLLED end
 function modifier_silvername_r_facet_2_buff:GetModifierAura() return "modifier_silvername_r_facet_2_aura" end
+function modifier_silvername_r_facet_2_buff:GetAuraEntityReject(hEntity)
+    if not IsServer() then return false end
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() or not hEntity or hEntity:IsNull() then return true end
+    return hEntity:GetPlayerOwnerID() ~= caster:GetPlayerOwnerID()
+end
 
 function modifier_silvername_r_facet_2_buff:OnCreated()
     self.parent  = self:GetParent()
@@ -157,8 +163,10 @@ function modifier_silvername_r_facet_2_aura:DeclareFunctions()
 end
 
 function modifier_silvername_r_facet_2_aura:GetModifierPreAttack_CriticalStrike(params)
+    if not IsServer() then return end
     local ability = self.ability
     if not ability or ability:IsNull() then return end
+    if not self.parent or self.parent:IsNull() then return end
 
     local chance = ability:GetSpecialValueFor("crit_chance")
     local crit   = ability:GetSpecialValueFor("crit_damage")

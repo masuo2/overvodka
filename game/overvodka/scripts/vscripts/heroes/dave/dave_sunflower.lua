@@ -8,18 +8,6 @@ function dave_sunflower:Precache(context)
     PrecacheResource("particle", "particles/units/heroes/hero_treant/treant_eyesintheforest.vpcf", context )
 end
 
-function dave_sunflower:GetCooldown(level)
-    return self.BaseClass.GetCooldown( self, level )
-end
-
-function dave_sunflower:GetCastRange(location, target)
-    return self.BaseClass.GetCastRange(self, location, target)
-end
-
-function dave_sunflower:GetManaCost(level)
-    return self.BaseClass.GetManaCost(self, level)
-end
-
 function dave_sunflower:GetAOERadius()
     return self:GetSpecialValueFor("radius")
 end
@@ -28,17 +16,23 @@ function dave_sunflower:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
     local point = self:GetCursorPosition()
-    if point == self:GetCaster():GetAbsOrigin() then
-        point = point + self:GetCaster():GetForwardVector()
+    if point == caster:GetAbsOrigin() then
+        point = point + caster:GetForwardVector()
     end
+    self:SpawnSunflower(point, true)
+end
+
+function dave_sunflower:SpawnSunflower(point, clear_trees)
+    local caster = self:GetCaster()
     local duration = self:GetSpecialValueFor('duration')
     local radius = self:GetSpecialValueFor( "radius" )
+    local sunflower = CreateUnitByName("npc_sunflower", point, true, caster, nil, caster:GetTeamNumber())
+    if not IsValid(sunflower) then return end
     caster:EmitSound("gribochki")
-    GridNav:DestroyTreesAroundPoint(point, radius, false)
-    self.sunflower = CreateUnitByName("npc_sunflower", point, true, caster, nil, caster:GetTeamNumber())
-    self.sunflower:SetOwner(caster)
-    FindClearSpaceForUnit(self.sunflower, self.sunflower:GetAbsOrigin(), true)
-    self.sunflower:AddNewModifier(self:GetCaster(), self, "modifier_dave_sunflower_passive", {duration = duration})
+    if clear_trees then GridNav:DestroyTreesAroundPoint(point, radius, false) end
+    sunflower:SetOwner(caster)
+    FindClearSpaceForUnit(sunflower, sunflower:GetAbsOrigin(), true)
+    sunflower:AddNewModifier(caster, self, "modifier_dave_sunflower_passive", {duration = duration})
 end
 
 modifier_dave_sunflower_passive = class({})
@@ -65,6 +59,7 @@ function modifier_dave_sunflower_passive:OnIntervalThink()
     if not IsServer() then return end
     local ability = self:GetAbility()
     local caster = self:GetCaster()
+    if not IsValid(ability, caster) then self:Destroy() return end
     local caster_team = caster:GetTeamNumber()
     local radius = ability:GetSpecialValueFor( "radius" )
     local heal_pct = ability:GetSpecialValueFor( "pct_heal" )
@@ -79,15 +74,15 @@ function modifier_dave_sunflower_passive:OnIntervalThink()
     }
 
     for i,unit in ipairs(units) do
-        local target_health_percentage = unit:GetHealth() / 100
-        local total_damage = target_health_percentage * damage_pct + base_damage
-
-        if unit:GetTeamNumber() ~= caster_team then
-            damage_table.victim = unit
-            damage_table.damage = total_damage
-            ApplyDamage(damage_table)
-        else
-            unit:GiveMana(heal_pct)
+        if IsValid(unit) then
+            if unit:GetTeamNumber() ~= caster_team then
+                damage_table.victim = unit
+                damage_table.damage = unit:GetHealth() * damage_pct / 100 + base_damage
+                ApplyDamage(damage_table)
+                if not IsValid(caster, ability, self) then return end
+            else
+                unit:GiveMana(heal_pct)
+            end
         end
     end
 end
@@ -128,14 +123,19 @@ end
 function modifier_dave_sunflower_passive:GetAuraDuration() return 0 end
 
 function modifier_dave_sunflower_passive:GetAuraRadius()
-    if self:GetAbility() then
+    if IsValid(self:GetAbility()) then
         return self:GetAbility():GetSpecialValueFor("radius")
     end
+    return 0
 end
 
 function modifier_dave_sunflower_passive:OnDestroy()
     if not IsServer() then return end
-    UTIL_Remove(self:GetParent())
+    if self.retiring then return end
+    self.retiring = true
+    local parent = self:GetParent()
+    parent:AddNoDraw()
+    if parent:IsAlive() then parent:ForceKill(false) end
 end
 
 modifier_dave_sunflower_passive_aura = class({})
@@ -148,14 +148,6 @@ function modifier_dave_sunflower_passive_aura:IsPurgable()
     return false
 end
 
-function modifier_dave_sunflower_passive_aura:OnCreated()
-    if not IsServer() then return end
-end
-
-function modifier_dave_sunflower_passive_aura:OnDestroy()
-    if not IsServer() then return end
-end
-
 function modifier_dave_sunflower_passive_aura:DeclareFunctions()
     local funcs = {
         MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE,
@@ -164,5 +156,7 @@ function modifier_dave_sunflower_passive_aura:DeclareFunctions()
 end
 
 function modifier_dave_sunflower_passive_aura:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("slow")
+    local ability = self:GetAbility()
+    if not IsValid(ability) then return 0 end
+    return ability:GetSpecialValueFor("slow")
 end

@@ -71,15 +71,22 @@ function modifier_papich_q:OnCreated(kv)
     self.ability  = self:GetAbility()
     self.parent   = self:GetParent()
     self.caster   = self:GetCaster()
+    if not IsValid(self.ability, self.parent, self.caster) then
+        self:Destroy()
+        return
+    end
 
     self.dir      = Vector(kv.direction_x or 0, kv.direction_y or 0, 0)
     if self.dir:Length2D() < 0.01 then self.dir = self.caster:GetForwardVector() end
-    self.dir      = self.dir:Normalized()
+    self.dir.z    = 0
+    self.dir      = self.dir:Length2D() > 0.01 and self.dir:Normalized() or Vector(1, 0, 0)
 
     self.speed    = tonumber(kv.speed)  or self.ability:GetSpecialValueFor("speed")
     self.radius   = tonumber(kv.radius) or self.ability:GetSpecialValueFor("radius")
     self.damage   = tonumber(kv.damage) or self.ability:GetSpecialValueFor("total_damage")
     self.silence  = self.ability:GetSpecialValueFor("silence_duration")
+    self.damage_type = self.ability:GetAbilityDamageType()
+    self.team     = self.caster:GetTeamNumber()
 
     self.dir_angle = math.deg(math.atan2(self.dir.x, self.dir.y))
 
@@ -89,68 +96,72 @@ function modifier_papich_q:OnCreated(kv)
     self:AddParticle(self.fx, false, false, -1, false, false)
 
     self.hit_targets = {}
-    self:StartIntervalThink(FrameTime())
+    self._dt = 0.04
+    self:StartIntervalThink(self._dt)
 end
 
 function modifier_papich_q:OnIntervalThink()
     if not IsServer() then return end
+    if not IsValid(self.parent, self.caster) then
+        self:Destroy()
+        return
+    end
 
     local pos = self.parent:GetAbsOrigin()
-
     local targets = FindUnitsInRadius(
-        self.caster:GetTeamNumber(), pos, nil, self.radius,
-        DOTA_UNIT_TARGET_TEAM_BOTH,
+        self.team, pos, nil, self.radius,
+        DOTA_UNIT_TARGET_TEAM_ENEMY,
         DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
         DOTA_UNIT_TARGET_FLAG_NONE, FIND_ANY_ORDER, false
     )
 
-    local valid = {}
-    for _,t in pairs(targets) do
-        local tpos  = t:GetAbsOrigin()
-        local tang  = math.deg(math.atan2((tpos.x - pos.x), tpos.y - pos.y))
-        local diff  = math.abs(self.dir_angle - tang)
-        if diff <= 90 or diff >= 270 then
-            table.insert(valid, t)
-        end
-    end
-
+    local safe_ab = IsValid(self.ability) and self.ability or nil
     local damage_table = {
         attacker = self.caster,
         damage = self.damage,
-        damage_type = self.ability:GetAbilityDamageType(),
-        ability = self.ability
+        damage_type = self.damage_type,
+        ability = safe_ab
     }
     local silence_kv = { duration = self.silence }
-    for _,t in pairs(valid) do
-        if not t:IsNull() then
-            local id = t:entindex()
-            if not self.hit_targets[id] then
-                self.hit_targets[id] = true
+    for _,t in pairs(targets) do
+        if IsValid(t) and t:IsAlive() then
+            local tpos  = t:GetAbsOrigin()
+            local tang  = math.deg(math.atan2((tpos.x - pos.x), tpos.y - pos.y))
+            local diff  = math.abs(self.dir_angle - tang)
+            if diff <= 90 or diff >= 270 then
+                local id = t:entindex()
+                if not self.hit_targets[id] then
+                    self.hit_targets[id] = true
 
-                if t:GetTeam() ~= self.caster:GetTeam() then
                     damage_table.victim = t
                     ApplyDamage(damage_table)
-                    if self.silence > 0 then
-                        t:AddNewModifier(self.caster, self.ability, "modifier_generic_silenced_lua", silence_kv)
+                    if IsValid(t) and t:IsAlive() then
+                        if self.silence > 0 then
+                            t:AddNewModifier(self.caster, safe_ab, "modifier_generic_silenced_lua", silence_kv)
+                        end
+                        t:EmitSound("Hero_KeeperOfTheLight.Illuminate.Target")
+                        t:EmitSound("Hero_KeeperOfTheLight.Illuminate.Target.Secondary")
+                        local pname = t:IsHero()
+                            and "particles/units/heroes/hero_keeper_of_the_light/keeper_of_the_light_illuminate_impact.vpcf"
+                            or  "particles/units/heroes/hero_keeper_of_the_light/keeper_of_the_light_illuminate_impact_small.vpcf"
+                        local p = ParticleManager:CreateParticle(pname, PATTACH_ABSORIGIN_FOLLOW, t)
+                        ParticleManager:SetParticleControl(p, 1, t:GetAbsOrigin())
+                        ParticleManager:ReleaseParticleIndex(p)
                     end
                 end
-
-                t:EmitSound("Hero_KeeperOfTheLight.Illuminate.Target")
-                t:EmitSound("Hero_KeeperOfTheLight.Illuminate.Target.Secondary")
-                local pname = t:IsHero()
-                    and "particles/units/heroes/hero_keeper_of_the_light/keeper_of_the_light_illuminate_impact.vpcf"
-                    or  "particles/units/heroes/hero_keeper_of_the_light/keeper_of_the_light_illuminate_impact_small.vpcf"
-                local p = ParticleManager:CreateParticle(pname, PATTACH_ABSORIGIN_FOLLOW, t)
-                ParticleManager:SetParticleControl(p, 1, t:GetAbsOrigin())
-                ParticleManager:ReleaseParticleIndex(p)
             end
         end
     end
 
-    self.parent:SetAbsOrigin(pos + self.dir * self.speed * FrameTime())
+    self.parent:SetAbsOrigin(pos + self.dir * self.speed * self._dt)
 end
 
 function modifier_papich_q:OnDestroy()
     if not IsServer() then return end
-    self.parent:RemoveSelf()
+    local parent = self.parent
+    if IsValid(parent) then
+        Timers:CreateTimer(FrameTime(), function()
+            if IsValid(parent) then UTIL_Remove(parent) end
+        end)
+    end
 end

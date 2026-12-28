@@ -7,7 +7,7 @@ LinkLuaModifier("modifier_royale_e_rage_aura", "heroes/royale/royale_e", LUA_MOD
 royale_e = class({})
 
 function royale_e:Precache(context)
-    PrecacheResource("particle", "particles/units/heroes/hero_ancient_apparition/ancient_apparition_freeze_stacks.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/royale_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/royale_rage.vpcf", context)
     PrecacheResource("particle", "particles/royale_freeze.vpcf", context)
     PrecacheResource("particle", "particles/royale_freeze_effect.vpcf", context)
@@ -33,10 +33,19 @@ function royale_e:OnAbilityPhaseInterrupted()
 end
 
 function royale_e:GetAbilityTextureName()
-	if self:GetCaster():HasModifier("modifier_royale_e") then
+	local caster = self:GetCaster()
+	if caster and not caster:IsNull() and caster:HasModifier("modifier_royale_e") then
 		return "royale_e_2"
 	end
 	return "royale_e"
+end
+
+function royale_e:OnUnStolen()
+    if not IsServer() then return end
+    local caster = self:GetCaster()
+    if IsValid(caster) then
+        caster:RemoveModifierByName("modifier_royale_e")
+    end
 end
 
 function royale_e:OnSpellStart()
@@ -64,7 +73,7 @@ function royale_e:OnSpellStart()
     else
         local freeze_duration = self:GetSpecialValueFor("freeze_duration")
         for _,unit in pairs(units) do
-            if unit and not unit:IsNull() then
+            if IsValid(unit) and unit:IsAlive() then
                 unit:AddNewModifier(caster, self, "modifier_royale_e_freeze", {duration = freeze_duration * (1 - unit:GetStatusResistance())})
             end
         end
@@ -80,19 +89,23 @@ function modifier_royale_e_rage_aura:IsPurgable() return false end
 function modifier_royale_e_rage_aura:IsAura() return true end
 function modifier_royale_e_rage_aura:GetModifierAura() return "modifier_royale_e_rage" end
 function modifier_royale_e_rage_aura:GetAuraDuration() return 0.1 end
-function modifier_royale_e_rage_aura:GetAuraRadius() return self:GetAbility():GetSpecialValueFor("radius") end
+function modifier_royale_e_rage_aura:GetAuraRadius() return self.radius or 0 end
 function modifier_royale_e_rage_aura:GetAuraSearchTeam() return DOTA_UNIT_TARGET_TEAM_FRIENDLY end
 function modifier_royale_e_rage_aura:GetAuraSearchType() return DOTA_UNIT_TARGET_ALL end
 function modifier_royale_e_rage_aura:GetAuraSearchFlags() return 0 end
 
 function modifier_royale_e_rage_aura:OnCreated()
+    local ability = self:GetAbility()
+    self.radius = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("radius") or 0
     if not IsServer() then return end
-    local effect_cast = ParticleManager:CreateParticle( "particles/royale_rage.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
-	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )
-	ParticleManager:SetParticleControl( effect_cast, 1, Vector( self:GetAbility():GetSpecialValueFor("radius"), 1, 1 ) )
+    local parent = self:GetParent()
+    if not IsValid(parent) then return end
+    local effect_cast = ParticleManager:CreateParticle( "particles/royale_rage.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent )
+    ParticleManager:SetParticleControl( effect_cast, 0, parent:GetAbsOrigin() )
+    ParticleManager:SetParticleControl( effect_cast, 1, Vector( self.radius, 1, 1 ) )
     ParticleManager:SetParticleControl( effect_cast, 15, Vector( 191, 64, 191 ) )
     ParticleManager:SetParticleControl( effect_cast, 16, Vector( 191, 64, 191 ) )
-	self:AddParticle(effect_cast, false, false,	-1,	false, false)
+    self:AddParticle(effect_cast, false, false, -1, false, false)
 end
 
 modifier_royale_e_freeze_aura = class({})
@@ -100,12 +113,15 @@ function modifier_royale_e_freeze_aura:IsHidden() return true end
 function modifier_royale_e_freeze_aura:IsPurgable() return false end
 function modifier_royale_e_freeze_aura:OnCreated()
     if not IsServer() then return end
-    local radius = self:GetAbility():GetSpecialValueFor("radius") + 75
-    local effect_cast = ParticleManager:CreateParticle( "particles/royale_freeze.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
-	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not IsValid(parent, ability) then return end
+    local radius = ability:GetSpecialValueFor("radius") + 75
+    local effect_cast = ParticleManager:CreateParticle( "particles/royale_freeze.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent )
+    ParticleManager:SetParticleControl( effect_cast, 0, parent:GetAbsOrigin() )
     ParticleManager:SetParticleControl( effect_cast, 1, Vector( radius, radius, radius ) )
-	ParticleManager:SetParticleControl( effect_cast, 5, Vector( radius, radius, radius ) )
-	self:AddParticle(effect_cast, false, false,	-1,	false, false)
+    ParticleManager:SetParticleControl( effect_cast, 5, Vector( radius, radius, radius ) )
+    self:AddParticle(effect_cast, false, false, -1, false, false)
 end
 
 modifier_royale_e_freeze = class({})
@@ -115,10 +131,13 @@ function modifier_royale_e_freeze:IsDebuff() return true end
 function modifier_royale_e_freeze:IsStunDebuff() return true end
 function modifier_royale_e_freeze:OnCreated()
     if not IsServer() then return end
-    local effect_cast = ParticleManager:CreateParticle("particles/royale_freeze_effect.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )
-    ParticleManager:SetParticleControl( effect_cast, 1, self:GetParent():GetOrigin() )
-	ParticleManager:SetParticleControl( effect_cast, 2, self:GetParent():GetOrigin() )
+    local parent = self:GetParent()
+    if not IsValid(parent) then return end
+    local pos = parent:GetAbsOrigin()
+    local effect_cast = ParticleManager:CreateParticle("particles/royale_freeze_effect.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl( effect_cast, 0, pos )
+    ParticleManager:SetParticleControl( effect_cast, 1, pos )
+    ParticleManager:SetParticleControl( effect_cast, 2, pos )
     ParticleManager:ReleaseParticleIndex(effect_cast)
 end
 
@@ -144,13 +163,32 @@ function modifier_royale_e_rage:IsHidden() return false end
 function modifier_royale_e_rage:IsPurgable() return false end
 
 function modifier_royale_e_rage:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.bonus_ms = ability:GetSpecialValueFor("bonus_ms")
+        self.bonus_as = ability:GetSpecialValueFor("bonus_as")
+    end
     if not IsServer() then return end
-    self:GetParent():SetRenderColor(160, 32, 240)
+    local parent = self:GetParent()
+    if IsValid(parent) then
+        parent:SetRenderColor(160, 32, 240)
+    end
+end
+
+function modifier_royale_e_rage:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.bonus_ms = ability:GetSpecialValueFor("bonus_ms")
+        self.bonus_as = ability:GetSpecialValueFor("bonus_as")
+    end
 end
 
 function modifier_royale_e_rage:OnDestroy()
 	if not IsServer() then return end
-	self:GetParent():SetRenderColor(255, 255, 255) 
+	local parent = self:GetParent()
+	if IsValid(parent) then
+		parent:SetRenderColor(255, 255, 255)
+	end
 end
 
 function modifier_royale_e_rage:DeclareFunctions()
@@ -158,11 +196,11 @@ function modifier_royale_e_rage:DeclareFunctions()
 end
 
 function modifier_royale_e_rage:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("bonus_ms")
+    return self.bonus_ms or 0
 end
 
 function modifier_royale_e_rage:GetModifierAttackSpeedBonus_Constant()
-    return self:GetAbility():GetSpecialValueFor("bonus_as")
+    return self.bonus_as or 0
 end
 
 function modifier_royale_e_rage:GetTexture()

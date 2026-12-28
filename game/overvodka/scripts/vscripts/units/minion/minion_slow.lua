@@ -63,7 +63,7 @@ function modifier_minion_slow_debuff:GetModifierMoveSpeedBonus_Percentage()
 end
 
 function modifier_minion_slow_debuff:GetEffectName()
-    return "particles/skeletonking_hellfireblast_debuff_new.vpcf"
+    return "particles/common/debuffs/hellfire/hellfire_debuff.vpcf"
 end
 
 function modifier_minion_slow_debuff:GetEffectAttachType()

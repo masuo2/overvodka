@@ -6,10 +6,12 @@ speed_shake = class({})
 function speed_shake:Precache(context)
     PrecacheResource("particle", "particles/heroes/speed/speed_shake_buff.vpcf", context)
     PrecacheResource("particle", "particles/econ/items/juggernaut/jugg_arcana/juggernaut_arcana_omni_slash_tgt.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/speed_sounds.vsndevts", context)
 end
 
 function speed_shake:GetAbilityTextureName()
-    if self:GetCaster():HasModifier("modifier_overvodka_store_skin_5") then
+    local caster = self:GetCaster()
+    if IsValid(caster) and caster:HasModifier("modifier_overvodka_store_skin_5") then
         return "gena_skin"
     end
     return "gena"
@@ -28,22 +30,28 @@ function speed_shake:GetCastRange(location, target)
 end
 
 function speed_shake:OnAbilityPhaseStart()
-    if not IsServer() then return end
+    if not IsServer() then return true end
+    local caster = self:GetCaster()
+    if not IsValid(caster) then return false end
     local sound = "gennadiy_start"
-    if self:GetCaster():HasModifier("modifier_overvodka_store_skin_5") then
+    if caster:HasModifier("modifier_overvodka_store_skin_5") then
         sound = "gennadiy_start_skin"
     end
-    EmitSoundOn(sound, self:GetCaster())
+    EmitSoundOn(sound, caster)
     return true
 end
 
 function speed_shake:OnAbilityPhaseInterrupted()
-    StopSoundOn("gennadiy_start", self:GetCaster())
+    if not IsServer() then return end
+    local caster = self:GetCaster()
+    if not IsValid(caster) then return end
+    StopSoundOn("gennadiy_start", caster)
 end
 
 function speed_shake:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not IsValid(caster) then return end
     local duration = self:GetSpecialValueFor("duration")
     local sound = "gennadiy"
     if caster:HasModifier("modifier_overvodka_store_skin_5") then
@@ -63,60 +71,124 @@ modifier_speed_shake = class({})
 function modifier_speed_shake:IsHidden() return false end
 function modifier_speed_shake:IsPurgable() return false end
 
-function modifier_speed_shake:OnCreated()
-    if not IsServer() then return end
-    self.damage = self:GetAbility():GetSpecialValueFor("damage")
-    local radius = self:GetAbility():GetSpecialValueFor("radius")
-    self.spinner_damage_tick = self:GetAbility():GetSpecialValueFor("damage_tick")
-    self.damage = self.damage * self.spinner_damage_tick
+function modifier_speed_shake:_UpdateValues()
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        self.magic_resist = ability:GetSpecialValueFor("magic_resist")
+        if IsServer() then
+            local tick = ability:GetSpecialValueFor("damage_tick")
+            if tick <= 0 then tick = 0.25 end
+            self.spinner_damage_tick = tick
+            self.damage = ability:GetSpecialValueFor("damage") * tick
+            self.radius = ability:GetSpecialValueFor("radius")
+            self.dmg_scepter = ability:GetSpecialValueFor("dmg_scepter")
+            self.lifesteal = ability:GetSpecialValueFor("lifesteal")
+        end
+    else
+        self.magic_resist = self.magic_resist or 0
+        if IsServer() then
+            self.spinner_damage_tick = self.spinner_damage_tick or 0.25
+            self.damage = self.damage or 0
+            self.radius = self.radius or 350
+            self.dmg_scepter = self.dmg_scepter or 0
+            self.lifesteal = self.lifesteal or 0
+        end
+    end
+end
 
-    self.damageTable = 
+function modifier_speed_shake:OnCreated()
+    self:_UpdateValues()
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if not IsValid(parent) then return end
+
+    self.damageTable =
     {
-        attacker = self:GetParent(),
+        attacker = parent,
         damage_type = DAMAGE_TYPE_PURE,
         ability = self:GetAbility(),
     }
 
-    self.particle = ParticleManager:CreateParticle( "particles/heroes/speed/speed_shake_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
-    ParticleManager:SetParticleControl( self.particle, 5, Vector( radius + 60, 0, 0 ) )
+    self.particle = ParticleManager:CreateParticle( "particles/heroes/speed/speed_shake_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent )
+    ParticleManager:SetParticleControl( self.particle, 5, Vector( (self.radius or 350) + 60, 0, 0 ) )
     self:AddParticle( self.particle, false, false, -1, false, false )
 
     self:StartIntervalThink(self.spinner_damage_tick)
 end
 
+function modifier_speed_shake:OnRefresh()
+    self:_UpdateValues()
+    if not IsServer() then return end
+    if self.particle then
+        ParticleManager:SetParticleControl( self.particle, 5, Vector( (self.radius or 350) + 60, 0, 0 ) )
+    end
+    self:StartIntervalThink(self.spinner_damage_tick)
+end
+
 function modifier_speed_shake:OnDestroy()
     if not IsServer() then return end
-    local sound = "gennadiy"
-    if self:GetCaster():HasModifier("modifier_overvodka_store_skin_5") then
-        sound = "gennadiy_skin"
+    local parent = self:GetParent()
+    if IsValid(parent) then
+        parent:StopSound("gennadiy")
+        parent:StopSound("gennadiy_skin")
     end
-    self:GetParent():StopSound(sound)
 end
 
 function modifier_speed_shake:OnIntervalThink()
     if not IsServer() then return end
-    local ability = self:GetAbility()
+    local parent = self:GetParent()
     local caster = self:GetCaster()
-    local radius = ability:GetSpecialValueFor("radius")
-    local scepter_damage = caster:GetIdealSpeed() * 0.01 * ability:GetSpecialValueFor("dmg_scepter") * self.spinner_damage_tick
-    local damage = self.damage + scepter_damage
-    local heal = ability:GetSpecialValueFor("lifesteal") * self.damage * 0.01
-    local enemies = FindUnitsInRadius( caster:GetTeamNumber(), self:GetParent():GetOrigin(), nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_NONE, FIND_ANY_ORDER, false )
+    if not IsValid(parent, caster) or not parent:IsAlive() then
+        self:StartIntervalThink(-1)
+        return
+    end
+    local ability = self:GetAbility()
+    local valid_ability = IsValid(ability)
+    if valid_ability then
+        self.radius = ability:GetSpecialValueFor("radius")
+        self.dmg_scepter = ability:GetSpecialValueFor("dmg_scepter")
+        self.lifesteal = ability:GetSpecialValueFor("lifesteal")
+    end
+    local radius = self.radius or 350
+    local tick = self.spinner_damage_tick or 0.25
+    local base_damage = self.damage or 0
+    local scepter_damage = caster:GetIdealSpeed() * 0.01 * (self.dmg_scepter or 0) * tick
+    local damage = base_damage + scepter_damage
+    local heal = (self.lifesteal or 0) * base_damage * 0.01
+    local heal_ability = valid_ability and ability or nil
+    self.damageTable.ability = heal_ability
+
+    local enemies = FindUnitsInRadius( caster:GetTeamNumber(), parent:GetOrigin(), nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_NONE, FIND_ANY_ORDER, false )
+    local total_heal = 0
+    local creep_fx = 0
     for _,enemy in pairs(enemies) do
-        self.damageTable.victim = enemy
-        self.damageTable.damage = damage
-        caster:HealWithParams( heal, ability, false, true, caster, false )
-        SendOverheadEventMessage( caster, OVERHEAD_ALERT_HEAL, caster, heal, nil )
-        local enemy_origin = enemy:GetAbsOrigin()
-        local particle = ParticleManager:CreateParticle( "particles/econ/items/juggernaut/jugg_arcana/juggernaut_arcana_omni_slash_tgt.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy )
-        ParticleManager:SetParticleControl( particle, 0, enemy_origin )
-        ParticleManager:SetParticleControl( particle, 1, enemy_origin )
-        ParticleManager:SetParticleControl( particle, 2, enemy_origin )
-        ParticleManager:SetParticleControl( particle, 3, enemy_origin )
-        ParticleManager:SetParticleControl( particle, 4, enemy_origin )
-        ParticleManager:SetParticleControl( particle, 5, enemy_origin )
-        ParticleManager:ReleaseParticleIndex( particle )
-        ApplyDamage( self.damageTable )
+        if not IsValid(parent, caster) or not parent:IsAlive() then break end
+        if IsValid(enemy) and enemy:IsAlive() then
+            self.damageTable.victim = enemy
+            self.damageTable.damage = damage
+            if heal > 0 and caster:IsAlive() then
+                caster:HealWithParams( heal, heal_ability, false, true, caster, false )
+                total_heal = total_heal + heal
+            end
+            if enemy:IsHero() or creep_fx < 8 then
+                if not enemy:IsHero() then
+                    creep_fx = creep_fx + 1
+                end
+                local enemy_origin = enemy:GetAbsOrigin()
+                local particle = ParticleManager:CreateParticle( "particles/econ/items/juggernaut/jugg_arcana/juggernaut_arcana_omni_slash_tgt.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy )
+                ParticleManager:SetParticleControl( particle, 0, enemy_origin )
+                ParticleManager:SetParticleControl( particle, 1, enemy_origin )
+                ParticleManager:SetParticleControl( particle, 2, enemy_origin )
+                ParticleManager:SetParticleControl( particle, 3, enemy_origin )
+                ParticleManager:SetParticleControl( particle, 4, enemy_origin )
+                ParticleManager:SetParticleControl( particle, 5, enemy_origin )
+                ParticleManager:ReleaseParticleIndex( particle )
+            end
+            ApplyDamage( self.damageTable )
+        end
+    end
+    if total_heal > 0 and IsValid(caster) and caster:IsAlive() then
+        SendOverheadEventMessage( caster, OVERHEAD_ALERT_HEAL, caster, total_heal, nil )
     end
 end
 
@@ -135,7 +207,8 @@ function modifier_speed_shake:DeclareFunctions()
 end
 
 function modifier_speed_shake:GetModifierProcAttack_BonusDamage_Physical( params )
-	return -params.damage
+    if not params or not params.damage then return 0 end
+    return -params.damage
 end
 
 function modifier_speed_shake:GetOverrideAnimation()
@@ -143,7 +216,7 @@ function modifier_speed_shake:GetOverrideAnimation()
 end
 
 function modifier_speed_shake:GetModifierMagicalResistanceBonus()
-    return self:GetAbility():GetSpecialValueFor("magic_resist")
+    return self.magic_resist or 0
 end
 
 modifier_speed_shake_scepter = class({})

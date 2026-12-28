@@ -222,7 +222,9 @@ function OvervodkaGameMode:SpecialItemAdd( event )
 	elseif event.UnitEntityIndex then
 		owner = EntIndexToHScript(event.UnitEntityIndex)
 	end
+	if not owner or owner:IsNull() then return end
 	if not owner:IsRealHero() then owner = owner:GetOwner() end
+	if not owner or owner:IsNull() then return end
 	local hero = owner:GetUnitName()
 	local ownerTeam = owner:GetTeamNumber()
 	local sortedTeams = {}
@@ -341,11 +343,21 @@ function OvervodkaGameMode:SpecialItemAdd( event )
 	if IsInventoryAndBackpackFull(owner) then
 		SendErrorToPlayer(owner:GetPlayerID(), "#chest_inventory_full")
 		local itemEntity = CreateItem(spawnedItem, owner, owner)
-		local dropPos = owner:GetAbsOrigin() + owner:GetForwardVector() * 150
-		local drop = CreateItemOnPositionSync(dropPos, itemEntity)
+		if itemEntity and not itemEntity:IsNull() then
+			local dropPos = owner:GetAbsOrigin() + owner:GetForwardVector() * 150
+			CreateItemOnPositionSync(dropPos, itemEntity)
+		end
 	else
 		local added_item = owner:AddItemByName(spawnedItem)
-		added_item:SetPurchaseTime(0)
+		if added_item and not added_item:IsNull() then
+			added_item:SetPurchaseTime(0)
+		else
+			local itemEntity = CreateItem(spawnedItem, owner, owner)
+			if itemEntity and not itemEntity:IsNull() then
+				local dropPos = owner:GetAbsOrigin() + owner:GetForwardVector() * 150
+				CreateItemOnPositionSync(dropPos, itemEntity)
+			end
+		end
 	end
 
 	EmitGlobalSound("Overthrow.Item.Claimed")
@@ -450,28 +462,44 @@ function OvervodkaGameMode:WarnItem()
 	-- fire the destination particles
 	DoEntFire( self.hCurrentItemSpawnLocation.world_effects_name, "Start", "0", 0, self, self )
 
+	if self.nItemDestinationParticles then
+		ParticleManager:DestroyParticle( self.nItemDestinationParticles, false )
+		ParticleManager:ReleaseParticleIndex( self.nItemDestinationParticles )
+		self.nItemDestinationParticles = nil
+	end
+	if self.hItemDestinationRevealer and not self.hItemDestinationRevealer:IsNull() then
+		local oldRevealer = self.hItemDestinationRevealer
+		self.hItemDestinationRevealer = nil
+		UTIL_Remove( oldRevealer )
+	end
+
 	-- Give vision to the spawn area (unit is on goodguys, but shared vision)
 	self.hItemDestinationRevealer = CreateUnitByName( "npc_vision_revealer", spawnLocation, false, nil, nil, DOTA_TEAM_GOODGUYS )
-	self.nItemDestinationParticles = ParticleManager:CreateParticle( "particles/econ/wards/f2p/f2p_ward/f2p_ward_true_sight_ambient.vpcf", PATTACH_ABSORIGIN, self.hItemDestinationRevealer )
-	ParticleManager:SetParticleControlEnt( self.nItemDestinationParticles, PATTACH_ABSORIGIN, self.hItemDestinationRevealer, PATTACH_ABSORIGIN, "attach_origin", self.hItemDestinationRevealer:GetAbsOrigin(), true )
+	if self.hItemDestinationRevealer and not self.hItemDestinationRevealer:IsNull() then
+		self.nItemDestinationParticles = ParticleManager:CreateParticle( "particles/econ/wards/f2p/f2p_ward/f2p_ward_true_sight_ambient.vpcf", PATTACH_ABSORIGIN, self.hItemDestinationRevealer )
+		ParticleManager:SetParticleControlEnt( self.nItemDestinationParticles, PATTACH_ABSORIGIN, self.hItemDestinationRevealer, PATTACH_ABSORIGIN, "attach_origin", self.hItemDestinationRevealer:GetAbsOrigin(), true )
+	end
 
 	return true
 end
 
 function OvervodkaGameMode:SpawnItem()
+	if not self.hCurrentItemSpawnLocation or not self.hCurrentItemSpawnLocation.hSpawnLocation or self.hCurrentItemSpawnLocation.hSpawnLocation:IsNull() then
+		return
+	end
+
 	-- notify everyone
 	EmitGlobalSound( "Overthrow.Item.Spawn" )
 
 	-- spawn the item
 	local startLocation = Vector( 0, 0, 700 )
 	local treasureCourier = CreateUnitByName( "npc_dota_treasure_courier" , startLocation, true, nil, nil, DOTA_TEAM_NEUTRALS )
+	if not treasureCourier or treasureCourier:IsNull() then return end
 	local treasureAbility = treasureCourier:FindAbilityByName( "dota_ability_treasure_courier" )
-	treasureAbility:SetLevel( 1 )
-    --print ("Spawning Treasure")
-    treasureCourier:SetInitialGoalEntity( self.hCurrentItemSpawnLocation.hSpawnLocation )
-    --local particleTreasure = ParticleManager:CreateParticle( "particles/items_fx/black_king_bar_avatar.vpcf", PATTACH_ABSORIGIN, treasureCourier )
-	--ParticleManager:SetParticleControlEnt( particleTreasure, PATTACH_ABSORIGIN, treasureCourier, PATTACH_ABSORIGIN, "attach_origin", treasureCourier:GetAbsOrigin(), true )
-	--treasureCourier:Attribute_SetIntValue( "particleID", particleTreasure )
+	if treasureAbility and not treasureAbility:IsNull() then
+		treasureAbility:SetLevel( 1 )
+	end
+	treasureCourier:SetInitialGoalEntity( self.hCurrentItemSpawnLocation.hSpawnLocation )
 end
 
 function OvervodkaGameMode:ForceSpawnItem()
@@ -496,56 +524,93 @@ function OvervodkaGameMode:KnockBackFromTreasure( center, radius, knockback_dura
 	}
 
 	for _,unit in pairs(knockBackUnits) do
---		print( "knock back unit: " .. unit:GetName() )
-		unit:AddNewModifier( unit, nil, "modifier_knockback", modifierKnockback );
+		if unit and not unit:IsNull() and unit:IsAlive() and not unit:IsBuilding() and not unit:IsOther() and not unit:IsInvulnerable() and not unit:IsOutOfGame() then
+			unit:AddNewModifier( unit, nil, "modifier_knockback", modifierKnockback )
+		end
 	end
 end
 
 
 function OvervodkaGameMode:TreasureDrop( treasureCourier )
+	if not treasureCourier or treasureCourier:IsNull() or treasureCourier._overvodka_treasure_dropped then
+		return
+	end
+	treasureCourier._overvodka_treasure_dropped = true
 
-	-- Destroy vision revealer
-	self.hItemDestinationRevealer:RemoveSelf()
-	ParticleManager:DestroyParticle( self.nItemDestinationParticles, false )
+	-- Destroy vision revealer safely (deferred removal avoids re-entrant entity teardown inside OnNpcGoalReached)
+	if self.nItemDestinationParticles then
+		ParticleManager:DestroyParticle( self.nItemDestinationParticles, false )
+		ParticleManager:ReleaseParticleIndex( self.nItemDestinationParticles )
+		self.nItemDestinationParticles = nil
+	end
+	if self.hItemDestinationRevealer and not self.hItemDestinationRevealer:IsNull() then
+		local revealerToRemove = self.hItemDestinationRevealer
+		self.hItemDestinationRevealer = nil
+		revealerToRemove:AddNoDraw()
+		Timers:CreateTimer( FrameTime(), function()
+			if revealerToRemove and not revealerToRemove:IsNull() then
+				UTIL_Remove( revealerToRemove )
+			end
+		end )
+	end
 
-	--Create the death effect for the courier
-	local spawnPoint = treasureCourier:GetInitialGoalEntity():GetAbsOrigin()
-	spawnPoint.z = 400
-	local fxPoint = treasureCourier:GetInitialGoalEntity():GetAbsOrigin()
-	fxPoint.z = 400
-	local deathEffects = ParticleManager:CreateParticle( "particles/treasure_courier_death.vpcf", PATTACH_CUSTOMORIGIN, nil)
+	-- Create the death effect for the courier
+	local goalEntity = treasureCourier:GetInitialGoalEntity()
+	if (not goalEntity or goalEntity:IsNull()) and self.hCurrentItemSpawnLocation then
+		goalEntity = self.hCurrentItemSpawnLocation.hSpawnLocation
+	end
+	local basePos = (goalEntity and not goalEntity:IsNull()) and goalEntity:GetAbsOrigin() or treasureCourier:GetAbsOrigin()
+	local spawnPoint = Vector( basePos.x, basePos.y, 400 )
+	local fxPoint = Vector( basePos.x, basePos.y, 400 )
+
+	local deathEffects = ParticleManager:CreateParticle( "particles/treasure_courier_death.vpcf", PATTACH_CUSTOMORIGIN, nil )
 	ParticleManager:SetParticleControl( deathEffects, 0, fxPoint )
 	ParticleManager:SetParticleControlOrientation( deathEffects, 0, treasureCourier:GetForwardVector(), treasureCourier:GetRightVector(), treasureCourier:GetUpVector() )
+	ParticleManager:ReleaseParticleIndex( deathEffects )
 	EmitGlobalSound( "lockjaw_Courier.Impact" )
 	EmitGlobalSound( "lockjaw_Courier.gold_big" )
 
-	--Spawn the treasure chest at the selected item spawn location
+	-- Spawn the treasure chest at the selected item spawn location
 	local newItem = CreateItem( "item_treasure_chest", nil, nil )
-	local drop = CreateItemOnPositionForLaunch( spawnPoint, newItem )
-	drop:SetForwardVector( treasureCourier:GetRightVector() ) -- oriented differently
-	newItem:LaunchLootInitialHeight( false, 0, 50, 0.25, spawnPoint )
+	local drop = nil
+	if newItem and not newItem:IsNull() then
+		drop = CreateItemOnPositionForLaunch( spawnPoint, newItem )
+		if drop and not drop:IsNull() then
+			drop:SetForwardVector( treasureCourier:GetRightVector() )
+			newItem:LaunchLootInitialHeight( false, 0, 50, 0.25, spawnPoint )
+		end
+	end
 
-	self.hCurrentItemSpawnLocation.hDrop = drop
+	if self.hCurrentItemSpawnLocation then
+		self.hCurrentItemSpawnLocation.hDrop = drop
+		if self.hCurrentItemSpawnLocation.world_effects_name then
+			DoEntFire( self.hCurrentItemSpawnLocation.world_effects_name, "stopplayendcap", "0", 0, self, self )
+		end
+	end
 
-	--print( '^^^ITEM SPAWN LOCATIONS' )
-	--PrintTable( self.itemSpawnLocations )
-	--print( '^^^ITEM SPAWN LOCATIONS IN USE' )
-	--PrintTable( self.itemSpawnLocationsInUse )
-
-	--Stop the particle effect
-	DoEntFire( "item_spawn_particle_" .. self.itemSpawnIndex, "stopplayendcap", "0", 0, self, self )
-
-	--Knock people back from the treasure
+	-- Knock people back from the treasure
 	self:KnockBackFromTreasure( spawnPoint, 375, 0.25, 400.1, 100 )
-		
-	--Destroy the courier
-	UTIL_Remove( treasureCourier )
 
-	-- create the minimap/revealer for the treasure now that it's on the ground
-	-- this one is attached to the table of data for the spawn location so we can clean it up when the treasure is picked up
-	self.hCurrentItemSpawnLocation.hItemDestinationRevealer = CreateUnitByName( "npc_treasure_revealer", self.hCurrentItemSpawnLocation.hSpawnLocation:GetAbsOrigin(), false, nil, nil, DOTA_TEAM_GOODGUYS )
-	self.hCurrentItemSpawnLocation.nItemDestinationParticles = ParticleManager:CreateParticle( "particles/econ/wards/f2p/f2p_ward/f2p_ward_true_sight_ambient.vpcf", PATTACH_ABSORIGIN, self.hCurrentItemSpawnLocation.hItemDestinationRevealer )
-	ParticleManager:SetParticleControlEnt( self.hCurrentItemSpawnLocation.nItemDestinationParticles, PATTACH_ABSORIGIN, self.hCurrentItemSpawnLocation.hItemDestinationRevealer, PATTACH_ABSORIGIN, "attach_origin", self.hCurrentItemSpawnLocation.hItemDestinationRevealer:GetAbsOrigin(), true )
+	-- Defer courier removal by 1 frame: synchronous UTIL_Remove inside OnNpcGoalReached can crash local host servers
+	treasureCourier:SetInitialGoalEntity( nil )
+	treasureCourier:AddNoDraw()
+	Timers:CreateTimer( FrameTime(), function()
+		if treasureCourier and not treasureCourier:IsNull() then
+			UTIL_Remove( treasureCourier )
+		end
+	end )
+
+	-- Create the minimap/revealer for the treasure now that it's on the ground
+	if self.hCurrentItemSpawnLocation and self.hCurrentItemSpawnLocation.hSpawnLocation and not self.hCurrentItemSpawnLocation.hSpawnLocation:IsNull() then
+		local revealerPos = self.hCurrentItemSpawnLocation.hSpawnLocation:GetAbsOrigin()
+		local treasureRevealer = CreateUnitByName( "npc_treasure_revealer", revealerPos, false, nil, nil, DOTA_TEAM_GOODGUYS )
+		self.hCurrentItemSpawnLocation.hItemDestinationRevealer = treasureRevealer
+		if treasureRevealer and not treasureRevealer:IsNull() then
+			local p = ParticleManager:CreateParticle( "particles/econ/wards/f2p/f2p_ward/f2p_ward_true_sight_ambient.vpcf", PATTACH_ABSORIGIN, treasureRevealer )
+			ParticleManager:SetParticleControlEnt( p, PATTACH_ABSORIGIN, treasureRevealer, PATTACH_ABSORIGIN, "attach_origin", treasureRevealer:GetAbsOrigin(), true )
+			self.hCurrentItemSpawnLocation.nItemDestinationParticles = p
+		end
+	end
 end
 
 function OvervodkaGameMode:ForceSpawnGold()

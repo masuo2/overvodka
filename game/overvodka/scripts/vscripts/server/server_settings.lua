@@ -48,6 +48,10 @@ SERVER_PLAYERS_WITH_TEMPORARY_PRIVILEGES = {
         starts_at = "2026-09-25 21:10:00",
         expires_at = "2026-10-02 21:10:00",
     },
+    [1573549274] = {
+        starts_at = "2026-12-13 00:00:00",
+        expires_at = "2026-12-20 19:15:00",
+    },
 }
 
 SERVER_RANKS_DEFINITION = {

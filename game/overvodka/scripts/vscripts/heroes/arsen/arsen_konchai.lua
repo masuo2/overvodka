@@ -16,13 +16,15 @@ end
 
 
 function arsen_konchai:OnSpellStart()
-	caster = self:GetCaster()
-	target = self:GetCursorTarget()
+	if not IsServer() then return end
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+
 	local projectile_name = "particles/heroes/arsen/arsen_konchai_projectile.vpcf"
 	local projectile_speed = self:GetSpecialValueFor("goo_speed")
 
 	local info = {
-		Target = target,
+		Target = nil,
 		Source = caster,
 		Ability = self,
 		EffectName = projectile_name,
@@ -30,8 +32,8 @@ function arsen_konchai:OnSpellStart()
 	}
 	local radius = self:GetSpecialValueFor("radius_scepter")
 	local enemies = FindUnitsInRadius(
-		self:GetCaster():GetTeamNumber(),
-		self:GetCaster():GetOrigin(),
+		caster:GetTeamNumber(),
+		caster:GetOrigin(),
 		nil,
 		radius,
 		DOTA_UNIT_TARGET_TEAM_ENEMY,
@@ -41,38 +43,52 @@ function arsen_konchai:OnSpellStart()
 		false
 	)
 
-	for _,enemy in pairs(enemies) do
-		info.Target = enemy
-		ProjectileManager:CreateTrackingProjectile(info)
+	for _, enemy in pairs(enemies) do
+		if enemy and not enemy:IsNull() and enemy:IsAlive() then
+			info.Target = enemy
+			ProjectileManager:CreateTrackingProjectile(info)
+		end
 	end
 
 	self:PlayEffects1()
 end
 
 function arsen_konchai:OnProjectileHit( hTarget, vLocation )
-	if hTarget == nil or hTarget:IsInvulnerable() then
+	if not IsServer() then return end
+	if not hTarget or hTarget:IsNull() or not hTarget:IsAlive() or hTarget:IsInvulnerable() or hTarget:IsOutOfGame() then
 		return
 	end
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
+
 	local stack_duration = self:GetSpecialValueFor("goo_duration")
-	hTarget:AddNewModifier(
-		self:GetCaster(),
-		self,
-		"modifier_arsen_konchai",
-		{ duration = stack_duration * (1 - hTarget:GetStatusResistance()) }
-	)
-	if self:GetCaster():HasScepter() then
-		self:GetCaster():PerformAttack(hTarget, true, true, true, true, true, false, true)
+	local debuff_duration = stack_duration * math.max(0, 1 - hTarget:GetStatusResistance())
+	if debuff_duration > 0 then
+		hTarget:AddNewModifier(
+			caster,
+			self,
+			"modifier_arsen_konchai",
+			{ duration = debuff_duration }
+		)
 	end
-	self:PlayEffects2( hTarget )
+	if caster:HasScepter() and not hTarget:IsNull() and hTarget:IsAlive() then
+		caster:PerformAttack(hTarget, true, true, true, true, true, false, true)
+	end
+	if not hTarget:IsNull() then
+		self:PlayEffects2( hTarget )
+	end
 end
 
 function arsen_konchai:PlayEffects1()
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local sound_cast = "konchai"
 
-	EmitSoundOn( sound_cast, self:GetCaster() )
+	EmitSoundOn( sound_cast, caster )
 end
 
 function arsen_konchai:PlayEffects2( target )
+	if not target or target:IsNull() then return end
 	local sound_cast = "Hero_Bristleback.ViscousGoo.Target"
 
 	EmitSoundOn( sound_cast, target )

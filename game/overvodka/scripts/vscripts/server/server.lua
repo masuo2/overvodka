@@ -182,7 +182,7 @@ function Server:OnGameEnded(Teams, VictoryTeam)
         local Rating  = self:CalculateRating(PlayerID, Teams, VictoryTeam) or 0
         local bWin = (Is5v5() and (VictoryTeam == PlayerResource:GetTeam(PlayerID))) or (Rating >= 45)
         local bLeaved = PlayerResource:GetConnectionState(PlayerID) == DOTA_CONNECTION_STATE_ABANDONED
-        if PlayerInfo and PlayerInfo.doubled then
+        if PlayerInfo and PlayerInfo.doubled and self:IsPlayerSubscribed(PlayerID) then
           Rating = Rating * 2
         end
         if CountNotLeaved <= 4 then
@@ -492,10 +492,12 @@ function Server:GetPlayerRank(PlayerID)
 end
 
 function Server:OnPlayerWantToggleMute(event)
-    local PlayerID = event.PlayerID
-    if not self.Players[PlayerID] then return end
+    if not event then return end
+    local PlayerID = tonumber(event.PlayerID)
+    if PlayerID == nil or not self.Players[PlayerID] then return end
 
-    local MutedPlayer = event.muted_player
+    local MutedPlayer = tonumber(event.muted_player)
+    if MutedPlayer == nil or not PlayerResource:IsValidPlayerID(MutedPlayer) then return end
 
     local FindIndex = table.find(self.Players[PlayerID].mutes, MutedPlayer)
     if FindIndex ~= nil then
@@ -508,32 +510,56 @@ function Server:OnPlayerWantToggleMute(event)
 end
 
 function Server:OnPlayerWantTip(event)
-    if not self.Players[event.tips_player] then return end
+    if not event then return end
+    local PlayerID = tonumber(event.PlayerID)
+    if PlayerID == nil or not PlayerResource:IsValidPlayerID(PlayerID) then return end
+
+    local sender = self.Players[PlayerID]
+    if not sender then return end
+
+    local TippedPlayer = tonumber(event.tipped_player)
+    if TippedPlayer == nil or not PlayerResource:IsValidPlayerID(TippedPlayer) or TippedPlayer == PlayerID then return end
 
     local CurrentTime = GameRules:GetGameTime()
-    if CurrentTime >= self.Players[event.tips_player].TipCooldown then
-        self.Players[event.tips_player].TipCooldown = CurrentTime + SERVER_TIP_COOLDOWN
+    if CurrentTime >= sender.TipCooldown then
+        sender.TipCooldown = CurrentTime + SERVER_TIP_COOLDOWN
 
-        CustomGameEventManager:Send_ServerToAllClients("player_tipped", {tips_player=event.tips_player, tipped_player=event.tipped_player})
+        CustomGameEventManager:Send_ServerToAllClients("player_tipped", {
+            tips_player = PlayerID,
+            tipped_player = TippedPlayer,
+        })
     else
-        SendErrorToPlayer(event.tips_player, "#PLAYER_HUD_Error_Tip_Cooldown")
+        SendErrorToPlayer(PlayerID, "#PLAYER_HUD_Error_Tip_Cooldown")
     end
 end
 
 function Server:OnPlayerDoubledRating(event)
-    local PlayerID = event.PlayerID
+    if not event then return end
+    local PlayerID = tonumber(event.PlayerID)
+    if PlayerID == nil or not PlayerResource:IsValidPlayerID(PlayerID) then return end
 
-    if not self.Players[PlayerID] then return end
+    local player = self.Players[PlayerID]
+    if not player or player.doubled then return end
+    if not self:IsPlayerSubscribed(PlayerID) then return end
 
-    if not self.Players[PlayerID].doubled then
-        self.Players[PlayerID].doubled = true
-
-        local SteamID = PlayerResource:GetSteamAccountID(PlayerID)
-
-        CustomNetTables:SetTableValue("players", "player_"..PlayerID.."_double_rating", {doubled = true})
-
-        self:SendRequest(SERVER_URL.."player_used_double_rating", {SteamID=SteamID}, nil, true)
+    local now = GameRules:GetGameTime()
+    if not player.last_time_double_show or player.last_time_double_show <= 0 or now > player.last_time_double_show then
+        return
     end
+
+    local doubleRating = player.ServerData and player.ServerData.double_rating
+    local remainingCount = tonumber(doubleRating and doubleRating.count) or 0
+    if remainingCount <= 0 then return end
+
+    player.doubled = true
+    doubleRating.count = math.max(0, remainingCount - 1)
+
+    local SteamID = PlayerResource:GetSteamAccountID(PlayerID)
+
+    CustomNetTables:SetTableValue("players", "player_"..PlayerID.."_double_rating", {doubled = true})
+    self:UpdatePlayerNetTable(PlayerID)
+
+    self:SendRequest(SERVER_URL.."player_used_double_rating", {SteamID=SteamID}, nil, true)
 end
 
 function Server:OnNPCSpawned(event)
@@ -737,6 +763,24 @@ function Server:RecordChatWheelChanges(PlayerID, LineID, ItemID)
     self:SendRequest(SERVER_URL.."chat_wheel_changed", {SteamID = SteamID, LineID = LineID, ItemID = ItemID}, nil, true)
 end
 
+function Server:CreatePostRequest(url, data)
+    local request = CreateHTTPRequestScriptVM("POST", url)
+    if not request then
+        if not self.httpUnavailable then
+            cprint("[Server] Dota could not create an HTTP request.")
+        end
+        self.httpUnavailable = true
+        return nil, { status = 0, error = "Server unavailable", request_unavailable = true }
+    end
+
+    self.httpUnavailable = false
+    local payload = data or {}
+    payload.GameKey = SERVER_KEY
+    request:SetHTTPRequestAbsoluteTimeoutMS(SERVER_ONE_TRY_WAIT_TIME)
+    request:SetHTTPRequestGetOrPostParameter("data", json.encode(payload))
+    return request
+end
+
 function Server:SendRequest(url, data, callback, debugEnabled, attempt)
     if GameRules:IsCheatMode() and not IsInToolsMode() then
         if callback then callback(nil) end
@@ -745,15 +789,15 @@ function Server:SendRequest(url, data, callback, debugEnabled, attempt)
 
     local current_attempt = attempt and attempt or 1
 
-    ifprint('Trying to create request to URL='..url..' attempt='..current_attempt, debugEnabled)
-    local DataToSend = data or {}
-    DataToSend['GameKey'] = SERVER_KEY
+    local request = self:CreatePostRequest(url, data)
+    if not request then
+        if callback then callback(nil) end
+        return
+    end
 
-    local EncodedData = json.encode(DataToSend)
-    local Request = CreateHTTPRequestScriptVM('POST', url)
-    Request:SetHTTPRequestAbsoluteTimeoutMS(SERVER_ONE_TRY_WAIT_TIME)
-    Request:SetHTTPRequestGetOrPostParameter('data', EncodedData)
-    Request:Send(function(Result)
+    ifprint('Sending request to URL='..url..' attempt='..current_attempt, debugEnabled)
+    request:Send(function(Result)
+        Result = Result or {}
         local decoded, ResultData = pcall(json.decode, Result.Body or "")
         if not decoded or type(ResultData) ~= "table" then ResultData = nil end
         if Result.StatusCode ~= 200 or not ResultData then

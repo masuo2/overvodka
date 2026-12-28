@@ -32,7 +32,7 @@ function frisk_q:OnSpellStart()
 
     local caster = self:GetCaster()
     local target = self:GetCursorTarget()
-    if not caster or caster:IsNull() or not target or target:IsNull() then return end
+    if not caster or caster:IsNull() or not target or target:IsNull() or not target:IsAlive() then return end
 
     local duration = self:GetSpecialValueFor("duration")
 
@@ -167,12 +167,21 @@ modifier_frisk_q_tea = class({})
 function modifier_frisk_q_tea:IsHidden() return false end
 function modifier_frisk_q_tea:IsPurgable() return true end
 
+function modifier_frisk_q_tea:OnCreated()
+    local ability = self:GetAbility()
+    self.tea_ms = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("tea_ms") or 0
+end
+
+function modifier_frisk_q_tea:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_frisk_q_tea:DeclareFunctions()
     return {MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE}
 end
 
 function modifier_frisk_q_tea:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("tea_ms")
+    return self.tea_ms or 0
 end
 
 function modifier_frisk_q_tea:GetEffectName()
@@ -189,12 +198,21 @@ modifier_frisk_q_legendary = class({})
 function modifier_frisk_q_legendary:IsHidden() return false end
 function modifier_frisk_q_legendary:IsPurgable() return true end
 
+function modifier_frisk_q_legendary:OnCreated()
+    local ability = self:GetAbility()
+    self.legendary_damage = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("legendary_damage") or 0
+end
+
+function modifier_frisk_q_legendary:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_frisk_q_legendary:DeclareFunctions()
     return {MODIFIER_PROPERTY_PREATTACK_BONUS_DAMAGE}
 end
 
 function modifier_frisk_q_legendary:GetModifierPreAttack_BonusDamage()
-    return self:GetAbility():GetSpecialValueFor("legendary_damage")
+    return self.legendary_damage or 0
 end
 
 function modifier_frisk_q_legendary:GetEffectName()
@@ -212,18 +230,38 @@ function modifier_frisk_q_cowboy:IsHidden() return false end
 function modifier_frisk_q_cowboy:IsPurgable() return true end
 
 function modifier_frisk_q_cowboy:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.cowboy_as = ability:GetSpecialValueFor("cowboy_as")
+        self.cowboy_armor = ability:GetSpecialValueFor("cowboy_armor")
+    else
+        self.cowboy_as = 0
+        self.cowboy_armor = 0
+    end
     if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
     self.hat = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/items/ursa/hat_alpine.vmdl"})
-    self.hat:FollowEntityMerge(self:GetParent(), "attach_head")
-    if self:GetParent():GetUnitName() == "npc_dota_hero_templar_assassin" then
-        self.hat:SetModelScale(0.5)
+    if self.hat and not self.hat:IsNull() then
+        self.hat:FollowEntityMerge(parent, "attach_head")
+        if parent:GetUnitName() == "npc_dota_hero_templar_assassin" then
+            self.hat:SetModelScale(0.5)
+        end
+    end
+end
+
+function modifier_frisk_q_cowboy:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.cowboy_as = ability:GetSpecialValueFor("cowboy_as")
+        self.cowboy_armor = ability:GetSpecialValueFor("cowboy_armor")
     end
 end
 
 function modifier_frisk_q_cowboy:OnDestroy()
     if not IsServer() then return end
     if self.hat and not self.hat:IsNull() then
-        self.hat:RemoveSelf()
+        UTIL_Remove(self.hat)
         self.hat = nil
     end
 end
@@ -233,11 +271,11 @@ function modifier_frisk_q_cowboy:DeclareFunctions()
 end
 
 function modifier_frisk_q_cowboy:GetModifierAttackSpeedBonus_Constant()
-    return self:GetAbility():GetSpecialValueFor("cowboy_as")
+    return self.cowboy_as or 0
 end
 
 function modifier_frisk_q_cowboy:GetModifierPhysicalArmorBonus()
-    return self:GetAbility():GetSpecialValueFor("cowboy_armor")
+    return self.cowboy_armor or 0
 end
 
 
@@ -246,12 +284,21 @@ modifier_frisk_q_pan = class({})
 function modifier_frisk_q_pan:IsHidden() return false end
 function modifier_frisk_q_pan:IsPurgable() return true end
 
+function modifier_frisk_q_pan:OnCreated()
+    local ability = self:GetAbility()
+    self.pan_heal_amp = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("pan_heal_amp") or 0
+end
+
+function modifier_frisk_q_pan:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_frisk_q_pan:DeclareFunctions()
     return {MODIFIER_PROPERTY_HEAL_AMPLIFY_PERCENTAGE_SOURCE}
 end
 
 function modifier_frisk_q_pan:GetModifierHealAmplify_PercentageSource()
-    return self:GetAbility():GetSpecialValueFor("pan_heal_amp")
+    return self.pan_heal_amp or 0
 end
 
 function modifier_frisk_q_pan:GetEffectName()
@@ -275,12 +322,30 @@ function modifier_frisk_q_temmie:IsHidden() return false end
 function modifier_frisk_q_temmie:IsPurgable() return true end
 
 function modifier_frisk_q_temmie:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.temmie_armor = ability:GetSpecialValueFor("temmie_armor")
+        self.temmie_hp = ability:GetSpecialValueFor("temmie_hp")
+    else
+        self.temmie_armor = 0
+        self.temmie_hp = 0
+    end
     if not IsServer() then return end
-    local p = ParticleManager:CreateParticle("particles/econ/items/treant_protector/ti7_shoulder/treant_ti7_crimson_livingarmor.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl(p, 0, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControlEnt(p, 1, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_origin", self:GetParent():GetAbsOrigin(), true)
-    ParticleManager:SetParticleControlEnt(p, 3, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_origin", self:GetParent():GetAbsOrigin(), true)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local p = ParticleManager:CreateParticle("particles/econ/items/treant_protector/ti7_shoulder/treant_ti7_crimson_livingarmor.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl(p, 0, parent:GetAbsOrigin())
+    ParticleManager:SetParticleControlEnt(p, 1, parent, PATTACH_POINT_FOLLOW, "attach_origin", parent:GetAbsOrigin(), true)
+    ParticleManager:SetParticleControlEnt(p, 3, parent, PATTACH_POINT_FOLLOW, "attach_origin", parent:GetAbsOrigin(), true)
     self:AddParticle(p, false, false, -1, false, false)
+end
+
+function modifier_frisk_q_temmie:OnRefresh()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.temmie_armor = ability:GetSpecialValueFor("temmie_armor")
+        self.temmie_hp = ability:GetSpecialValueFor("temmie_hp")
+    end
 end
 
 function modifier_frisk_q_temmie:DeclareFunctions()
@@ -288,11 +353,11 @@ function modifier_frisk_q_temmie:DeclareFunctions()
 end
 
 function modifier_frisk_q_temmie:GetModifierPhysicalArmorBonus()
-    return self:GetAbility():GetSpecialValueFor("temmie_armor")
+    return self.temmie_armor or 0
 end
 
 function modifier_frisk_q_temmie:GetModifierHealthBonus()
-    return self:GetAbility():GetSpecialValueFor("temmie_hp")
+    return self.temmie_hp or 0
 end
 
 
@@ -301,12 +366,21 @@ modifier_frisk_q_medallion = class({})
 function modifier_frisk_q_medallion:IsHidden() return false end
 function modifier_frisk_q_medallion:IsPurgable() return true end
 
+function modifier_frisk_q_medallion:OnCreated()
+    local ability = self:GetAbility()
+    self.medallion_resist = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("medallion_resist") or 0
+end
+
+function modifier_frisk_q_medallion:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_frisk_q_medallion:DeclareFunctions()
     return {MODIFIER_PROPERTY_MAGICAL_RESISTANCE_BONUS}
 end
 
 function modifier_frisk_q_medallion:GetModifierMagicalResistanceBonus()
-    return self:GetAbility():GetSpecialValueFor("medallion_resist")
+    return self.medallion_resist or 0
 end
 
 function modifier_frisk_q_medallion:GetEffectName()
@@ -323,12 +397,21 @@ modifier_frisk_q_knife = class({})
 function modifier_frisk_q_knife:IsHidden() return false end
 function modifier_frisk_q_knife:IsPurgable() return true end
 
+function modifier_frisk_q_knife:OnCreated()
+    local ability = self:GetAbility()
+    self.knife_damage = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("knife_damage") or 0
+end
+
+function modifier_frisk_q_knife:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_frisk_q_knife:DeclareFunctions()
     return {MODIFIER_PROPERTY_PREATTACK_BONUS_DAMAGE}
 end
 
 function modifier_frisk_q_knife:GetModifierPreAttack_BonusDamage()
-    return self:GetAbility():GetSpecialValueFor("knife_damage")
+    return self.knife_damage or 0
 end
 
 function modifier_frisk_q_knife:GetEffectName()
@@ -347,17 +430,21 @@ function modifier_frisk_q_pie:IsPurgable() return true end
 
 function modifier_frisk_q_pie:OnCreated()
     if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
     self.pie = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/heroes/ringmaster/ringmaster_weighted_pie.vmdl"})
-    self.pie:FollowEntityMerge(self:GetParent(), "attach_attack2")
-    if self:GetParent():GetUnitName() == "npc_dota_hero_templar_assassin" then
-        self.pie:SetModelScale(0.3)
+    if self.pie and not self.pie:IsNull() then
+        self.pie:FollowEntityMerge(parent, "attach_attack2")
+        if parent:GetUnitName() == "npc_dota_hero_templar_assassin" then
+            self.pie:SetModelScale(0.3)
+        end
     end
 end
 
 function modifier_frisk_q_pie:OnDestroy()
     if not IsServer() then return end
     if self.pie and not self.pie:IsNull() then
-        self.pie:RemoveSelf()
+        UTIL_Remove(self.pie)
         self.pie = nil
     end
 end

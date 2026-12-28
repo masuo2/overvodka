@@ -14,12 +14,14 @@ function modifier_ebanko_innate:IsDebuff() return false end
 function modifier_ebanko_innate:IsPurgable() return false end
 
 function modifier_ebanko_innate:OnCreated()
-	self.radius = self:GetAbility():GetSpecialValueFor( "steal_range" )
+	local ability = self:GetAbility()
+	self.radius = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "steal_range" ) or 0
 	self.steal = 1
 end
 
 function modifier_ebanko_innate:OnRefresh()
-	self.radius = self:GetAbility():GetSpecialValueFor( "steal_range" )
+	local ability = self:GetAbility()
+	self.radius = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "steal_range" ) or 0
 	self.steal = 1
 end
 
@@ -31,19 +33,25 @@ end
 
 function modifier_ebanko_innate:OnHeroKilled( params )
 	if not IsServer() then return end
-	if params.target:GetTeamNumber()==self:GetParent():GetTeamNumber() then return end
-	if params.attacker==self:GetParent() then
+	if not params or not params.target or params.target:IsNull() then return end
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or parent:IsIllusion() or not parent.ModifyStrength then return end
+	if params.target:GetTeamNumber()==parent:GetTeamNumber() then return end
+	if params.attacker==parent then
 		self:Steal( params.target )
 		return
 	end
-	local distance = (params.target:GetOrigin()-self:GetParent():GetOrigin()):Length2D()
-	if distance<=self.radius then
+	local radius = self.radius or 0
+	local distance = (params.target:GetOrigin()-parent:GetOrigin()):Length2D()
+	if distance<=radius then
 		self:Steal( params.target )
 	end
 end
 
 function modifier_ebanko_innate:Steal( target )
-	local steal = self.steal
-	self:GetParent():ModifyStrength(steal)
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or not parent.ModifyStrength then return end
+	local steal = self.steal or 1
+	parent:ModifyStrength(steal)
 	self:SetStackCount( self:GetStackCount() + steal )
 end

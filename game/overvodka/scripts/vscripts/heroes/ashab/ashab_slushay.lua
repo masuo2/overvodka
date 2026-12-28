@@ -2,6 +2,7 @@ ashab_slushay = class({})
 
 function ashab_slushay:Precache(context)
 	PrecacheResource("particle", "particles/heroes/ashab/ashab_slushay_cast.vpcf", context)
+	PrecacheResource("soundfile", "soundevents/heroes/ashab_sounds.vsndevts", context)
 end
 
 
@@ -9,12 +10,16 @@ LinkLuaModifier( "modifier_ashab_slushay_buff", "heroes/ashab/ashab_slushay", LU
 
 function ashab_slushay:OnAbilityUpgrade( hAbility )
 	if not IsServer() then return end
-	self.BaseClass.OnAbilityUpgrade( self, hAbility )
+	if self.BaseClass and self.BaseClass.OnAbilityUpgrade then
+		self.BaseClass.OnAbilityUpgrade( self, hAbility )
+	end
 	self:EnableAbilityChargesOnTalentUpgrade( hAbility, "special_bonus_unique_ashab_7" )
 end
 
 function ashab_slushay:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local reduction_radius = self:GetSpecialValueFor("radius")
 	local reduction_duration = self:GetSpecialValueFor("reduction_duration")
 	local bonus_damage = self:GetSpecialValueFor("attack_damage")
@@ -38,26 +43,37 @@ function ashab_slushay:OnSpellStart()
 		}
 	)
 	for _,enemy in pairs(enemies) do
-		enemy:AddNewModifier(
-			caster,
-			self,
-			"modifier_generic_disarmed_lua",
-			{ duration = reduction_duration }
-		)
-		caster:PerformAttack( enemy, true, true, true, true, false, false, true )
+		if caster:IsNull() or not caster:IsAlive() then
+			break
+		end
+		if enemy and not enemy:IsNull() and enemy:IsAlive() then
+			enemy:AddNewModifier(
+				caster,
+				self,
+				"modifier_generic_disarmed_lua",
+				{ duration = reduction_duration }
+			)
+			if not enemy:IsNull() and enemy:IsAlive() and not caster:IsNull() and caster:IsAlive() then
+				caster:PerformAttack( enemy, true, true, true, true, false, false, true )
+			end
+		end
 	end
-	mod:Destroy()
+	if mod and not mod:IsNull() then
+		mod:Destroy()
+	end
 
 	self:PlayEffects()
 end
 
 function ashab_slushay:PlayEffects()
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local particle_cast = "particles/heroes/ashab/ashab_slushay_cast.vpcf"
 	local sound_cast = "slushay"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, nil )
-	ParticleManager:SetParticleControl( effect_cast, 0, self:GetCaster():GetAbsOrigin() )
+	ParticleManager:SetParticleControl( effect_cast, 0, caster:GetAbsOrigin() )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
-	EmitSoundOn( sound_cast, self:GetCaster() )
+	EmitSoundOn( sound_cast, caster )
 end
 
 modifier_ashab_slushay_buff = class({})
@@ -76,10 +92,12 @@ end
 
 function modifier_ashab_slushay_buff:OnCreated( kv )
 	if not IsServer() then return end
-	self.bonus = kv.bonus
+	self.bonus = (kv and kv.bonus) or 0
 end
 
 function modifier_ashab_slushay_buff:OnRefresh( kv )
+	if not IsServer() then return end
+	self.bonus = (kv and kv.bonus) or self.bonus or 0
 end
 
 function modifier_ashab_slushay_buff:OnRemoved()
@@ -98,7 +116,7 @@ function modifier_ashab_slushay_buff:DeclareFunctions()
 end
 
 function modifier_ashab_slushay_buff:GetModifierPreAttack_BonusDamage()
-	return self.bonus
+	return self.bonus or 0
 end
 
 function modifier_ashab_slushay_buff:GetSuppressCleave()

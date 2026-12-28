@@ -31,17 +31,22 @@ function modifier_prince_w:OnAttackLanded(params)
 
     if params.attacker ~= parent then return end
     local target = params.target
-    if not target or target:IsNull() then return end
-    if target:IsBuilding() or target:IsOther() or target:IsWard() then return end
+    if not target or target:IsNull() or not target:IsAlive() then return end
+    if target:GetTeamNumber() == parent:GetTeamNumber() then return end
+    if target:IsBuilding() or target:IsOther() or target:IsWard() or target:IsMagicImmune() then return end
     if target:HasModifier("modifier_prince_w_burst") then return end
     if parent:PassivesDisabled() or parent:IsIllusion() then return end
 
     local duration = ability:GetSpecialValueFor("duration")
     local stacks_need = ability:GetSpecialValueFor("stacks_need")
+    local burst_caster = ability:GetCaster()
+    if not burst_caster or burst_caster:IsNull() then
+        burst_caster = parent
+    end
 
     local mod = target:FindModifierByName("modifier_prince_w_stacks")
     if not mod then
-        mod = target:AddNewModifier(parent, ability, "modifier_prince_w_stacks", { duration = duration * (1 - target:GetStatusResistance()) })
+        mod = target:AddNewModifier(burst_caster, ability, "modifier_prince_w_stacks", { duration = duration * (1 - target:GetStatusResistance()) })
         if not mod then return end
         mod:SetStackCount(1)
     else
@@ -52,7 +57,7 @@ function modifier_prince_w:OnAttackLanded(params)
     if mod:GetStackCount() >= stacks_need then
         EmitSoundOn("prince_w", target)
         mod:Destroy()
-        target:AddNewModifier(parent, ability, "modifier_prince_w_burst", {duration = ability:GetSpecialValueFor("effect_duration") * (1 - target:GetStatusResistance()) })
+        target:AddNewModifier(burst_caster, ability, "modifier_prince_w_burst", {duration = ability:GetSpecialValueFor("effect_duration") * (1 - target:GetStatusResistance()) })
     end
 end
 
@@ -101,7 +106,10 @@ function modifier_prince_w_burst:IsPurgable() return true  end
 function modifier_prince_w_burst:IsDebuff()   return true  end
 
 function modifier_prince_w_burst:OnCreated()
-    self.total_reduction = self:GetAbility():GetSpecialValueFor("magic_resist") * self:GetAbility():GetSpecialValueFor("stacks_need")
+    local ability = self:GetAbility()
+    self.total_reduction = (ability and not ability:IsNull())
+        and (ability:GetSpecialValueFor("magic_resist") * ability:GetSpecialValueFor("stacks_need"))
+        or 0
     self.tick = 0.5
     if not IsServer() then return end
     self:StartIntervalThink(self.tick)
@@ -110,15 +118,21 @@ end
 function modifier_prince_w_burst:OnIntervalThink()
     if not IsServer() then return end
     local ability = self:GetAbility()
-    if not ability or ability:IsNull() then return end
+    local caster = self:GetCaster()
+    local parent = self:GetParent()
+    if not ability or ability:IsNull() or not caster or caster:IsNull() or not parent or parent:IsNull() or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
 
     local dmg = ability:GetSpecialValueFor("debuff_damage") * self.tick
-    if ability:GetSpecialValueFor("int_damage") > 0 then
-        dmg = dmg + ability:GetSpecialValueFor("int_damage") * self:GetCaster():GetIntellect(false) * self.tick / 100
+    local int_pct = ability:GetSpecialValueFor("int_damage")
+    if int_pct > 0 and caster.GetIntellect then
+        dmg = dmg + int_pct * caster:GetIntellect(false) * self.tick / 100
     end
     ApplyDamage({
-        attacker    = self:GetCaster(),
-        victim      = self:GetParent(),
+        attacker    = caster,
+        victim      = parent,
         ability     = ability,
         damage      = dmg,
         damage_type = DAMAGE_TYPE_MAGICAL,
@@ -130,7 +144,7 @@ function modifier_prince_w_burst:DeclareFunctions()
 end
 
 function modifier_prince_w_burst:GetModifierMagicalResistanceBonus()
-    return -(self.total_reduction)
+    return -(self.total_reduction or 0)
 end
 
 function modifier_prince_w_burst:GetEffectName()

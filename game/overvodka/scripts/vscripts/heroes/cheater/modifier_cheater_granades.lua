@@ -17,21 +17,33 @@ function modifier_cheater_granades:IsPurgable()
 end
 
 function modifier_cheater_granades:OnCreated( kv )
-	local damage = self:GetAbility():GetSpecialValueFor( "damage" )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	self.magic_resist = self:GetAbility():GetSpecialValueFor( "magic_resistance" )
+	local ability = self:GetAbility()
+	local damage = 0
+	if ability and not ability:IsNull() then
+		damage = ability:GetSpecialValueFor( "damage" )
+		self.radius = ability:GetSpecialValueFor( "radius" )
+		self.magic_resist = ability:GetSpecialValueFor( "magic_resistance" )
+	else
+		self.radius = self.radius or 500
+		self.magic_resist = self.magic_resist or 0
+	end
 
-	self.owner = kv.isProvidedByAura~=1
+	self.owner = (kv and kv.isProvidedByAura ~= 1) or false
 
 	if not IsServer() then return end
+
+	local damage_type = DAMAGE_TYPE_MAGICAL
+	if ability and not ability:IsNull() then
+		damage_type = ability:GetAbilityDamageType()
+	end
 
 	if not self.owner then
 		self.damageTable = {
 			victim = self:GetParent(),
 			attacker = self:GetCaster(),
 			damage = damage,
-			damage_type = self:GetAbility():GetAbilityDamageType(),
-			ability = self:GetAbility(),
+			damage_type = damage_type,
+			ability = (ability and not ability:IsNull()) and ability or nil,
 		}
 		self:StartIntervalThink( 1 )
 	else
@@ -41,9 +53,15 @@ function modifier_cheater_granades:OnCreated( kv )
 end
 
 function modifier_cheater_granades:OnRefresh( kv )
-	local damage = self:GetAbility():GetSpecialValueFor( "damage" )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	self.magic_resist = self:GetAbility():GetSpecialValueFor( "magic_resistance" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		local damage = ability:GetSpecialValueFor( "damage" )
+		self.radius = ability:GetSpecialValueFor( "radius" )
+		self.magic_resist = ability:GetSpecialValueFor( "magic_resistance" )
+		if IsServer() and self.damageTable then
+			self.damageTable.damage = damage
+		end
+	end
 end
 
 function modifier_cheater_granades:OnRemoved()
@@ -52,7 +70,14 @@ end
 function modifier_cheater_granades:OnDestroy()
 	if not IsServer() then return end
 	if not self.owner then return end
-	UTIL_Remove( self:GetParent() )
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	parent:AddNoDraw()
+	Timers:CreateTimer(FrameTime(), function()
+		if parent and not parent:IsNull() then
+			UTIL_Remove( parent )
+		end
+	end)
 end
 
 function modifier_cheater_granades:DeclareFunctions()
@@ -64,7 +89,7 @@ function modifier_cheater_granades:DeclareFunctions()
 end
 
 function modifier_cheater_granades:GetModifierMagicalResistanceBonus()
-	return self.magic_resist
+	return self.magic_resist or 0
 end
 
 function modifier_cheater_granades:CheckState()
@@ -76,9 +101,17 @@ function modifier_cheater_granades:CheckState()
 end
 
 function modifier_cheater_granades:OnIntervalThink()
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or not parent:IsAlive() then return end
+	if not self.damageTable or not self.damageTable.attacker or self.damageTable.attacker:IsNull() then return end
+	if self.damageTable.ability and self.damageTable.ability:IsNull() then
+		self.damageTable.ability = nil
+	end
 	ApplyDamage( self.damageTable )
-	local sound_cast = "molotov_burn"
-	EmitSoundOn( sound_cast, self:GetParent() )
+	if parent and not parent:IsNull() then
+		EmitSoundOn( "molotov_burn", parent )
+	end
 end
 
 function modifier_cheater_granades:IsAura()
@@ -90,7 +123,7 @@ function modifier_cheater_granades:GetModifierAura()
 end
 
 function modifier_cheater_granades:GetAuraRadius()
-	return self.radius
+	return self.radius or 0
 end
 
 function modifier_cheater_granades:GetAuraDuration()

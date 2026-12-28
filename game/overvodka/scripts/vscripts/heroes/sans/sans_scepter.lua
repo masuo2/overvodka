@@ -1,3 +1,5 @@
+local Cosmetics = require("heroes/sans/sans_cosmetics")
+
 sans_scepter = class({})
 LinkLuaModifier("modifier_gaster_blaster_scepter", "heroes/sans/sans_scepter", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_sans_scepter_thinker", "heroes/sans/sans_scepter", LUA_MODIFIER_MOTION_NONE)
@@ -14,10 +16,20 @@ function sans_scepter:GetAOERadius()
 end
 
 function sans_scepter:GetAbilityTextureName()
-	return self:GetCaster():HasArcana() and "sans_scepter_arcana" or "sans_scepter"
+	return Cosmetics.Texture(self:GetCaster(), "sans_scepter")
 end
 
 function sans_scepter:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/sans_sounds.vsndevts", context)
+    PrecacheUnitByNameSync("npc_gaster_blaster", context)
+    PrecacheUnitByNameSync("npc_gaster_blaster_arcana", context)
+    PrecacheUnitByNameSync("npc_gaster_blaster_error", context)
+    Cosmetics.PrecacheBlasterMuzzleFlash(context)
+    PrecacheResource("particle", "particles/error_sans/sans_laser_error.vpcf", context)
+    PrecacheResource("particle", "particles/error_sans/gaster_blaster_spawn.vpcf", context)
+    PrecacheResource("particle", "particles/error_sans/sans_scepter_ground.vpcf", context)
+    PrecacheResource("particle", "particles/error_sans/sans_field.vpcf", context)
+    PrecacheResource("particle", "particles/error_sans/sans_field_formation.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_monkey_king/monkey_king_furarmy_ring.vpcf", context)
 	PrecacheResource("particle", "particles/sans_scepter_ground_arcana.vpcf", context)
     PrecacheResource("particle", "particles/sans_laser_2.vpcf", context)
@@ -31,22 +43,31 @@ function sans_scepter:Precache(context)
 end
 
 function sans_scepter:OnAbilityPhaseStart()
-	EmitSoundOn("sans_encount", self:GetCaster())
+	if IsServer() then
+		EmitSoundOn("sans_encount", self:GetCaster())
+	end
+	return true
 end
 
 function sans_scepter:OnSpellStart()
 	if not IsServer() then return end
 
 	local caster = self:GetCaster()
-	local cursor_pos = caster:GetCursorPosition()
+	if not IsValid(caster) then return end
+	local cursor_pos = self:GetCursorPosition()
 	local count = self:GetSpecialValueFor("count")
+	if count <= 0 then return end
 	local radius = self:GetSpecialValueFor("radius")
 	local duration = self:GetSpecialValueFor("duration")
 	local delay = self:GetSpecialValueFor("blast_delay")
 	local laser_length = self:GetSpecialValueFor("laser_length")
 	local laser_width = self:GetSpecialValueFor("laser_width")
+	local shot_damage = self:GetSpecialValueFor("damage")
+	local damage_type = self:GetAbilityDamageType()
+	local team = caster:GetTeamNumber()
 	local is_arcana = caster:HasArcana()
-	local unit_name = is_arcana and "npc_gaster_blaster_arcana" or "npc_gaster_blaster"
+	local is_error = Cosmetics.IsError(caster)
+	local unit_name = Cosmetics.Select(caster, "npc_gaster_blaster", "npc_gaster_blaster_arcana", "npc_gaster_blaster_error")
 	local laser_particle_name = is_arcana and "particles/sans_laser_2_arcana.vpcf" or "particles/sans_laser_2.vpcf"
 	local shoot_sound = is_arcana and "gaster_blaster_shoot_arcana" or "gaster_blaster_shoot"
 	local starting_offsets = {
@@ -58,8 +79,8 @@ function sans_scepter:OnSpellStart()
 	local blaster_position = GetGroundPosition(cursor_pos + starting_offsets[RandomInt(1, #starting_offsets)], nil)
 
 	GridNav:DestroyTreesAroundPoint(cursor_pos, radius, true)
-	AddFOWViewer(caster:GetTeamNumber(), cursor_pos, radius + 50, duration, false)
-	caster:EmitSound("sans_scepter")
+	AddFOWViewer(team, cursor_pos, radius + 50, duration, false)
+	caster:EmitSound(is_error and "sans_scepter_error" or "sans_scepter")
 	if is_arcana then
 		caster:EmitSound("sans_scepter_arcana")
 	end
@@ -67,31 +88,42 @@ function sans_scepter:OnSpellStart()
 		caster,
 		self,
 		"modifier_sans_field",
-		{},
+		{ radius = radius + 50 },
 		cursor_pos,
-		caster:GetTeamNumber(),
+		team,
 		false
 	)
 
-	local function CreateBlaster(position)
-		local blaster = CreateUnitByName(unit_name, position, false, caster, caster, caster:GetTeamNumber())
-		local direction = (cursor_pos - position):Normalized()
+	local function CreateBlaster(position, play_shot, play_start)
+		if not IsValid(caster) then return end
+		local blaster = CreateUnitByName(unit_name, position, false, caster, caster, team)
+		if not IsValid(blaster) then return end
+		local delta = cursor_pos - position
+		delta.z = 0
+		local direction = delta:Length2D() > 0.001 and delta:Normalized() or Vector(1, 0, 0)
 		blaster:SetForwardVector(direction)
-		blaster:AddNewModifier(caster, self, "modifier_gaster_blaster_scepter", {})
+		blaster:AddNewModifier(caster, IsValid(self) and self or nil, "modifier_gaster_blaster_scepter", { quiet = play_start and 0 or 1 })
+		blaster:AddNewModifier(caster, nil, "modifier_kill", { duration = delay + 1.2 })
 
-		if is_arcana then
-			local spawn_particle = ParticleManager:CreateParticle("particles/gaster_blaster_spawn_arcana.vpcf", PATTACH_ABSORIGIN_FOLLOW, blaster)
+		if is_arcana or is_error then
+			local spawn_name = is_error and "particles/error_sans/gaster_blaster_spawn.vpcf" or "particles/gaster_blaster_spawn_arcana.vpcf"
+			local spawn_particle = ParticleManager:CreateParticle(spawn_name, PATTACH_ABSORIGIN_FOLLOW, blaster)
 			ParticleManager:SetParticleControl(spawn_particle, 0, position)
 			ParticleManager:ReleaseParticleIndex(spawn_particle)
 		end
 
 		Timers:CreateTimer(delay, function()
 			if not IsValid(blaster) or not blaster:IsAlive() then return end
+			if not IsValid(caster) then
+				blaster:AddNoDraw()
+				UTIL_Remove(blaster)
+				return
+			end
 
 			local laser_origin = blaster:GetAbsOrigin()
 			local laser_end = laser_origin + direction * laser_length
 			local units = FindUnitsInLine(
-				caster:GetTeamNumber(),
+				team,
 				laser_origin,
 				laser_end,
 				nil,
@@ -101,40 +133,57 @@ function sans_scepter:OnSpellStart()
 				0
 			)
 
-			local particle = ParticleManager:CreateParticle(laser_particle_name, PATTACH_ABSORIGIN_FOLLOW, blaster)
-			ParticleManager:SetParticleControl(particle, 9, laser_origin + LASER_HEIGHT_OFFSET)
-			ParticleManager:SetParticleControl(particle, 1, laser_end)
-			ParticleManager:ReleaseParticleIndex(particle)
-			blaster:EmitSound(shoot_sound)
+			if is_error then
+				Cosmetics.PlayErrorLaser(blaster, laser_end, laser_width)
+			else
+				local particle = ParticleManager:CreateParticle(laser_particle_name, PATTACH_ABSORIGIN_FOLLOW, blaster)
+				ParticleManager:SetParticleControl(particle, 9, laser_origin + LASER_HEIGHT_OFFSET)
+				ParticleManager:SetParticleControl(particle, 1, laser_end + LASER_HEIGHT_OFFSET)
+				ParticleManager:ReleaseParticleIndex(particle)
+			end
+			if play_shot then
+				blaster:EmitSound(is_error and "gaster_blaster_shoot_error_short" or shoot_sound)
+			end
 
 			local damage_table = {
 				attacker = caster,
-				damage = self:GetSpecialValueFor("damage"),
-				damage_type = self:GetAbilityDamageType(),
-				ability = self,
+				damage = shot_damage,
+				damage_type = damage_type,
+				ability = IsValid(self) and self or nil,
 			}
 			for _, unit in ipairs(units) do
-				damage_table.victim = unit
-				ApplyDamage(damage_table)
+				if IsValid(unit) and unit:IsAlive() then
+					damage_table.victim = unit
+					ApplyDamage(damage_table)
+				end
 			end
 
 			Timers:CreateTimer(0.5, function()
 				if not IsValid(blaster) then return end
 				blaster:AddNoDraw()
-                blaster:ForceKill(false)
+				UTIL_Remove(blaster)
 			end)
 		end)
 	end
 
-	for index = 1, count * 2 do
+	local total_blasters = count * 2
+	local step_angle = 360 / count
+	local index = 0
+	Timers:CreateTimer(0.15, function()
+		if not IsValid(caster) then return nil end
+		index = index + 1
 		local scheduled_position = blaster_position
-		Timers:CreateTimer(0.15 * index, function()
-			CreateBlaster(scheduled_position)
-		end)
-		blaster_position = GetGroundPosition(RotatePosition(cursor_pos, QAngle(0, 360 / count, 0), blaster_position), nil)
-	end
+		blaster_position = GetGroundPosition(RotatePosition(cursor_pos, QAngle(0, step_angle, 0), blaster_position), nil)
+		local play_shot = is_error and ((index - 1) % 3 == 0) or ((index - 1) % 2 == 0)
+		local play_start = (not is_error) and ((index - 1) % 2 == 0)
+		CreateBlaster(scheduled_position, play_shot, play_start)
+		if index >= total_blasters then
+			return nil
+		end
+		return 0.15
+	end)
 
-	CreateModifierThinker(caster, self, "modifier_sans_scepter_thinker", { duration = duration, radius = radius }, cursor_pos, caster:GetTeamNumber(), false)
+	CreateModifierThinker(caster, self, "modifier_sans_scepter_thinker", { duration = duration, radius = radius }, cursor_pos, team, false)
 end
 
 modifier_sans_scepter_thinker = class({})
@@ -142,13 +191,9 @@ modifier_sans_scepter_thinker = class({})
 function modifier_sans_scepter_thinker:OnCreated(kv)
     if not IsServer() then return end
     local radius = kv.radius
-	local particle_name
-	if self:GetCaster():HasArcana() then
-		particle_name = "particles/sans_scepter_ground_arcana.vpcf"
-	else
-		particle_name = "particles/units/heroes/hero_monkey_king/monkey_king_furarmy_ring.vpcf"
-	end
-    local particle = ParticleManager:CreateParticle(particle_name, PATTACH_POINT, self:GetParent())
+	local particle_name = Cosmetics.Select(self:GetCaster(), "particles/units/heroes/hero_monkey_king/monkey_king_furarmy_ring.vpcf", "particles/sans_scepter_ground_arcana.vpcf", "particles/error_sans/sans_scepter_ground.vpcf")
+    local attach = Cosmetics.IsError(self:GetCaster()) and PATTACH_WORLDORIGIN or PATTACH_POINT
+    local particle = ParticleManager:CreateParticle(particle_name, attach, self:GetParent())
     ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
     ParticleManager:SetParticleControl(particle, 1, Vector(radius+50,1,1))
     self:AddParticle(particle, false, false, -1, false, false)
@@ -159,9 +204,10 @@ modifier_gaster_blaster_scepter = class({})
 function modifier_gaster_blaster_scepter:IsHidden() return true end
 function modifier_gaster_blaster_scepter:IsPurgable() return false end
 
-function modifier_gaster_blaster_scepter:OnCreated()
-	if not IsServer() then return end
-	self:GetParent():EmitSound(self:GetCaster():HasArcana() and "gaster_blaster_start_arcana" or "gaster_blaster_start")
+function modifier_gaster_blaster_scepter:OnCreated(kv)
+	if not IsServer() or (kv and kv.quiet == 1) or Cosmetics.IsError(self:GetCaster()) then return end
+	local caster = self:GetCaster()
+	self:GetParent():EmitSound((IsValid(caster) and caster:HasArcana()) and "gaster_blaster_start_arcana" or "gaster_blaster_start")
 end
 
 function modifier_gaster_blaster_scepter:CheckState()
@@ -176,6 +222,7 @@ function modifier_gaster_blaster_scepter:CheckState()
 end
 
 function modifier_gaster_blaster_scepter:GetEffectName()
+    if Cosmetics.IsError(self:GetCaster()) then return end
     return "particles/units/heroes/hero_gyrocopter/gyro_guided_missile.vpcf"
 end
 
@@ -200,32 +247,46 @@ end
 
 function modifier_sans_field:OnCreated( kv )
 	if not IsServer() then return end
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" ) + 50
-
+	local ability = self:GetAbility()
 	self.owner = kv.isProvidedByAura~=1
 
+	if IsValid(ability) then
+		self.radius = ability:GetSpecialValueFor( "radius" ) + 50
+	else
+		self.radius = (kv and tonumber(kv.radius)) or 650
+	end
+
 	if self.owner then
-		self.delay = self:GetAbility():GetSpecialValueFor( "formation_time" )
-		self.duration = self:GetAbility():GetSpecialValueFor( "duration" )
+		if not IsValid(ability) then
+			self:Destroy()
+			return
+		end
+		self.delay = ability:GetSpecialValueFor( "formation_time" )
+		self.duration = ability:GetSpecialValueFor( "duration" )
 		self:SetDuration( self.delay + self.duration, false )
 		self.formed = false
 		self:StartIntervalThink( self.delay )
 		self:PlayEffects1()
 	else
-		self.aura_origin = Vector( kv.aura_origin_x, kv.aura_origin_y, 0 )
+		self.aura_origin = Vector( kv.aura_origin_x or 0, kv.aura_origin_y or 0, 0 )
 		self.parent = self:GetParent()
 		self.width = 100
 		self.max_speed = 550
 		self.min_speed = 0.1
 		self.max_min = self.max_speed-self.min_speed
-		self.inside = (self.parent:GetOrigin()-self.aura_origin):Length2D() < self.radius
+		self.inside = (self.parent:GetAbsOrigin()-self.aura_origin):Length2D() < self.radius
 	end
 end
 
 function modifier_sans_field:OnDestroy()
 	if not IsServer() then return end
 	if self.owner then
-		UTIL_Remove( self:GetParent() )
+		local parent = self:GetParent()
+		if IsValid(parent) then
+			Timers:CreateTimer(FrameTime(), function()
+				if IsValid(parent) then UTIL_Remove(parent) end
+			end)
+		end
 	end
 end
 
@@ -238,9 +299,11 @@ end
 function modifier_sans_field:GetModifierMoveSpeed_Limit( params )
 	if not IsServer() then return end
 	if self.owner then return 0 end
-	local parent_vector = self.parent:GetOrigin()-self.aura_origin
-	local parent_direction = parent_vector:Normalized()
+	if not IsValid(self.parent) then return 0 end
+	local parent_vector = self.parent:GetAbsOrigin()-self.aura_origin
+	parent_vector.z = 0
 	local actual_distance = parent_vector:Length2D()
+	local parent_direction = actual_distance > 0.001 and parent_vector:Normalized() or Vector(1, 0, 0)
 	local wall_distance = actual_distance-self.radius
 	local over_walls = false
 	if self.inside ~= (wall_distance<0) then
@@ -313,24 +376,18 @@ function modifier_sans_field:GetAuraSearchFlags()
 end
 
 function modifier_sans_field:PlayEffects1()
-	local particle_cast = "particles/sans_field_formation.vpcf"
-	if self:GetCaster():HasArcana() then
-		particle_cast = "particles/sans_field_formation_arcana.vpcf"
-	end
+	local particle_cast = Cosmetics.Select(self:GetCaster(), "particles/sans_field_formation.vpcf", "particles/sans_field_formation_arcana.vpcf", "particles/error_sans/sans_field_formation.vpcf")
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, self:GetParent() )
-	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )
+	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetAbsOrigin() )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( self.radius, 0, 0 ) )
 	ParticleManager:SetParticleControl( effect_cast, 2, Vector( self.delay, 0, 0 ) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end
 
 function modifier_sans_field:PlayEffects2()
-	local particle_cast = "particles/sans_field.vpcf"
-	if self:GetCaster():HasArcana() then
-		particle_cast = "particles/sans_field_arcana.vpcf"
-	end
+	local particle_cast = Cosmetics.Select(self:GetCaster(), "particles/sans_field.vpcf", "particles/sans_field_arcana.vpcf", "particles/error_sans/sans_field.vpcf")
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, self:GetParent() )
-	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetOrigin() )
+	ParticleManager:SetParticleControl( effect_cast, 0, self:GetParent():GetAbsOrigin() )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( self.radius, 0, 0 ) )
 	ParticleManager:SetParticleControl( effect_cast, 2, Vector( self.duration, 0, 0 ) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )

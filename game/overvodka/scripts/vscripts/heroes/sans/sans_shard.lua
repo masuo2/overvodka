@@ -1,3 +1,5 @@
+local Cosmetics = require("heroes/sans/sans_cosmetics")
+
 sans_shard = class({})
 LinkLuaModifier("modifier_gaster_blaster_shard", "heroes/sans/sans_shard", LUA_MODIFIER_MOTION_NONE)
 
@@ -10,22 +12,38 @@ local function RotateVector2D(vector, angle)
 end
 
 function sans_shard:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/sans_sounds.vsndevts", context)
+    PrecacheUnitByNameSync("npc_gaster_blaster", context)
+    PrecacheUnitByNameSync("npc_gaster_blaster_arcana", context)
+    PrecacheUnitByNameSync("npc_gaster_blaster_error", context)
+    PrecacheResource("particle", "particles/error_sans/sans_shard.vpcf", context)
+    PrecacheResource("particle", "particles/error_sans/error_burst.vpcf", context)
+    PrecacheResource("particle", "particles/error_sans/sans_laser_error.vpcf", context)
+    PrecacheResource("particle", "particles/error_sans/gaster_blaster_spawn.vpcf", context)
+    PrecacheResource("particle", "particles/sans/gaster_blaster_spawn.vpcf", context)
 	PrecacheResource("particle", "particles/sans_shard.vpcf", context)
     PrecacheResource("particle", "particles/sans_shard_arcana.vpcf", context)
     PrecacheResource("particle", "particles/sans_laser_2.vpcf", context)
     PrecacheResource("particle", "particles/sans_laser_2_arcana.vpcf", context)
-    PrecacheResource("particle", "particles/sams/gaster_blaster_shoot_endcap.vpcf", context)
+    Cosmetics.PrecacheBlasterMuzzleFlash(context)
     PrecacheResource("particle", "particles/units/heroes/hero_gyrocopter/gyro_guided_missile.vpcf", context)
     PrecacheResource("particle", "particles/gaster_blaster_spawn_arcana.vpcf", context)
 end
 
 function sans_shard:GetAbilityTextureName()
-	return self:GetCaster():HasArcana() and "sans_shard_arcana" or "sans_shard"
+	return Cosmetics.Texture(self:GetCaster(), "sans_shard")
+end
+
+function sans_shard:OnAbilityPhaseStart()
+	if IsServer() and Cosmetics.IsError(self:GetCaster()) then
+		EmitSoundOn("sans_encount", self:GetCaster())
+	end
+	return true
 end
 
 function sans_shard:OnSpellStart()
 	local caster = self:GetCaster()
-	local projectile_name = caster:HasArcana() and "particles/sans_shard_arcana.vpcf" or "particles/sans_shard.vpcf"
+	local projectile_name = Cosmetics.Select(caster, "particles/sans_shard.vpcf", "particles/sans_shard_arcana.vpcf", "particles/error_sans/sans_shard.vpcf")
 	ProjectileManager:CreateTrackingProjectile({
 		EffectName = projectile_name,
 		Ability = self,
@@ -34,7 +52,7 @@ function sans_shard:OnSpellStart()
 		Target = self:GetCursorTarget(),
 		iSourceAttachment = DOTA_PROJECTILE_ATTACHMENT_ATTACK_2,
 	})
-	caster:EmitSound("sans_shard")
+	caster:EmitSound(Cosmetics.IsError(caster) and "sans_shard_launch_error" or "sans_shard")
 end
 
 function sans_shard:OnProjectileHit(target)
@@ -43,14 +61,19 @@ function sans_shard:OnProjectileHit(target)
 	end
 
 	local caster = self:GetCaster()
+	if not IsValid(caster) then return true end
 	local target_origin = target:GetAbsOrigin()
 	local backward_direction = -target:GetForwardVector():Normalized()
 	local angle = math.rad(30)
 	local delay = self:GetSpecialValueFor("blast_delay")
 	local laser_width = self:GetSpecialValueFor("laser_width")
 	local vision = self:GetSpecialValueFor("blaster_vision")
-	local unit_name = caster:HasArcana() and "npc_gaster_blaster_arcana" or "npc_gaster_blaster"
-	local spawn_particle_name = caster:HasArcana() and "particles/gaster_blaster_spawn_arcana.vpcf" or "particles/sans/gaster_blaster_spawn.vpcf"
+	local shot_damage = self:GetSpecialValueFor("damage")
+	local damage_type = self:GetAbilityDamageType()
+	local team = caster:GetTeamNumber()
+	local is_error = Cosmetics.IsError(caster)
+	local unit_name = Cosmetics.Select(caster, "npc_gaster_blaster", "npc_gaster_blaster_arcana", "npc_gaster_blaster_error")
+	local spawn_particle_name = Cosmetics.Select(caster, "particles/sans/gaster_blaster_spawn.vpcf", "particles/gaster_blaster_spawn_arcana.vpcf", "particles/error_sans/gaster_blaster_spawn.vpcf")
 	local laser_particle_name = caster:HasArcana() and "particles/sans_laser_2_arcana.vpcf" or "particles/sans_laser_2.vpcf"
 	local shoot_sound = caster:HasArcana() and "gaster_blaster_shoot_arcana" or "gaster_blaster_shoot"
 
@@ -58,49 +81,71 @@ function sans_shard:OnProjectileHit(target)
 		duration = self:GetSpecialValueFor("blast_stun_duration"),
 	})
 
-	local function CreateBlaster(position)
-		local blaster = CreateUnitByName(unit_name, position, false, caster, caster, caster:GetTeamNumber())
-		local direction = (target_origin - position):Normalized()
+	local function CreateBlaster(position, quiet)
+		position = GetGroundPosition(position, caster)
+		local blaster = CreateUnitByName(unit_name, position, false, caster, caster, team)
+		if not IsValid(blaster) then return end
+		local delta = target_origin - position
+		delta.z = 0
+		local direction = delta:Length2D() > 0.001 and delta:Normalized() or Vector(1, 0, 0)
 		blaster:SetForwardVector(direction)
-		blaster:AddNewModifier(caster, self, "modifier_gaster_blaster_shard", {})
+		blaster:AddNewModifier(caster, self, "modifier_gaster_blaster_shard", { quiet = is_error and quiet and 1 or 0 })
+		blaster:AddNewModifier(caster, nil, "modifier_kill", { duration = delay + 1.5 })
 
 		local spawn_particle = ParticleManager:CreateParticle(spawn_particle_name, PATTACH_ABSORIGIN_FOLLOW, blaster)
 		ParticleManager:SetParticleControl(spawn_particle, 0, position)
 		ParticleManager:ReleaseParticleIndex(spawn_particle)
-		AddFOWViewer(caster:GetTeamNumber(), position, vision, 2, false)
+		AddFOWViewer(team, position, vision, 2, false)
 
 		Timers:CreateTimer(delay, function()
 			if not IsValid(blaster) or not blaster:IsAlive() then return end
+			if not IsValid(caster) then
+				blaster:AddNoDraw()
+				UTIL_Remove(blaster)
+				return
+			end
 
 			local laser_end = IsValid(target) and target:GetAbsOrigin() or target_origin
-			local units = FindUnitsInLine(caster:GetTeamNumber(), position, laser_end, nil, laser_width, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0)
+			local units = FindUnitsInLine(team, position, laser_end, nil, laser_width, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0)
 
-			local particle = ParticleManager:CreateParticle(laser_particle_name, PATTACH_ABSORIGIN_FOLLOW, blaster)
-			ParticleManager:SetParticleControl(particle, 9, blaster:GetAbsOrigin() + LASER_HEIGHT_OFFSET)
-			ParticleManager:SetParticleControl(particle, 1, laser_end)
-			ParticleManager:ReleaseParticleIndex(particle)
-			local endcap_particle = ParticleManager:CreateParticle("particles/sams/gaster_blaster_shoot_endcap.vpcf", PATTACH_WORLDORIGIN, nil)
-			ParticleManager:SetParticleControl(endcap_particle, 3, blaster:GetAbsOrigin() + LASER_HEIGHT_OFFSET)
-			ParticleManager:ReleaseParticleIndex(endcap_particle)
-			blaster:EmitSound(shoot_sound)
+			if is_error then
+				Cosmetics.PlayErrorLaser(blaster, laser_end, laser_width)
+			else
+				local particle = ParticleManager:CreateParticle(laser_particle_name, PATTACH_ABSORIGIN_FOLLOW, blaster)
+				ParticleManager:SetParticleControl(particle, 9, blaster:GetAbsOrigin() + LASER_HEIGHT_OFFSET)
+				ParticleManager:SetParticleControl(particle, 1, laser_end)
+				ParticleManager:ReleaseParticleIndex(particle)
+				Cosmetics.PlayBlasterMuzzleFlash(caster, blaster:GetAbsOrigin() + LASER_HEIGHT_OFFSET)
+			end
+			if not is_error or not quiet then
+				blaster:EmitSound(is_error and "gaster_blaster_shoot_error" or shoot_sound)
+			end
 
-			local damage_table = {attacker = caster, damage = self:GetSpecialValueFor("damage"), damage_type = self:GetAbilityDamageType(), ability = self}
+			local damage_table = {attacker = caster, damage = shot_damage, damage_type = damage_type, ability = IsValid(self) and self or nil}
 			for _, unit in ipairs(units) do
-				damage_table.victim = unit
-				ApplyDamage(damage_table)
+				if IsValid(unit) and unit:IsAlive() then
+					damage_table.victim = unit
+					ApplyDamage(damage_table)
+				end
 			end
 
 			Timers:CreateTimer(0.75, function()
 				if not IsValid(blaster) then return end
-                blaster:AddNoDraw()
-                blaster:ForceKill(false)
+				blaster:AddNoDraw()
+				UTIL_Remove(blaster)
 			end)
 		end)
 	end
 
 	CreateBlaster(target_origin + RotateVector2D(backward_direction, angle) * 600)
-	CreateBlaster(target_origin + RotateVector2D(backward_direction, -angle) * 600)
-	target:EmitSound("sans_shard_hit")
+	CreateBlaster(target_origin + RotateVector2D(backward_direction, -angle) * 600, true)
+	if is_error then
+		local burst = ParticleManager:CreateParticle("particles/error_sans/error_burst.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
+		ParticleManager:ReleaseParticleIndex(burst)
+		target:EmitSound("sans_shard_hit_error")
+	else
+		target:EmitSound("sans_shard_hit")
+	end
 	return true
 end
 
@@ -109,9 +154,9 @@ modifier_gaster_blaster_shard = class({})
 function modifier_gaster_blaster_shard:IsHidden() return true end
 function modifier_gaster_blaster_shard:IsPurgable() return false end
 
-function modifier_gaster_blaster_shard:OnCreated()
-	if not IsServer() then return end
-	self:GetParent():EmitSound(self:GetCaster():HasArcana() and "gaster_blaster_start_arcana" or "gaster_blaster_start")
+function modifier_gaster_blaster_shard:OnCreated(kv)
+	if not IsServer() or (kv and kv.quiet == 1) then return end
+	self:GetParent():EmitSound(Cosmetics.Select(self:GetCaster(), "gaster_blaster_start", "gaster_blaster_start_arcana", "gaster_blaster_start_error"))
 end
 
 function modifier_gaster_blaster_shard:CheckState()
@@ -126,6 +171,7 @@ function modifier_gaster_blaster_shard:CheckState()
 end
 
 function modifier_gaster_blaster_shard:GetEffectName()
+    if Cosmetics.IsError(self:GetCaster()) then return end
     return "particles/units/heroes/hero_gyrocopter/gyro_guided_missile.vpcf"
 end
 

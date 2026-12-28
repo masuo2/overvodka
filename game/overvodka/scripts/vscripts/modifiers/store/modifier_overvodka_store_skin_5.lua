@@ -8,31 +8,52 @@ modifier_overvodka_store_skin_5 = class({
     GetAttributes           = function(self) return MODIFIER_ATTRIBUTE_IGNORE_INVULNERABLE + MODIFIER_ATTRIBUTE_PERMANENT end,
 })
 
+local SKIN5_PROPS = {
+	{ field = "back", model = "models/heroes/brewmaster/back.vmdl" },
+	{ field = "barrel", model = "models/heroes/brewmaster/barrel.vmdl" },
+	{ field = "bracers", model = "models/heroes/brewmaster/bracer.vmdl" },
+	{ field = "weapon", model = "models/heroes/brewmaster/weapon.vmdl" },
+}
+
+local function _RemoveSkin5Prop(prop)
+	if not prop or prop:IsNull() then return end
+	if prop.AddEffects then prop:AddEffects(EF_NODRAW) end
+	Timers:CreateTimer(FrameTime(), function()
+		if prop and not prop:IsNull() then
+			UTIL_Remove(prop)
+		end
+	end)
+end
+
 function modifier_overvodka_store_skin_5:OnCreated()
 	if not IsServer() then return end
-	self:GetParent().back = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/heroes/brewmaster/back.vmdl"})
-	self:GetParent().back:FollowEntity(self:GetParent(), true)
-	self:GetParent().barrel = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/heroes/brewmaster/barrel.vmdl"})
-	self:GetParent().barrel:FollowEntity(self:GetParent(), true)
-	self:GetParent().bracers = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/heroes/brewmaster/bracer.vmdl"})
-	self:GetParent().bracers:FollowEntity(self:GetParent(), true)
-	self:GetParent().weapon = SpawnEntityFromTableSynchronous("prop_dynamic", {model = "models/heroes/brewmaster/weapon.vmdl"})
-	self:GetParent().weapon:FollowEntity(self:GetParent(), true)
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	self._props = {}
+	for _, spec in ipairs(SKIN5_PROPS) do
+		_RemoveSkin5Prop(parent[spec.field])
+		local prop = SpawnEntityFromTableSynchronous("prop_dynamic", {model = spec.model})
+		if prop and not prop:IsNull() then
+			prop:FollowEntity(parent, true)
+			parent[spec.field] = prop
+			self._props[spec.field] = prop
+		else
+			parent[spec.field] = nil
+		end
+	end
 end
 
 function modifier_overvodka_store_skin_5:OnDestroy()
 	if not IsServer() then return end
-	if self:GetParent().back then
-		self:GetParent().back:RemoveSelf()
-	end
-	if self:GetParent().barrel then
-		self:GetParent().barrel:RemoveSelf()
-	end
-	if self:GetParent().bracers then
-		self:GetParent().bracers:RemoveSelf()
-	end
-	if self:GetParent().weapon then
-		self:GetParent().weapon:RemoveSelf()
+	local parent = self:GetParent()
+	local saved = self._props or {}
+	self._props = nil
+	for _, spec in ipairs(SKIN5_PROPS) do
+		local prop = (parent and not parent:IsNull() and parent[spec.field]) or saved[spec.field]
+		if parent and not parent:IsNull() then
+			parent[spec.field] = nil
+		end
+		_RemoveSkin5Prop(prop)
 	end
 end
 

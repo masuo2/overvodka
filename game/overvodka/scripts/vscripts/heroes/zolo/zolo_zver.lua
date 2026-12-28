@@ -7,18 +7,29 @@ function zolo_zver:Precache(context)
 	PrecacheResource("particle", "particles/heroes/zolo/zolo_zver_impact.vpcf", context)
 	PrecacheResource("particle", "particles/heroes/zolo/zolo_zver_precast.vpcf", context)
 	PrecacheResource("particle", "particles/units/heroes/hero_invoker/invoker_deafening_blast_disarm_debuff.vpcf", context)
+	PrecacheResource("soundfile", "soundevents/heroes/zolo_sounds.vsndevts", context)
 end
 
 function zolo_zver:OnAbilityPhaseStart()
+	if not IsServer() then return true end
 	self:PlayEffects3()
+	return true
 end
 
 function zolo_zver:OnAbilityPhaseInterrupted()
+	if not IsServer() then return end
 	self:StopEffects3()
 end
 
 function zolo_zver:OnSpellStart()
+	if not IsServer() then return end
+	if self.effect_cast then
+		ParticleManager:DestroyParticle(self.effect_cast, false)
+		ParticleManager:ReleaseParticleIndex(self.effect_cast)
+		self.effect_cast = nil
+	end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local point = caster:GetOrigin()
 	local radius = self:GetSpecialValueFor("radius")
 	local disarm_duration = self:GetSpecialValueFor( "disarm_duration" )
@@ -27,7 +38,7 @@ function zolo_zver:OnSpellStart()
 	local distance = self:GetSpecialValueFor("knockback_distance")
 	local enemies = FindUnitsInRadius(
 		caster:GetTeamNumber(),
-		caster:GetOrigin(),
+		point,
 		nil,
 		radius,
 		DOTA_UNIT_TARGET_TEAM_ENEMY,
@@ -41,62 +52,86 @@ function zolo_zver:OnSpellStart()
 	local cast_direction = (point-origin+Vector(50,50,0)):Normalized()
 	local cast_angle = VectorToAngles( cast_direction ).y
 	for _,enemy in pairs(enemies) do
-		enemy:AddNewModifier(
-			caster, 
-			self, 
-			"modifier_zolo_disarm", 
-			{duration = disarm_duration}
-		)
-		local enemy_direction = (enemy:GetOrigin() - origin):Normalized()
-		local enemy_angle = VectorToAngles( enemy_direction ).y
-		local angle_diff = math.abs( AngleDiff( cast_angle, enemy_angle ) )
-		if angle_diff<=angle then
-			self:PlayEffects2( enemy, origin, cast_direction )
-			caster:PerformAttack(
-				enemy,
-				true,
-				true,
-				true,
-				true,
-				true,
-				false,
-				true
-			)
-			if enemy and not enemy:IsNull() then
+		if caster:IsNull() or not caster:IsAlive() then
+			break
+		end
+		if enemy and not enemy:IsNull() and enemy:IsAlive() then
+			if disarm_duration > 0 then
 				enemy:AddNewModifier(
-					caster, 
+					caster,
 					self,
-					"modifier_knockback",
-					{
-						center_x = caster:GetAbsOrigin().x,
-						center_y = caster:GetAbsOrigin().y,
-						center_z = caster:GetAbsOrigin().z,
-						duration = duration,
-						knockback_duration = duration,
-						knockback_distance = distance,
-						knockback_height = 30
-					}
+					"modifier_zolo_disarm",
+					{duration = disarm_duration}
 				)
+			end
+			local delta = enemy:GetOrigin() - origin
+			local angle_diff = 0
+			if delta:Length2D() > 0.01 then
+				local enemy_angle = VectorToAngles( delta:Normalized() ).y
+				angle_diff = math.abs( AngleDiff( cast_angle, enemy_angle ) )
+			end
+			if angle_diff<=angle then
+				self:PlayEffects2( enemy, origin, cast_direction )
+				caster:PerformAttack(
+					enemy,
+					true,
+					true,
+					true,
+					true,
+					true,
+					false,
+					true
+				)
+				if enemy and not enemy:IsNull() and enemy:IsAlive() and not caster:IsNull() then
+					local caster_pos = caster:GetAbsOrigin()
+					enemy:AddNewModifier(
+						caster,
+						self,
+						"modifier_knockback",
+						{
+							center_x = caster_pos.x,
+							center_y = caster_pos.y,
+							center_z = caster_pos.z,
+							duration = duration,
+							knockback_duration = duration,
+							knockback_distance = distance,
+							knockback_height = 30
+						}
+					)
+				end
 			end
 		end
 	end
 
-	buff:Destroy()
+	if buff and not buff:IsNull() then
+		buff:Destroy()
+	end
 
-	self:PlayEffects1( (point-origin):Normalized() )
+	if not caster:IsNull() then
+		local forward = caster:GetForwardVector()
+		if forward:Length2D() < 0.001 then
+			forward = Vector(1, 0, 0)
+		else
+			forward = forward:Normalized()
+		end
+		self:PlayEffects1( forward )
+	end
 end
 
 function zolo_zver:PlayEffects1( direction )
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local particle_cast = "particles/heroes/zolo/zolo_zver_cast.vpcf"
 	local sound_cast = "zolo_zver"
-	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, self:GetCaster() )
-	ParticleManager:SetParticleControl( effect_cast, 0, self:GetCaster():GetOrigin() )
+	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, caster )
+	ParticleManager:SetParticleControl( effect_cast, 0, caster:GetOrigin() )
 	ParticleManager:SetParticleControlForward( effect_cast, 0, direction )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
-	EmitSoundOnLocationWithCaster( self:GetCaster():GetOrigin(), sound_cast, self:GetCaster() )
+	EmitSoundOnLocationWithCaster( caster:GetOrigin(), sound_cast, caster )
 end
 
 function zolo_zver:PlayEffects2( target, origin, direction )
+	if not target or target:IsNull() then return end
 	local particle_cast = "particles/heroes/zolo/zolo_zver_impact.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, target )
 	ParticleManager:SetParticleControl( effect_cast, 0, target:GetOrigin() )
@@ -106,17 +141,29 @@ function zolo_zver:PlayEffects2( target, origin, direction )
 end
 
 function zolo_zver:PlayEffects3()
-	self.effect_cast = ParticleManager:CreateParticle( "particles/heroes/zolo/zolo_zver_precast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
-	EmitSoundOn( "zolo_zver_start", self:GetCaster() )
-end
-
-function zolo_zver:StopEffects3()
+	if not IsServer() then return end
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	if self.effect_cast then
 		ParticleManager:DestroyParticle(self.effect_cast, false)
 		ParticleManager:ReleaseParticleIndex(self.effect_cast)
 		self.effect_cast = nil
 	end
-	StopSoundOn( "zolo_zver_start", self:GetCaster() )
+	self.effect_cast = ParticleManager:CreateParticle( "particles/heroes/zolo/zolo_zver_precast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
+	EmitSoundOn( "zolo_zver_start", caster )
+end
+
+function zolo_zver:StopEffects3()
+	if not IsServer() then return end
+	if self.effect_cast then
+		ParticleManager:DestroyParticle(self.effect_cast, false)
+		ParticleManager:ReleaseParticleIndex(self.effect_cast)
+		self.effect_cast = nil
+	end
+	local caster = self:GetCaster()
+	if caster and not caster:IsNull() then
+		StopSoundOn( "zolo_zver_start", caster )
+	end
 end
 
 
@@ -127,8 +174,22 @@ function modifier_zolo_zver:IsDebuff() return false end
 function modifier_zolo_zver:IsPurgable() return false end
 
 function modifier_zolo_zver:OnCreated( kv )
-	self.bonus_damage = self:GetAbility():GetSpecialValueFor( "bonus_damage_vs_heroes" )
-	self.bonus_crit = self:GetAbility():GetSpecialValueFor( "crit_mult" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.bonus_damage = ability:GetSpecialValueFor( "bonus_damage_vs_heroes" )
+		self.bonus_crit = ability:GetSpecialValueFor( "crit_mult" )
+	else
+		self.bonus_damage = 0
+		self.bonus_crit = 0
+	end
+end
+
+function modifier_zolo_zver:OnRefresh( kv )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.bonus_damage = ability:GetSpecialValueFor( "bonus_damage_vs_heroes" )
+		self.bonus_crit = ability:GetSpecialValueFor( "crit_mult" )
+	end
 end
 
 function modifier_zolo_zver:DeclareFunctions()
@@ -140,11 +201,11 @@ end
 
 function modifier_zolo_zver:GetModifierPreAttack_BonusDamagePostCrit( params )
 	if not IsServer() then return end
-	return self.bonus_damage
+	return self.bonus_damage or 0
 end
 
 function modifier_zolo_zver:GetModifierPreAttack_CriticalStrike( params )
-	return self.bonus_crit
+	return self.bonus_crit or 0
 end
 
 
@@ -155,7 +216,15 @@ function modifier_zolo_disarm:IsDebuff() return true end
 function modifier_zolo_disarm:IsPurgable() return true end
 
 function modifier_zolo_disarm:OnCreated( kv )
-	self.slow = self:GetAbility():GetSpecialValueFor( "slow" )
+	local ability = self:GetAbility()
+	self.slow = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "slow" ) or 0
+end
+
+function modifier_zolo_disarm:OnRefresh( kv )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.slow = ability:GetSpecialValueFor( "slow" )
+	end
 end
 
 function modifier_zolo_disarm:CheckState()
@@ -171,7 +240,7 @@ function modifier_zolo_disarm:DeclareFunctions()
 end
 
 function modifier_zolo_disarm:GetModifierMoveSpeedBonus_Percentage()
-	return self.slow
+	return self.slow or 0
 end
 
 function modifier_zolo_disarm:GetEffectName()

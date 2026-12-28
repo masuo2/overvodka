@@ -192,7 +192,7 @@
 			m_ChildRef = resource:"particles/heroes/zolo/zolo_batya_spawn_bits.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/alchemist_smooth_criminal_unstable_concoction_explosion_fire_dark_new.vpcf"
+			m_ChildRef = resource:"particles/common/impacts/dark_fire_impact.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/econ/items/alchemist/alchemist_smooth_criminal/alchemist_smooth_criminal_unstable_concoction_explosion_light.vpcf"

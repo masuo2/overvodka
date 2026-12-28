@@ -136,7 +136,26 @@ function modifier_item_nikes:OnAttackLanded(params)
     end
     if dur <= 0 then return end
 
-    target:AddNewModifier(parent, ability, "modifier_item_nikes_cold", { duration = dur * (1 - target:GetStatusResistance()) })
+    local moveSlow = ability:GetSpecialValueFor("cold_movement_speed")
+    if moveSlow >= 0 then return end
+    dur = dur * (1 - target:GetStatusResistance())
+
+    local cold = target:FindModifierByName("modifier_item_nikes_cold")
+    if IsValid(cold) then
+        local activeSlow = cold:GetModifierMoveSpeedBonus_Percentage()
+        if activeSlow < moveSlow then return end
+        if activeSlow == moveSlow and cold:GetAbility() == ability then
+            cold:SetDuration(dur, true)
+            return
+        end
+        cold:Destroy()
+    end
+    target:AddNewModifier(parent, ability, "modifier_item_nikes_cold", {
+        duration = dur,
+        cold_movement_speed = moveSlow,
+        cold_attack_speed = ability:GetSpecialValueFor("cold_attack_speed"),
+        cold_regen = ability:GetSpecialValueFor("cold_regen"),
+    })
 end
 
 modifier_item_nikes_active = class({})
@@ -186,13 +205,26 @@ function modifier_item_nikes_cold:IsHidden() return false end
 function modifier_item_nikes_cold:IsDebuff() return true end
 function modifier_item_nikes_cold:IsPurgable() return true end
 
-function modifier_item_nikes_cold:OnCreated()
-    self.ability = self:GetAbility()
-    if not self.ability or self.ability:IsNull() then return end
+function modifier_item_nikes_cold:OnCreated(kv)
+    if not IsServer() then return end
+    self.cold_attack_speed = tonumber(kv.cold_attack_speed) or 0
+    self.cold_movement_speed = tonumber(kv.cold_movement_speed) or 0
+    self.cold_regen = tonumber(kv.cold_regen) or 0
+    self:SetHasCustomTransmitterData(true)
+end
 
-    self.cold_attack_speed   = self.ability:GetSpecialValueFor("cold_attack_speed")
-    self.cold_movement_speed = self.ability:GetSpecialValueFor("cold_movement_speed")
-    self.cold_regen          = self.ability:GetSpecialValueFor("cold_regen")
+function modifier_item_nikes_cold:AddCustomTransmitterData()
+    return {
+        cold_attack_speed = self.cold_attack_speed,
+        cold_movement_speed = self.cold_movement_speed,
+        cold_regen = self.cold_regen,
+    }
+end
+
+function modifier_item_nikes_cold:HandleCustomTransmitterData(data)
+    self.cold_attack_speed = data.cold_attack_speed
+    self.cold_movement_speed = data.cold_movement_speed
+    self.cold_regen = data.cold_regen
 end
 
 function modifier_item_nikes_cold:DeclareFunctions()
@@ -219,15 +251,15 @@ function modifier_item_nikes_cold:GetModifierHealAmplify_PercentageTarget()
 end
 
 function modifier_item_nikes_cold:GetModifierHPRegenAmplify_Percentage()
-    return self.cold_regen or 0
+    return self:GetModifierHealAmplify_PercentageTarget()
 end
 
 function modifier_item_nikes_cold:GetModifierLifestealRegenAmplify_Percentage()
-    return self.cold_regen or 0
+    return self:GetModifierHealAmplify_PercentageTarget()
 end
 
 function modifier_item_nikes_cold:GetModifierSpellLifestealRegenAmplify_Percentage()
-    return self.cold_regen or 0
+    return self:GetModifierHealAmplify_PercentageTarget()
 end
 
 function modifier_item_nikes_cold:GetStatusEffectName()

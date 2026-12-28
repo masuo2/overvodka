@@ -24,6 +24,18 @@ function modifier_kachok_big_tasty_transformation:CheckState()
     }
 end
 
+function modifier_kachok_big_tasty_transformation:OnCreated()
+    if not IsServer() then return end
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.buff_duration = ability:GetSpecialValueFor("duration")
+    end
+end
+
+function modifier_kachok_big_tasty_transformation:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_kachok_big_tasty_transformation:OnDestroy()
     if not IsServer() then return end
 
@@ -31,6 +43,15 @@ function modifier_kachok_big_tasty_transformation:OnDestroy()
     local caster = self:GetCaster()
     local ability = self:GetAbility()
 
-    parent:AddNewModifier(caster, ability, "modifier_kachok_big_tasty_buff", { duration = ability:GetSpecialValueFor("duration")} )
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
+    if not ability or ability:IsNull() then return end
+    if not caster or caster:IsNull() then caster = parent end
+
+    local duration = ability:GetSpecialValueFor("duration")
+    if (not duration or duration <= 0) and self.buff_duration then
+        duration = self.buff_duration
+    end
+
+    parent:AddNewModifier(caster, ability, "modifier_kachok_big_tasty_buff", { duration = duration } )
 end
 

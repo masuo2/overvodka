@@ -7,8 +7,16 @@ mellstroy_casino_allin = class({})
 
 
 
+function mellstroy_casino_allin:Precache(context)
+    PrecacheResource("particle", "particles/heroes/mellstroy/mellstroy_casino_allin_win_1.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/mellstroy/mellstroy_casino_allin_win_2.vpcf", context)
+    PrecacheResource("particle", "particles/heroes/mellstroy/mellstroy_casino_allin_win_3.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/mellstroy_sounds.vsndevts", context)
+end
+
 function mellstroy_casino_allin:GetAbilityTextureName()
-    if self:GetCaster():HasMellstroyArcanaSkin() then
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() and caster.HasMellstroyArcanaSkin and caster:HasMellstroyArcanaSkin() then
         return "casino_allin_arcana"
     end
     return "casino_allin"
@@ -17,26 +25,30 @@ end
 function mellstroy_casino_allin:OnOwnerSpawned()
     if not IsServer() then return end
     local c = self:GetCaster()
+    if not c or c:IsNull() then return end
     local m = c:FindModifierByName("modifier_mell_success_counter")
-    self:SetActivated( not (m and m:GetStackCount() >= 3) )
+    self:SetActivated( not (m and not m:IsNull() and m:GetStackCount() >= 3) )
 end
 
 function mellstroy_casino_allin:OnSpellStart()
     if not IsServer() then return end
-    local caster    = self:GetCaster()
-    local player_id = caster:GetPlayerID()
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
+    local player_id = caster:GetPlayerOwnerID()
+    if not player_id or player_id < 0 or not PlayerResource:IsValidPlayerID(player_id) then return end
 
     local counter = caster:FindModifierByName("modifier_mell_success_counter")
-    if not counter then
+    if not counter or counter:IsNull() then
         counter = caster:AddNewModifier(caster, self, "modifier_mell_success_counter", {})
     end
+    if not counter or counter:IsNull() then return end
     local wins = counter:GetStackCount()
     if wins >= 3 then
         self:SetActivated(false)
         return
     end
 
-    local gold_now     = PlayerResource:GetGold(player_id)
+    local gold_now     = PlayerResource:GetGold(player_id) or 0
     local ability_cost = math.max(0, math.floor(gold_now * 0.5))
     if ability_cost > 0 then
         PlayerResource:SpendGold(player_id, ability_cost, 4)

@@ -1,3 +1,7 @@
+local function GetActiveOrbMultiplier(modifier)
+	return modifier:GetParent():HasModifier("modifier_dvoreckov_qqw") and 2 or 1
+end
+
 dvoreckov_q = class({})
 LinkLuaModifier( "modifier_dvoreckov_q", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
 
@@ -37,27 +41,10 @@ function modifier_dvoreckov_q:IsPurgable() return false end
 function modifier_dvoreckov_q:OnCreated()
 	self.regen = self:GetAbility():GetSpecialValueFor( "health_regen_per_instance" )
 	self.spell_lifesteal = self:GetAbility():GetSpecialValueFor( "spell_lifesteal" )
-	self.regen_sss = self.regen * 2
-	self.spell_lifesteal_sss = self.spell_lifesteal * 2
-	self:StartIntervalThink(0.1)
 end
 
 function modifier_dvoreckov_q:OnRefresh()
-	self.regen = self:GetAbility():GetSpecialValueFor( "health_regen_per_instance" )
-	self.spell_lifesteal = self:GetAbility():GetSpecialValueFor( "spell_lifesteal" )
-	self.regen_sss = self.regen * 2
-	self.spell_lifesteal_sss = self.spell_lifesteal * 2
-	self:StartIntervalThink(0.1)
-end
-
-function modifier_dvoreckov_q:OnIntervalThink()
-	if self:GetParent():HasModifier("modifier_dvoreckov_qqw") then
-		self.regen = self.regen_sss
-		self.spell_lifesteal = self.spell_lifesteal_sss
-	else
-		self.regen = self:GetAbility():GetSpecialValueFor( "health_regen_per_instance" )
-		self.spell_lifesteal = self:GetAbility():GetSpecialValueFor( "spell_lifesteal" )
-	end
+	self:OnCreated()
 end
 
 function modifier_dvoreckov_q:DeclareFunctions()
@@ -68,7 +55,7 @@ function modifier_dvoreckov_q:DeclareFunctions()
 end
 
 function modifier_dvoreckov_q:GetModifierConstantHealthRegen()
-	return self.regen
+	return self.regen * GetActiveOrbMultiplier(self)
 end
 
 function modifier_dvoreckov_q:OnTakeDamage( params )
@@ -84,7 +71,7 @@ function modifier_dvoreckov_q:OnTakeDamage( params )
                 bonus_percentage = bonus_percentage + mod:GetModifierSpellLifestealRegenAmplify_Percentage()
             end
         end
-        local heal = self.spell_lifesteal / 100 * params.damage
+        local heal = self.spell_lifesteal * GetActiveOrbMultiplier(self) / 100 * params.damage
         heal = heal * ( bonus_percentage / 100 + 1 )
         self:GetParent():Heal( heal, params.inflictor )
         local octarine = ParticleManager:CreateParticle( "particles/items3_fx/octarine_core_lifesteal.vpcf", PATTACH_ABSORIGIN_FOLLOW, params.attacker )
@@ -131,32 +118,10 @@ function modifier_dvoreckov_w:OnCreated()
 	self.as_bonus = self:GetAbility():GetSpecialValueFor( "attack_speed_per_instance" )
 	self.ms_bonus = self:GetAbility():GetSpecialValueFor( "move_speed_per_instance" )
 	self.cdr = self:GetAbility():GetSpecialValueFor( "cdr" )
-	self.as_bonus_sss = self.as_bonus * 2
-	self.ms_bonus_sss = self.ms_bonus * 2
-	self.cdr_sss = self.cdr * 2
-	self:StartIntervalThink(0.1)
 end
 
 function modifier_dvoreckov_w:OnRefresh()
-	self.as_bonus = self:GetAbility():GetSpecialValueFor( "attack_speed_per_instance" )
-	self.ms_bonus = self:GetAbility():GetSpecialValueFor( "move_speed_per_instance" )
-	self.cdr = self:GetAbility():GetSpecialValueFor( "cdr" )
-	self.as_bonus_sss = self.as_bonus * 2
-	self.ms_bonus_sss = self.ms_bonus * 2
-	self.cdr_sss = self.cdr * 2
-	self:StartIntervalThink(0.1)
-end
-
-function modifier_dvoreckov_w:OnIntervalThink()
-	if self:GetParent():HasModifier("modifier_dvoreckov_qqw") then
-		self.as_bonus = self.as_bonus_sss
-		self.ms_bonus = self.ms_bonus_sss
-		self.cdr = self.cdr_sss
-	else
-		self.as_bonus = self:GetAbility():GetSpecialValueFor( "attack_speed_per_instance" )
-		self.ms_bonus = self:GetAbility():GetSpecialValueFor( "move_speed_per_instance" )
-		self.cdr = self:GetAbility():GetSpecialValueFor( "cdr" )
-	end
+	self:OnCreated()
 end
 
 function modifier_dvoreckov_w:DeclareFunctions()
@@ -168,15 +133,15 @@ function modifier_dvoreckov_w:DeclareFunctions()
 end
 
 function modifier_dvoreckov_w:GetModifierMoveSpeedBonus_Percentage()
-	return self.ms_bonus
+	return self.ms_bonus * GetActiveOrbMultiplier(self)
 end
 
 function modifier_dvoreckov_w:GetModifierPercentageCooldown()
-	return self.cdr
+	return self.cdr * GetActiveOrbMultiplier(self)
 end
 
 function modifier_dvoreckov_w:GetModifierAttackSpeedBonus_Constant()
-	return self.as_bonus
+	return self.as_bonus * GetActiveOrbMultiplier(self)
 end
 
 dvoreckov_e = class({})
@@ -217,27 +182,10 @@ function modifier_dvoreckov_e:IsPurgable() return false end
 function modifier_dvoreckov_e:OnCreated()
 	self.damage = self:GetAbility():GetSpecialValueFor( "bonus_damage_per_instance" )
 	self.dmg = self:GetAbility():GetSpecialValueFor( "dmg" )
-	self.damage_sss = self.damage * 2
-	self.dmg_sss = self.dmg * 2
-	self:StartIntervalThink(0.1)
 end
 
 function modifier_dvoreckov_e:OnRefresh()
-	self.damage = self:GetAbility():GetSpecialValueFor( "bonus_damage_per_instance" )
-	self.dmg = self:GetAbility():GetSpecialValueFor( "dmg" )
-	self.damage_sss = self.damage * 2
-	self.dmg_sss = self.dmg * 2
-	self:StartIntervalThink(0.1)
-end
-
-function modifier_dvoreckov_e:OnIntervalThink()
-	if self:GetParent():HasModifier("modifier_dvoreckov_qqw") then
-		self.damage = self.damage_sss
-		self.dmg = self.dmg_sss
-	else
-		self.damage = self:GetAbility():GetSpecialValueFor( "bonus_damage_per_instance" )
-		self.dmg = self:GetAbility():GetSpecialValueFor( "dmg" )
-	end
+	self:OnCreated()
 end
 
 function modifier_dvoreckov_e:DeclareFunctions()
@@ -248,11 +196,11 @@ function modifier_dvoreckov_e:DeclareFunctions()
 end
 
 function modifier_dvoreckov_e:GetModifierPreAttack_BonusDamage()
-	return self.damage
+	return self.damage * GetActiveOrbMultiplier(self)
 end
 
 function modifier_dvoreckov_e:GetModifierSpellAmplify_Percentage()
-	return self.dmg
+	return self.dmg * GetActiveOrbMultiplier(self)
 end
 
 LinkLuaModifier( "modifier_dvoreckov_r", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
@@ -573,6 +521,7 @@ function orb_manager:Add( modifier, particle )
     end
 	if modifier:GetCaster().invoked_orbs_particle[1] ~= nil then
         ParticleManager:DestroyParticle(modifier:GetCaster().invoked_orbs_particle[1], false)
+        ParticleManager:ReleaseParticleIndex(modifier:GetCaster().invoked_orbs_particle[1])
         modifier:GetCaster().invoked_orbs_particle[1] = nil
     end
 
@@ -603,7 +552,7 @@ end
 function orb_manager:GetInvokedAbility()
 	local key = ""
 	for i=1,string.len(self.orb_order) do
-		k = string.sub(self.orb_order,i,i)
+		local k = string.sub(self.orb_order,i,i)
 
 		if self.status[k] then 
 			for i=1,self.status[k].instances do
@@ -730,7 +679,7 @@ end
 function ability_manager:GetValueQuas( ability, caster, value )
     local quas = caster:FindAbilityByName( "dvoreckov_q" )
     if quas then
-        local level = quas:GetLevel() - 1
+        local level = math.max(0, quas:GetLevel() - 1)
         return ability:GetLevelSpecialValueFor( value, level )
     end
     return 0
@@ -739,7 +688,7 @@ end
 function ability_manager:GetValueWex(ability, caster, value)
     local wex = caster:FindAbilityByName( "dvoreckov_w" )
     if wex then
-        local level = wex:GetLevel() - 1
+        local level = math.max(0, wex:GetLevel() - 1)
         return ability:GetLevelSpecialValueFor( value, level )
     end
     return 0
@@ -748,7 +697,7 @@ end
 function ability_manager:GetValueExort( ability, caster, value )
     local exort = caster:FindAbilityByName( "dvoreckov_e" )
     if exort then
-        local level = exort:GetLevel() - 1
+        local level = math.max(0, exort:GetLevel() - 1)
         return ability:GetLevelSpecialValueFor( value, level )
     end
     return 0
@@ -759,13 +708,12 @@ LinkLuaModifier( "modifier_dvoreckov_qqq", "heroes/dvoreckov/dvoreckov_abilities
 LinkLuaModifier( "modifier_dvoreckov_qqq_shard", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_dvoreckov_qqq_manaempty_marker", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
 
-
 function dvoreckov_qqq:Precache(context)
 	PrecacheResource("particle", "particles/units/heroes/hero_lion/lion_spell_mana_drain.vpcf", context)
 end
 
-dvoreckov_qqq.modifiers = {}
 function dvoreckov_qqq:OnSpellStart()
+	self.modifiers = self.modifiers or {}
 	local caster = self:GetCaster()
 	local target = self:GetCursorTarget()
 	if target:TriggerSpellAbsorb(self) then
@@ -777,7 +725,7 @@ function dvoreckov_qqq:OnSpellStart()
 	if shard then
 		caster:AddNewModifier(caster, self, "modifier_dvoreckov_qqq_shard", { duration = duration })
 	end
-	self.modifiers[modifier] = true
+	if IsValid(modifier) then self.modifiers[modifier] = true end
 	EmitSoundOn("hehe", caster)
 
 	if shard then
@@ -786,7 +734,7 @@ function dvoreckov_qqq:OnSpellStart()
 		for _, additional_target in pairs(additional_targets) do
 			if additional_target ~= target then
 				local additional_modifier = additional_target:AddNewModifier(caster, self, "modifier_dvoreckov_qqq", { duration = duration })
-				self.modifiers[additional_modifier] = true
+				if IsValid(additional_modifier) then self.modifiers[additional_modifier] = true end
 				count = count + 1
 				if count >= 2 then
 					break
@@ -798,11 +746,8 @@ end
 
 function dvoreckov_qqq:Unregister( modifier )
 	self.modifiers[modifier] = nil
-	local counter = 0
-	for modifier,_ in pairs(self.modifiers) do
-		if not modifier:IsNull() then
-			counter = counter+1
-		end
+	if not next(self.modifiers) and IsValid(self:GetCaster()) then
+		self:GetCaster():RemoveModifierByName("modifier_dvoreckov_qqq_shard")
 	end
 end
 
@@ -887,10 +832,7 @@ end
 
 function modifier_dvoreckov_qqq:OnDestroy()
 	if not IsServer() then return end
-	if self:GetCaster():HasModifier("modifier_dvoreckov_qqq_shard") then
-		self:GetCaster():RemoveModifierByName("modifier_dvoreckov_qqq_shard")
-	end
-	if not self.forceDestroy then
+	if IsValid(self:GetAbility()) then
 		self:GetAbility():Unregister( self )
 	end
 	if self.parent:IsIllusion() then
@@ -909,6 +851,7 @@ function modifier_dvoreckov_qqq:GetModifierMoveSpeedBonus_Percentage()
 end
 
 function modifier_dvoreckov_qqq:OnIntervalThink()
+    if not IsValid(self:GetCaster(), self:GetAbility()) then self:Destroy(); return end
     if self.parent:IsMagicImmune() or self.parent:IsInvulnerable() or self.parent:IsIllusion() then
         self:Destroy()
         return
@@ -1011,6 +954,42 @@ modifier_dvoreckov_qqw = class({})
 function modifier_dvoreckov_qqw:IsHidden() return false end
 function modifier_dvoreckov_qqw:IsDebuff() return false end
 function modifier_dvoreckov_qqw:IsPurgable() return false end
+
+function modifier_dvoreckov_qqw:OnCreated()
+	if not IsServer() then return end
+	self.cooldown_bonus = self:GetAbility():GetSpecialValueFor("cooldown_multiplier") - 1
+	self.last_cooldown_tick = GameRules:GetGameTime()
+	self:StartIntervalThink(0.03)
+end
+
+function modifier_dvoreckov_qqw:OnRefresh()
+	if not IsServer() then return end
+	self:OnIntervalThink()
+	self.cooldown_bonus = self:GetAbility():GetSpecialValueFor("cooldown_multiplier") - 1
+end
+
+function modifier_dvoreckov_qqw:OnIntervalThink()
+	if not IsServer() or not self.cooldown_bonus then return end
+	local now = GameRules:GetGameTime()
+	local elapsed = math.max(0, now - self.last_cooldown_tick)
+	self.last_cooldown_tick = now
+	if elapsed <= 0 then return end
+	local parent = self:GetParent()
+	if not IsValid(parent) then return end
+	for i = 0, parent:GetAbilityCount() - 1 do
+		local ab = parent:GetAbilityByIndex(i)
+		if IsValid(ab) and not ab:IsItem() and ab:GetCooldownTimeRemaining() > 0 then
+			local cycle = Cooldowns:GetState(ab)
+			local active_time = cycle and cycle.startedAt and math.min(elapsed, math.max(0, now - cycle.startedAt)) or elapsed
+			Cooldowns:ReduceRemaining(ab, active_time * self.cooldown_bonus)
+		end
+	end
+end
+
+function modifier_dvoreckov_qqw:OnDestroy()
+	if not IsServer() then return end
+	self:OnIntervalThink()
+end
 
 function modifier_dvoreckov_qqw:DeclareFunctions()
 	return {
@@ -1650,6 +1629,11 @@ function modifier_dvoreckov_www_aura_thinker:GetAuraSearchTeam() return DOTA_UNI
 function modifier_dvoreckov_www_aura_thinker:GetAuraSearchType() return DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC end
 function modifier_dvoreckov_www_aura_thinker:GetAuraSearchFlags() return DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES end
 
+function modifier_dvoreckov_www_aura_thinker:OnDestroy()
+    if not IsServer() then return end
+    UTIL_Remove(self:GetParent())
+end
+
 
 modifier_dvoreckov_www_aura_pull = class({})
 
@@ -1888,7 +1872,7 @@ function modifier_dvoreckov_qww:OnCreated()
 		damage = ability_manager:GetValueQuas( self:GetAbility(), self:GetCaster(), "burn_damage" )
 	end
 	if not IsServer() then return end
-	self.damageTable = { victim = self:GetParent(), attacker = self:GetCaster(), damage = damage, damage_type = self:GetAbility():GetAbilityDamageType(), ability = self }
+	self.damageTable = { victim = self:GetParent(), attacker = self:GetCaster(), damage = damage, damage_type = self:GetAbility():GetAbilityDamageType(), ability = self:GetAbility() }
 	self:StartIntervalThink( 0.5 )
 end
 
@@ -1929,7 +1913,6 @@ end
 dvoreckov_wwe = class({})
 LinkLuaModifier( "modifier_dvoreckov_wwe", "heroes/dvoreckov/dvoreckov_abilities", LUA_MODIFIER_MOTION_NONE )
 
-
 function dvoreckov_wwe:Precache( context )
 	PrecacheResource( "particle", "particles/units/heroes/hero_pudge/pudge_rot_recipient.vpcf", context )
 	PrecacheResource( "particle", "particles/econ/items/pudge/pudge_immortal_arm/pudge_immortal_arm_rot.vpcf", context )
@@ -1940,10 +1923,6 @@ function dvoreckov_wwe:ProcsMagicStick() return false end
 function dvoreckov_wwe:OnToggle()
 	if self:GetToggleState() then
 		self:GetCaster():AddNewModifier( self:GetCaster(), self, "modifier_dvoreckov_wwe", nil )
-
-		if not self:GetCaster():IsChanneling() then
-			self:GetCaster():StartGesture( ACT_DOTA_CAST_ABILITY_ROT )
-		end
 	else
 		local hRotBuff = self:GetCaster():FindModifierByName( "modifier_dvoreckov_wwe" )
 		if hRotBuff ~= nil then
@@ -1967,17 +1946,17 @@ function modifier_dvoreckov_wwe:OnCreated()
 	self.parent = self:GetParent()
     if self:GetCaster():GetUnitName() == "npc_dota_hero_invoker" then
 		self.rot_slow = ability_manager:GetValueExort(self:GetAbility(), self:GetCaster(), "rot_slow")
-		self.rot_damage = ability_manager:GetValueWex(self:GetAbility(), self:GetCaster(), "rot_damaged")
+		self.rot_damage = ability_manager:GetValueWex(self:GetAbility(), self:GetCaster(), "rot_damage")
 	else
 		self.rot_slow = -21
-		self.rot_damage = 40
+		self.rot_damage = 100
 	end
-	self.manacost = self:GetAbility():GetSpecialValueFor( "mana_cost_per_secondd" )
+	self.mana_cost_per_second = self:GetAbility():GetSpecialValueFor("mana_cost_per_second")
+	self.maxhealth_dmg = self:GetAbility():GetSpecialValueFor("maxhealth_dmg")
 	self.rot_tick = self:GetAbility():GetSpecialValueFor( "rot_tick" )
-	self.manacost = self.manacost * self.parent:GetMaxMana() * 0.01
 	if IsServer() then
 		if self.parent == self:GetCaster() then
-			self:Burn()
+			if not self:Burn() then return end
 			EmitSoundOn( "rotik", self:GetCaster() )
 			local nFXIndex = ParticleManager:CreateParticle( "particles/econ/items/pudge/pudge_immortal_arm/pudge_immortal_arm_rot.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent )
 			ParticleManager:SetParticleControl( nFXIndex, 1, Vector( self.rot_radius, 1, self.rot_radius ) )
@@ -2015,9 +1994,7 @@ function modifier_dvoreckov_wwe:OnIntervalThink()
 		if self.parent ~= self:GetCaster() then
 		    return 0
 	    end
-		local flDamagePerTick = self.rot_tick * self.rot_damage
-		local mana = self.parent:GetMana()
-	    if mana < self.manacost or (self.parent:GetAbilityByIndex( 3 ) ~= self:GetAbility() and self.parent:GetAbilityByIndex( 4 ) ~= self:GetAbility()) then
+	    if self.parent:GetAbilityByIndex( 3 ) ~= self:GetAbility() and self.parent:GetAbilityByIndex( 4 ) ~= self:GetAbility() then
 		    if self:GetAbility():GetToggleState() then
 		    	self:GetAbility():ToggleAbility()
 		    end
@@ -2029,7 +2006,12 @@ end
 
 function modifier_dvoreckov_wwe:Burn()
 	if self.parent ~= self:GetCaster() then return end
-	self.parent:SpendMana( self.manacost, self:GetAbility() )
+	local manacost = self.mana_cost_per_second * self.parent:GetMaxMana() * 0.01 * self.rot_tick
+	if self.parent:GetMana() < manacost then
+		if self:GetAbility():GetToggleState() then self:GetAbility():ToggleAbility() end
+		return false
+	end
+	self.parent:SpendMana(manacost, self:GetAbility())
 	local enemies = FindUnitsInRadius(
 		self.parent:GetTeamNumber(), self.parent:GetAbsOrigin(), nil,
 		self.rot_radius, DOTA_UNIT_TARGET_TEAM_ENEMY,
@@ -2037,9 +2019,10 @@ function modifier_dvoreckov_wwe:Burn()
 		0, 0, false
 	)
 	for _,enemy in pairs(enemies) do
-		self.dmg = self.rot_damage + enemy:GetMaxHealth() * 0.004
-		ApplyDamage( { victim = enemy, attacker = self.parent, damage = self.dmg, damage_type = self:GetAbility():GetAbilityDamageType(), ability = self:GetAbility() } )
+		local damage = (self.rot_damage + enemy:GetMaxHealth() * self.maxhealth_dmg * 0.01) * self.rot_tick
+		ApplyDamage( { victim = enemy, attacker = self.parent, damage = damage, damage_type = self:GetAbility():GetAbilityDamageType(), ability = self:GetAbility() } )
 	end
+	return true
 end
 
 dvoreckov_eee = class({})
@@ -2220,6 +2203,7 @@ function modifier_dvoreckov_eee:DeclareFunctions()
 end
 
 function modifier_dvoreckov_eee:OnAttack( params )
+	if not IsServer() then return end
 	if params.attacker~=self:GetParent() then return end
 	if self:GetStackCount()<=0 then return end
 	self.records[params.record] = true
@@ -2230,6 +2214,7 @@ function modifier_dvoreckov_eee:OnAttack( params )
 end
 
 function modifier_dvoreckov_eee:OnAttackLanded( params )
+	if not IsServer() or params.attacker ~= self:GetParent() then return end
 	if self.records[params.record] then
 		params.target:AddNewModifier(self:GetParent(), self.ability, "modifier_dvoreckov_eee_debuff", { duration = self.slow * (1 - params.target:GetStatusResistance()) })
 		EmitSoundOn( "Hero_Snapfire.ExplosiveShellsBuff.Target", params.target )
@@ -2238,6 +2223,7 @@ function modifier_dvoreckov_eee:OnAttackLanded( params )
 end
 
 function modifier_dvoreckov_eee:OnAttackRecordDestroy( params )
+	if not IsServer() or params.attacker ~= self:GetParent() then return end
 	if self.records[params.record] then
 		self.records[params.record] = nil
 		if next(self.records)==nil and self:GetStackCount()<=0 then
@@ -2354,14 +2340,16 @@ function dvoreckov_qee:OnSpellStart()
 	end
 	local speed = self:GetSpecialValueFor( "wave_speed" )
 	local width = self:GetSpecialValueFor( "wave_width" )
-	local projectile_name = "particles/econ/items/drow/drow_arcana/drow_arcana_silence_wave.vpcf"
 	local projectile_distance = self:GetCastRange( point, nil )
 	local projectile_direction = point-caster:GetAbsOrigin()
 	projectile_direction.z = 0
 	projectile_direction = projectile_direction:Normalized()
 	local xx = projectile_direction.x
 	local yy = projectile_direction.y
-	tartar = {}
+	self.qeeCasts = self.qeeCasts or {}
+	self.qeeCastID = (self.qeeCastID or 0) + 1
+	local castID = self.qeeCastID
+	self.qeeCasts[castID] = { targets = {}, remaining = caster:HasTalent("special_bonus_unique_dvoreckov_7") and 8 or 1 }
 	local function MakeProjectile(dir)
 		return {
 			Source = caster,
@@ -2371,12 +2359,13 @@ function dvoreckov_qee:OnSpellStart()
 			iUnitTargetTeam = DOTA_UNIT_TARGET_TEAM_ENEMY,
 			iUnitTargetFlags = DOTA_UNIT_TARGET_FLAG_NONE,
 			iUnitTargetType = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-			EffectName = projectile_name,
+			EffectName = "particles/econ/items/drow/drow_arcana/drow_arcana_silence_wave.vpcf",
 			fDistance = projectile_distance,
 			fStartRadius = width,
 			fEndRadius = width,
 			vVelocity = dir * speed,
 			ExtraData = {
+				cast_id = castID,
 				x = caster:GetAbsOrigin().x,
 				y = caster:GetAbsOrigin().y,
 			}
@@ -2421,12 +2410,18 @@ function dvoreckov_qee:OnSpellStart()
     end
 	EmitSoundOn( "ebalo", caster )
 end
-tartar = {}
+
 function dvoreckov_qee:OnProjectileHit_ExtraData( target, location, data )
-	for _,v in ipairs(tartar) do  
-		if v == target then return end
+	local castID = tonumber(data.cast_id)
+	local cast = self.qeeCasts and self.qeeCasts[castID]
+	if not cast then return end
+	if not target then
+		cast.remaining = cast.remaining - 1
+		if cast.remaining <= 0 then self.qeeCasts[castID] = nil end
+		return
 	end
-	if not target then return end
+	if cast.targets[target] then return end
+	cast.targets[target] = true
 	local silence = 0
 	local damage = 0
 	if self:GetCaster():GetUnitName() == "npc_dota_hero_invoker" then
@@ -2442,7 +2437,7 @@ function dvoreckov_qee:OnProjectileHit_ExtraData( target, location, data )
 	vec.z = 0
 	local distance = vec:Length2D()
 	distance = (1-distance/self:GetCastRange( Vector(0,0,0), nil ))*max_dist
-	if max_dist<0 then distance = 0 end
+	distance = math.max(0, distance)
 	vec = vec:Normalized()
 	target:AddNewModifier(
 		self:GetCaster(),
@@ -2460,7 +2455,6 @@ function dvoreckov_qee:OnProjectileHit_ExtraData( target, location, data )
 	end
 	target:AddNewModifier(self:GetCaster(), self, "modifier_generic_silenced_lua", { duration = silence })
 	ApplyDamage({victim = target, attacker = self:GetCaster(), damage = damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = self})
-	table.insert(tartar, target)
 	self:PlayEffects( target )
 end
 
@@ -2478,12 +2472,20 @@ function dvoreckov_wee:Precache(context)
 end
 
 function dvoreckov_wee:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
+	local health = caster:GetHealth()
+	local max_health = caster:GetMaxHealth()
 	if not global_sounds_muted then
 		caster:EmitSound("pubg")
 	end
 	caster:StartGesture(ACT_DOTA_SPAWN)
 	caster:AddNewModifier(caster, self, "modifier_dvoreckov_wee", {duration = self:GetSpecialValueFor("duration")})
+	local gained_health = caster:GetMaxHealth() - max_health
+	if gained_health > 0 then
+		caster:SetHealth(health)
+		caster:HealWithParams(gained_health, self, false, true, caster, false)
+	end
 	local p = ParticleManager:CreateParticle("particles/units/heroes/hero_dragon_knight/dragon_knight_transform_green.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
 	ParticleManager:ReleaseParticleIndex(p)
 end
@@ -2497,19 +2499,67 @@ end
 function modifier_dvoreckov_wee:OnCreated()
 	if self:GetCaster():GetUnitName() == "npc_dota_hero_invoker" then
 		self.str_percentage = ability_manager:GetValueExort(self:GetAbility(), self:GetCaster(), "str_percentage")
-		self.duration       = ability_manager:GetValueWex(self:GetAbility(), self:GetCaster(), "duration")
 	else
 		self.str_percentage = 70
-		self.duration       = 15
 	end
+	self.lifesteal = ability_manager:GetValueWex(self:GetAbility(), self:GetCaster(), "lifesteal_pct")
+	if not self:GetCaster():FindAbilityByName("dvoreckov_w") then
+		self.lifesteal = self:GetAbility():GetSpecialValueFor("lifesteal_pct")
+	end
+	self.strength = self.strength or 0
 	if not IsServer() then return end
+	self:SetHasCustomTransmitterData(true)
+	self:OnIntervalThink()
 	self:StartIntervalThink(0.5)
 end
 
+function modifier_dvoreckov_wee:OnRefresh()
+	self:OnCreated()
+end
+
 function modifier_dvoreckov_wee:OnIntervalThink()
-	self.strength   = 0
-	self.strength   = self:GetParent():GetStrength() * self.str_percentage * 0.01
+	if not IsServer() then return end
+	local base_strength = self:GetParent():GetStrength() - self.strength
+	self.strength = base_strength * self.str_percentage * 0.01
 	self:GetParent():CalculateStatBonus(true)
+	self:SendBuffRefreshToClients()
+end
+
+function modifier_dvoreckov_wee:AddCustomTransmitterData()
+	return { strength = self.strength }
+end
+
+function modifier_dvoreckov_wee:HandleCustomTransmitterData(data)
+	self.strength = data.strength
+end
+
+function modifier_dvoreckov_wee:OnTakeDamage(params)
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	local target = params.unit
+	local ability = self:GetAbility()
+	if params.attacker ~= parent or not IsValid(target, ability) or parent:IsIllusion() then return end
+	if target == parent or target:GetTeamNumber() == parent:GetTeamNumber() then return end
+	if target:IsBuilding() or target:IsWard() or target:IsOther() or params.damage <= 0 then return end
+	local flags = params.damage_flags or 0
+	if bit.band(flags, DOTA_DAMAGE_FLAG_REFLECTION) ~= 0 then return end
+	local spell = params.inflictor ~= nil
+	if spell and bit.band(flags, DOTA_DAMAGE_FLAG_NO_SPELL_LIFESTEAL) ~= 0 then return end
+	local heal = params.damage * self.lifesteal * 0.01
+	if spell then
+		local bonus = 0
+		for _, mod in pairs(parent:FindAllModifiers()) do
+			if mod.GetModifierSpellLifestealRegenAmplify_Percentage then
+				bonus = bonus + (mod:GetModifierSpellLifestealRegenAmplify_Percentage() or 0)
+			end
+		end
+		heal = heal * (1 + bonus * 0.01)
+	elseif target:IsCreep() then
+		heal = heal * 0.6
+	end
+	if heal > 0 then
+		parent:HealWithParams(heal, ability, not spell, true, parent, spell)
+	end
 end
 
 function modifier_dvoreckov_wee:OnDestroy()
@@ -2522,6 +2572,7 @@ function modifier_dvoreckov_wee:DeclareFunctions()
 		MODIFIER_PROPERTY_STATS_STRENGTH_BONUS,
 		MODIFIER_PROPERTY_MODEL_CHANGE,
 		MODIFIER_PROPERTY_TOOLTIP,
+		MODIFIER_EVENT_ON_TAKEDAMAGE,
 		MODIFIER_EVENT_ON_DEATH
 	}
 end
@@ -2535,7 +2586,7 @@ function modifier_dvoreckov_wee:GetModifierBonusStats_Strength()
 end
 
 function modifier_dvoreckov_wee:GetModifierModelChange()
-	return "models/heroes/undying/undying_flesh_golem.vmdl"
+	return "models/dvoreckov/flesh_golem/flesh_golem.vmdl"
 end
 
 function modifier_dvoreckov_wee:OnDeath(keys)
@@ -2587,7 +2638,8 @@ end
 
 function dvoreckov_qwe:OnSpellStart()
     if IsServer() then
-        ParticleManager:DestroyParticle(self.nPreviewFX, false)
+        StopSoundOn("pubg", self:GetCaster())
+        self:OnAbilityPhaseInterrupted()
         EmitSoundOn("vpis", self:GetCaster())
         self.lastExplosionTime = GameRules:GetGameTime()
         self.effect_radius = self:GetSpecialValueFor("effect_radius")
@@ -2595,6 +2647,15 @@ function dvoreckov_qwe:OnSpellStart()
         if self:GetCaster():HasScepter() then
             self:GetCaster():AddNewModifier(self:GetCaster(), self, "modifier_dvoreckov_qwe_nonchanneled", {duration = self:GetSpecialValueFor("channel_duration")})
         end
+    end
+end
+
+function dvoreckov_qwe:OnAbilityPhaseInterrupted()
+    if not IsServer() then return end
+    if self.nPreviewFX then
+        ParticleManager:DestroyParticle(self.nPreviewFX, false)
+        ParticleManager:ReleaseParticleIndex(self.nPreviewFX)
+        self.nPreviewFX = nil
     end
 end
 
@@ -2638,6 +2699,7 @@ function dvoreckov_qwe:HandleExplosionEffects()
                 local nFXIndex = ParticleManager:CreateParticle( "particles/units/heroes/hero_huskar/huskar_inner_fire.vpcf", PATTACH_CUSTOMORIGIN, self:GetCaster() )
 				ParticleManager:SetParticleControl( nFXIndex, 0, self:GetCaster():GetAbsOrigin() )
 				ParticleManager:SetParticleControl( nFXIndex, 1, Vector ( self:GetSpecialValueFor("radius")+100, self:GetSpecialValueFor("radius")+100, self:GetSpecialValueFor("radius")+100 ) )
+                ParticleManager:ReleaseParticleIndex(nFXIndex)
             end
         end
         local vPos = self:GetCaster():GetAbsOrigin() + RandomVector(RandomInt(50, self.effect_radius))
@@ -2681,8 +2743,9 @@ end
 
 function modifier_dvoreckov_qwe_nonchanneled:OnIntervalThink()
     if IsServer() then
-		if self:GetCaster():IsStunned() or self:GetCaster():IsSilenced() then
+		if not IsValid(self.ability, self:GetCaster()) or self:GetCaster():IsStunned() or self:GetCaster():IsSilenced() then
 			self:Destroy()
+			return
 		end
         self.ability:HandleExplosionEffects()
     end
@@ -2700,7 +2763,7 @@ function modifier_dvoreckov_qwe:OnCreated()
 	if IsServer() then
 		self.delay = self:GetAbility():GetSpecialValueFor( "delay" )
 		self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-		ability_level = math.floor(self:GetCaster():GetLevel() / 3) - 1
+		local ability_level = math.max(0, math.floor(self:GetCaster():GetLevel() / 3) - 1)
 		self.blast_damage = self:GetAbility():GetLevelSpecialValueFor("blast_damage", ability_level)
 		self.damageInfo = { attacker = self:GetCaster(), damage = self.blast_damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = self:GetAbility() }
 		

@@ -81,7 +81,7 @@ function modifier_item_shemelis_movement_damage:OnCreated()
     local caster = self:GetCaster()
 	local duration = self:GetAbility():GetSpecialValueFor("duration")
     parent:AddNewModifier(caster, self:GetAbility(), "modifier_item_shemelis_debuff", { duration = duration * (1 - parent:GetStatusResistance()) })
-    local hit_blood = ParticleManager:CreateParticle("particles/shemelis_slash.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local hit_blood = ParticleManager:CreateParticle("particles/common/attacks/shemelis_slash.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(hit_blood, 0, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(hit_blood)
     caster:PerformAttack(parent, true, true, true, true, false, false, true)
@@ -125,7 +125,7 @@ function modifier_item_shemelis:DeclareFunctions()
         MODIFIER_PROPERTY_STATS_INTELLECT_BONUS,
         MODIFIER_PROPERTY_PREATTACK_BONUS_DAMAGE,
         MODIFIER_PROPERTY_EVASION_CONSTANT,
-        MODIFIER_PROPERTY_ATTACKSPEED_PERCENTAGE,
+        MODIFIER_PROPERTY_ATTACKSPEED_BONUS_CONSTANT,
         MODIFIER_EVENT_ON_ATTACK_LANDED,
     }
 end
@@ -150,41 +150,38 @@ function modifier_item_shemelis:GetModifierEvasion_Constant()
     return self:GetAbility():GetSpecialValueFor('ev')
 end
 
-function modifier_item_shemelis:GetModifierAttackSpeedPercentage()
+function modifier_item_shemelis:GetModifierAttackSpeedBonus_Constant()
     if not self:GetAbility() then return end
     return self:GetAbility():GetSpecialValueFor('attack')
 end
 
 function modifier_item_shemelis:OnAttackLanded(params)
-	if params.attacker ~= self:GetParent() then return end
+	if not IsServer() then return end
+	local attacker = self:GetParent()
+	if params.attacker ~= attacker then return end
 	if params.target:IsWard() then return end
 	if params.target:IsMagicImmune() then return end
-    if self:GetParent():IsIllusion() then return end
-	if self:GetParent():FindAllModifiersByName("modifier_item_shemelis")[1] ~= self then return end
-	
-    local target = params.target
+	if attacker:FindAllModifiersByName("modifier_item_shemelis")[1] ~= self then return end
+	local ability = self:GetAbility()
+	if not IsValid(ability) then return end
+	local manaBurn = ability:GetSpecialValueFor("mana_per_hit")
+	if manaBurn <= 0 then return end
+	local target = params.target
 
 	local manaburn_pfx = ParticleManager:CreateParticle("particles/generic_gameplay/generic_manaburn.vpcf", PATTACH_ABSORIGIN_FOLLOW, target)
 	ParticleManager:SetParticleControl(manaburn_pfx, 0, target:GetAbsOrigin() )
 	ParticleManager:ReleaseParticleIndex(manaburn_pfx)
 
-	local manaBurn = self:GetAbility():GetSpecialValueFor("mana_per_hit")
-	local manaDamage = self:GetAbility():GetSpecialValueFor("damage_per_burn")
-
-	local damageTable = {}
-	damageTable.attacker = self:GetParent()
-	damageTable.victim = target
-	damageTable.damage_type = DAMAGE_TYPE_PHYSICAL
-	damageTable.ability = self:GetAbility()
-
-	if(target:GetMana() >= manaBurn) then
-		damageTable.damage = manaBurn * manaDamage
-	else
-		damageTable.damage = target:GetMana() * manaDamage
-	end
-    target:Script_ReduceMana(manaBurn, self:GetAbility())
-    
-	ApplyDamage(damageTable)
+	local burned = math.min(target:GetMana(), manaBurn)
+	target:Script_ReduceMana(manaBurn, ability)
+	if attacker:IsIllusion() then return end
+	ApplyDamage({
+		attacker = attacker,
+		victim = target,
+		damage_type = DAMAGE_TYPE_PHYSICAL,
+		ability = ability,
+		damage = burned * ability:GetSpecialValueFor("damage_per_burn"),
+	})
 end
 
 modifier_item_shemelis_movement_listener = class({})

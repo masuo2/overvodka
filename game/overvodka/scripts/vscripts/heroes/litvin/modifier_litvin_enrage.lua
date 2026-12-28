@@ -11,11 +11,15 @@ function modifier_litvin_enrage:IsPurgable()
 end
 
 function modifier_litvin_enrage:OnCreated( kv )
-	self.damage_reduction = self:GetAbility():GetSpecialValueFor("damage_reduction")
+	local ability = self:GetAbility()
+	self.damage_reduction = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("damage_reduction") or 0
 end
 
 function modifier_litvin_enrage:OnRefresh( kv )
-	self.damage_reduction = self:GetAbility():GetSpecialValueFor("damage_reduction")
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.damage_reduction = ability:GetSpecialValueFor("damage_reduction")
+	end
 end
 
 function modifier_litvin_enrage:DeclareFunctions()
@@ -26,7 +30,7 @@ function modifier_litvin_enrage:DeclareFunctions()
 end
 
 function modifier_litvin_enrage:GetModifierIncomingDamage_Percentage( params )
-	return -self.damage_reduction
+	return -(self.damage_reduction or 0)
 end
 
 function modifier_litvin_enrage:GetModifierModelScale( params )

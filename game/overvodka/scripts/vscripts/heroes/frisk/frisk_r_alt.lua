@@ -4,13 +4,15 @@ frisk_r_alt = class({})
 
 function frisk_r_alt:Precache(ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_omniknight/omniknight_repel_buff.vpcf", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/frisk_sounds.vsndevts", ctx)
 end
 
 function frisk_r_alt:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
     local target = self:GetCursorTarget()
-    if not target or target:IsNull() then return end
+    if not caster or caster:IsNull() then return end
+    if not target or target:IsNull() or not target:IsAlive() then return end
 
     local debuff_count = 0
     for _,m in pairs(target:FindAllModifiers() or {}) do
@@ -35,24 +37,47 @@ function modifier_frisk_r_alt_buff:IsBuff()     return true  end
 
 function modifier_frisk_r_alt_buff:OnCreated(kv)
     local ability = self:GetAbility()
-    self.debuffs = (kv and kv.debuffs) or 0
+    local valid_ability = ability and not ability:IsNull()
+    self.debuffs = tonumber(kv and kv.debuffs) or 0
 
-    if kv and kv.override == 1 then
+    if kv and tonumber(kv.override) == 1 then
         self.magic_res   = tonumber(kv.magic_res) or 60
         local base_str   = tonumber(kv.base_str)  or 0
         local base_regen = tonumber(kv.base_reg)  or 0
         local per_eff    = tonumber(kv.per_eff)   or 0
         self.bonus_str   = base_str   + per_eff * self.debuffs
         self.bonus_regen = base_regen + per_eff * self.debuffs
-        return
+    else
+        self.magic_res = (valid_ability and ability:GetSpecialValueFor("magic_resist_pct")) or 60
+        local base_str   = (valid_ability and ability:GetSpecialValueFor("bonus_str"))     or 0
+        local base_regen = (valid_ability and ability:GetSpecialValueFor("bonus_hpregen")) or 0
+        local per_eff    = (valid_ability and ability:GetSpecialValueFor("bonus_per_effect")) or 0
+        self.bonus_str   = base_str   + per_eff * self.debuffs
+        self.bonus_regen = base_regen + per_eff * self.debuffs
     end
 
-    self.magic_res = (ability and ability:GetSpecialValueFor("magic_resist_pct")) or 60
-    local base_str   = (ability and ability:GetSpecialValueFor("bonus_str"))     or 0
-    local base_regen = (ability and ability:GetSpecialValueFor("bonus_hpregen")) or 0
-    local per_eff    = (ability and ability:GetSpecialValueFor("bonus_per_effect")) or 0
-    self.bonus_str   = base_str   + per_eff * self.debuffs
-    self.bonus_regen = base_regen + per_eff * self.debuffs
+    if IsServer() then
+        self:SetHasCustomTransmitterData(true)
+        self:SendBuffRefreshToClients()
+    end
+end
+
+function modifier_frisk_r_alt_buff:OnRefresh(kv)
+    self:OnCreated(kv)
+end
+
+function modifier_frisk_r_alt_buff:AddCustomTransmitterData()
+    self._txData = self._txData or {}
+    self._txData.magic_res   = self.magic_res or 60
+    self._txData.bonus_str   = self.bonus_str or 0
+    self._txData.bonus_regen = self.bonus_regen or 0
+    return self._txData
+end
+
+function modifier_frisk_r_alt_buff:HandleCustomTransmitterData(data)
+    self.magic_res   = data.magic_res
+    self.bonus_str   = data.bonus_str
+    self.bonus_regen = data.bonus_regen
 end
 
 function modifier_frisk_r_alt_buff:DeclareFunctions()

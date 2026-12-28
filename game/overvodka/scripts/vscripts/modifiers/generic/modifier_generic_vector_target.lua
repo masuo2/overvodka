@@ -13,9 +13,13 @@ function modifier_generic_vector_target:GetAttributes()
 end
 
 function modifier_generic_vector_target:OnOrder( params )
-	if params.unit~=self:GetParent() then return end
+	if not IsServer() then return end
+	if not params or params.unit~=self:GetParent() then return end
 
 	if params.order_type==DOTA_UNIT_ORDER_VECTOR_TARGET_POSITION then
-		self:GetAbility().vector_position = params.new_pos
+		local ability = self:GetAbility()
+		if ability and not ability:IsNull() then
+			ability.vector_position = params.new_pos
+		end
 	end
 end

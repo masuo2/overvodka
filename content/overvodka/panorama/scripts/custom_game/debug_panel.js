@@ -1,6 +1,7 @@
 var Utils = GameUI.CustomUIConfig().Utils;
 var Constants = GameUI.CustomUIConfig().Constants;
 var DebugPanelWindow = {};
+var DebugFacetRequest = null;
 const LocalPID = Players.GetLocalPlayer()
 $.Msg("Initialize debug panel")
 
@@ -151,6 +152,73 @@ function SpawnBot(){
 	GameEvents.SendCustomGameEventToServer("debug_panel_create_bot", {team:team});
 	Game.EmitSound( "UI.Button.Pressed" );
 }
+
+function CloseDebugFacetPicker() {
+	const hadRequest = DebugFacetRequest !== null;
+	DebugFacetRequest = null;
+	$("#DebugFacetPicker").RemoveClass("IsOpen");
+	$("#DebugFacetButtons").RemoveAndDeleteChildren();
+	$("#DebugFacetHeroName").text = "";
+	$.DispatchEvent("DOTAHideTextTooltip");
+	if (hadRequest) { $.DispatchEvent("DropInputFocus"); }
+}
+
+function PositionDebugFacetPicker(request) {
+	if (DebugFacetRequest !== request) { return; }
+	const root = $("#DebugPanelRoot");
+	const controls = $("#DebugControls");
+	const anchor = $(request.action === "hero" ? "#SpawnHeroButton" : "#DebugCreateBotButton");
+	const picker = $("#DebugFacetPicker");
+	const origin = root.GetPositionWithinWindow();
+	const controlsPosition = controls.GetPositionWithinWindow();
+	const anchorPosition = anchor.GetPositionWithinWindow();
+	const scaleX = root.actualuiscale_x || 1;
+	const scaleY = root.actualuiscale_y || 1;
+	const width = (picker.actuallayoutwidth || 300 * scaleX) / scaleX;
+	const height = (picker.actuallayoutheight || 230 * scaleY) / scaleY;
+	const screenWidth = root.actuallayoutwidth / scaleX;
+	const screenHeight = root.actuallayoutheight / scaleY;
+	const controlsX = (controlsPosition.x - origin.x) / scaleX;
+	const controlsWidth = controls.actuallayoutwidth / scaleX;
+	const rightSide = controlsX + controlsWidth / 2 > screenWidth / 2;
+	const x = rightSide ? controlsX - width - 10 : controlsX + controlsWidth + 10;
+	const y = (anchorPosition.y - origin.y) / scaleY;
+	picker.style.position = Math.max(8, Math.min(x, screenWidth - width - 8)) + "px " +
+		Math.max(8, Math.min(y, screenHeight - height - 8)) + "px 0px";
+}
+
+function ShowDebugFacetPicker(request) {
+	if ($("#DebugPanelRoot").BHasClass("Minimized")) {
+		CloseDebugFacetPicker();
+		return;
+	}
+	const catalog = CustomNetTables.GetTableValue("overvodka_facets", request.hero_name);
+	if (!catalog || !Number(catalog.count)) { CloseDebugFacetPicker(); return; }
+	HideAllAdditionalPanels();
+	$("#DebugFacetHeroName").text = $.Localize("#" + request.hero_name);
+	const buttons = $("#DebugFacetButtons");
+	let count = 0;
+	for (let index = 1; index <= Number(catalog.count); index++) {
+		const facet = catalog[String(index)];
+		if (!facet || !facet.name) { continue; }
+		count++;
+		CreateOvervodkaFacetButton(buttons, facet, function () {
+			if (DebugFacetRequest !== request) { return; }
+			CloseDebugFacetPicker();
+			Game.EmitSound("UI.Button.Pressed");
+			GameEvents.SendCustomGameEventToServer(
+				request.action === "hero" ? "debug_panel_set_hero" : "debug_panel_create_bot",
+				{id: request.hero_id, team: request.team, facet_name: facet.name});
+		});
+	}
+	if (!count) { return; }
+	DebugFacetRequest = request;
+	$("#DebugFacetPicker").AddClass("IsOpen");
+	PositionDebugFacetPicker(request);
+	$.Schedule(0, function () { PositionDebugFacetPicker(request); });
+	$("#DebugFacetPicker").SetFocus();
+}
+GameEvents.Subscribe("debug_panel_choose_facet", ShowDebugFacetPicker);
 
 function CreateDummy()
 {
@@ -450,6 +518,7 @@ function CloseBossSpawnerContainer() {
 //GameEvents.Subscribe( "debug_panel_kv_data", OnBossSpawnerData );
 
 function HideAllAdditionalPanels() {
+	CloseDebugFacetPicker();
 	CloseHeroPicker();
 	CloseBotPicker();
 	CloseUnitSpawnerContainer();
@@ -742,6 +811,7 @@ FixHostTimeScaleSlider();
 
 function OnDebugPanelStateResponse(kv)
 {
+	if (kv.disabled == 1 || kv.disabled === true) { CloseDebugFacetPicker(); }
 	$("#DebugPanelRoot").style.visibility = (kv.disabled == 1) ? "collapse" : "visible";
 	$("#DebugPanelButton").style.visibility = (kv.disabled == 1) ? "collapse" : "visible";
 	$("#DebugPanelRoot").SetHasClass("IsDeveloper", kv.is_developer == 1)

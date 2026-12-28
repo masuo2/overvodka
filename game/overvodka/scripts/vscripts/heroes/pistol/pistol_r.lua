@@ -1,14 +1,17 @@
-LinkLuaModifier("modifier_pistol_r_drag", "heroes/pistol/pistol_r", LUA_MODIFIER_MOTION_NONE)
+LinkLuaModifier("modifier_pistol_r_drag", "heroes/pistol/pistol_r", LUA_MODIFIER_MOTION_HORIZONTAL)
 LinkLuaModifier("modifier_pistol_mute", "heroes/pistol/pistol_r", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_pistol_r_torrent_slow", "heroes/pistol/pistol_r", LUA_MODIFIER_MOTION_NONE)
 
 pistol_r = class({})
 
 function pistol_r:Spawn()
-    CustomIndicator:RegisterLinear(self, { geometry = function(ability, origin, direction, position)
-        local distance = ability:GetSpecialValueFor("ship_speed") * ability:GetSpecialValueFor("crash_delay")
-        return position - direction * distance, position, ability:GetSpecialValueFor("width")
-    end })
+    if CustomIndicator and CustomIndicator.RegisterLinear then
+        CustomIndicator:RegisterLinear(self, { geometry = function(ability, origin, direction, position)
+            if not ability or ability:IsNull() then return end
+            local distance = ability:GetSpecialValueFor("ship_speed") * ability:GetSpecialValueFor("crash_delay")
+            return position - direction * distance, position, ability:GetSpecialValueFor("width")
+        end })
+    end
 end
 
 function pistol_r:Precache(ctx)
@@ -18,13 +21,17 @@ function pistol_r:Precache(ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_kunkka/kunkka_spell_torrent_bubbles.vpcf", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_kunkka/kunkka_spell_torrent_splash.vpcf", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_kunkka.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/pistol_sounds.vsndevts", ctx)
 end
 
 local function SetUnitOnClearGround(unit)
     Timers:CreateTimer(FrameTime(), function()
-        if not unit or unit:IsNull() then return end
+        if not unit or unit:IsNull() or not unit:IsAlive() then return end
+        if unit:IsOutOfGame() or unit:HasModifier("modifier_pistol_r_drag") then return end
         local p = unit:GetAbsOrigin()
-        unit:SetAbsOrigin(Vector(p.x, p.y, GetGroundPosition(p, unit).z))
+        if not unit:IsCurrentlyVerticalMotionControlled() then
+            unit:SetAbsOrigin(Vector(p.x, p.y, GetGroundPosition(p, unit).z))
+        end
         FindClearSpaceForUnit(unit, unit:GetAbsOrigin(), true)
         ResolveNPCPositions(unit:GetAbsOrigin(), 64)
     end)
@@ -37,18 +44,23 @@ function pistol_r:_StartTorrentStorm(center)
     if not caster or caster:IsNull() or (not caster:IsAlive()) then return end
     if not self or self:IsNull() then return end
 
-    local storm_duration = self:GetSpecialValueFor("storm_duration") or 3.5
-    local interval       = self:GetSpecialValueFor("storm_interval") or 0.25
-    local min_r          = self:GetSpecialValueFor("storm_min_radius") or 300
-    local max_r          = self:GetSpecialValueFor("storm_max_radius") or 1000
+    local storm_duration = self:GetSpecialValueFor("storm_duration")
+    local interval       = self:GetSpecialValueFor("storm_interval")
+    local min_r          = self:GetSpecialValueFor("storm_min_radius")
+    local max_r          = self:GetSpecialValueFor("storm_max_radius")
 
-    local torrent_delay  = self:GetSpecialValueFor("storm_torrent_delay") or 1.6
-    local torrent_radius = self:GetSpecialValueFor("storm_torrent_radius") or 225
-    local torrent_damage = self:GetSpecialValueFor("storm_torrent_damage") or 240
-    local slow_pct       = self:GetSpecialValueFor("storm_slow_pct") or 25
-    local slow_dur       = self:GetSpecialValueFor("storm_slow_dur") or 2.25
+    local torrent_delay  = self:GetSpecialValueFor("storm_torrent_delay")
+    local torrent_radius = self:GetSpecialValueFor("storm_torrent_radius")
+    local torrent_damage = self:GetSpecialValueFor("storm_torrent_damage")
+    local slow_pct       = self:GetSpecialValueFor("storm_slow_pct")
+    local slow_dur       = self:GetSpecialValueFor("storm_slow_dur")
+    local lift_duration  = self:GetSpecialValueFor("storm_lift_duration")
 
-    local lift_duration  = self:GetSpecialValueFor("storm_lift_duration") or 1.0
+    if storm_duration <= 0 or torrent_radius <= 0 then return end
+    interval = math.max(0.05, interval)
+    torrent_delay = math.max(0, torrent_delay)
+    lift_duration = math.max(0.1, lift_duration)
+    if max_r < min_r then max_r = min_r end
 
     local start = GameRules:GetGameTime()
     local next_tick = 0
@@ -80,14 +92,13 @@ function pistol_r:_StartTorrentStorm(center)
 
         EmitSoundOnLocationWithCaster(pos, "Ability.pre.Torrent", caster)
 
-        Timers:CreateTimer(torrent_delay + 0.05, function()
+        Timers:CreateTimer(torrent_delay, function()
             if bubbles then
                 ParticleManager:DestroyParticle(bubbles, false)
                 ParticleManager:ReleaseParticleIndex(bubbles)
+                bubbles = nil
             end
-        end)
 
-        Timers:CreateTimer(torrent_delay, function()
             if not self or self:IsNull() then return end
             if not caster or caster:IsNull() then return end
 
@@ -108,9 +119,8 @@ function pistol_r:_StartTorrentStorm(center)
                 0, 0, false
             )
 
-            for _, enemy in pairs(enemies) do
+            for _, enemy in ipairs(enemies) do
                 if enemy and not enemy:IsNull() and enemy:IsAlive() then
-
                     enemy:RemoveModifierByName("modifier_knockback")
 
                     local kb = {
@@ -123,13 +133,20 @@ function pistol_r:_StartTorrentStorm(center)
                         center_y = pos.y,
                         center_z = pos.z
                     }
-                    enemy:AddNewModifier(caster, nil, "modifier_knockback", kb):SetDuration(lift_duration, true)
+                    local kb_mod = enemy:AddNewModifier(caster, nil, "modifier_knockback", kb)
+                    if kb_mod and not kb_mod:IsNull() then
+                        kb_mod:SetDuration(lift_duration, true)
+                    end
                     enemy:AddNewModifier(caster, self, "modifier_phased", { duration = lift_duration })
-                    enemy:AddNewModifier(caster, self, "modifier_pistol_r_torrent_slow",
-                        { duration = (slow_dur + lift_duration) * (1 - enemy:GetStatusResistance()), slow = slow_pct }
-                    )
+                    local slow_total_dur = (slow_dur + lift_duration) * (1 - enemy:GetStatusResistance())
+                    if slow_total_dur > 0 then
+                        enemy:AddNewModifier(caster, self, "modifier_pistol_r_torrent_slow",
+                            { duration = slow_total_dur, slow = slow_pct }
+                        )
+                    end
 
                     ApplyDamage({victim = enemy, attacker = caster, damage = torrent_damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = self})
+                    if not self or self:IsNull() or not caster or caster:IsNull() then break end
                 end
             end
         end)
@@ -151,11 +168,15 @@ function pistol_r:OnSpellStart()
         crash_pos = crash_pos + caster:GetForwardVector()
         crash_pos.z = 0
     end
+    crash_pos.z = GetGroundPosition(crash_pos, caster).z
 
     self._cast_id = (self._cast_id or 0) + 1
     local cast_id = self._cast_id
 
-    local ship_interval = self:GetSpecialValueFor("ship_interval")
+    local ship_interval = math.max(0, self:GetSpecialValueFor("ship_interval"))
+    local ship_number = math.floor(self:GetSpecialValueFor("ship_number"))
+    if ship_number <= 0 then ship_number = 4 end
+
     EmitSoundOnLocationWithCaster(crash_pos, "pistol_r", caster)
     StopGlobalSound( "5opka_r" )
     StopGlobalSound( "stray_scepter" )
@@ -165,7 +186,7 @@ function pistol_r:OnSpellStart()
     caster:StopSound("pistol_e")
     caster:StopSound("pistol_w")
     caster:AddNewModifier(caster, self, "modifier_pistol_mute", {duration = 12})
-    for i = 1, 4 do
+    for i = 1, ship_number do
         Timers:CreateTimer((i - 1) * ship_interval, function()
             if not self or self:IsNull() then return end
             if not caster or caster:IsNull() or (not caster:IsAlive()) then return end
@@ -180,18 +201,25 @@ function pistol_r:_LaunchOneShip(cast_id, ship_index, crash_pos)
     local caster = self:GetCaster()
     if not caster or caster:IsNull() then return end
 
-    local crash_delay = self:GetSpecialValueFor("crash_delay")
+    local crash_delay = math.max(0.1, self:GetSpecialValueFor("crash_delay"))
 
-    local width = self:GetSpecialValueFor("width")
+    local width = math.max(1, self:GetSpecialValueFor("width"))
     local damage = self:GetSpecialValueFor("damage")
     local stun = self:GetSpecialValueFor("stun_duration")
 
-    local ship_speed = self:GetSpecialValueFor("ship_speed")
+    local ship_speed = math.max(1, self:GetSpecialValueFor("ship_speed"))
 
     local dir = (crash_pos - caster:GetAbsOrigin())
     dir.z = 0
-    if dir:Length2D() < 1 then dir = caster:GetForwardVector() end
-    dir = dir:Normalized()
+    if dir:Length2D() < 1 then
+        dir = caster:GetForwardVector()
+        dir.z = 0
+    end
+    if dir:Length2D() < 0.001 then
+        dir = Vector(1, 0, 0)
+    else
+        dir = dir:Normalized()
+    end
 
     local travel_dist = ship_speed * crash_delay
     local spawn_pos = crash_pos - dir * travel_dist
@@ -206,6 +234,8 @@ function pistol_r:_LaunchOneShip(cast_id, ship_index, crash_pos)
 
     EmitSoundOnLocationWithCaster(spawn_pos, "Ability.Ghostship.bell", caster)
     EmitSoundOnLocationWithCaster(spawn_pos, "Ability.Ghostship", caster)
+
+    local ship_key = tostring(cast_id) .. "_" .. tostring(ship_index)
 
     ProjectileManager:CreateLinearProjectile({
         Ability = self,
@@ -240,64 +270,68 @@ function pistol_r:_LaunchOneShip(cast_id, ship_index, crash_pos)
     local cannon_range = self:GetSpecialValueFor("cannon_range")
     local cannon_speed = self:GetSpecialValueFor("cannon_speed")
     local cannon_radius = self:GetSpecialValueFor("cannon_radius")
-    local pair_spread = 15
 
     local cannon_damage = damage * (cannon_pct / 100.0)
 
-    for j = 1, 3 do
-        local t = (crash_delay / 4) * j
-        Timers:CreateTimer(t, function()
-            if not self or self:IsNull() then return end
-            if not caster or caster:IsNull() or (not caster:IsAlive()) then return end
+    if cannon_range > 0 and cannon_speed > 0 and cannon_radius > 0 then
+        for j = 1, 3 do
+            local t = (crash_delay / 4) * j
+            Timers:CreateTimer(t, function()
+                if not self or self:IsNull() then return end
+                if not caster or caster:IsNull() or (not caster:IsAlive()) then return end
 
-            local ship_pos = spawn_pos + dir * (ship_speed * t)
-            ship_pos.z = GetGroundPosition(ship_pos, caster).z
+                local ship_pos = spawn_pos + dir * (ship_speed * t)
+                ship_pos.z = GetGroundPosition(ship_pos, caster).z
 
-            local left = RotatePosition(Vector(0,0,0), QAngle(0, 90, 0), dir);  left.z = 0; left = left:Normalized()
-            local right = RotatePosition(Vector(0,0,0), QAngle(0,-90, 0), dir); right.z = 0; right = right:Normalized()
+                local left = RotatePosition(Vector(0,0,0), QAngle(0, 90, 0), dir);  left.z = 0; left = left:Normalized()
+                local right = RotatePosition(Vector(0,0,0), QAngle(0,-90, 0), dir); right.z = 0; right = right:Normalized()
 
-            local BROADSIDE_ANGLES = { 10, 25, 40, 55 }
-            local function FireBroadside(side_dir, towards_sign)
-                for i = 1, #BROADSIDE_ANGLES do
-                    local a = BROADSIDE_ANGLES[i]
+                local BROADSIDE_ANGLES = { 10, 25, 40, 55 }
+                local function FireBroadside(side_dir, towards_sign)
+                    for i = 1, #BROADSIDE_ANGLES do
+                        local a = BROADSIDE_ANGLES[i]
 
-                    local jitter = RandomFloat(-1.0, 1.0)
+                        local jitter = RandomFloat(-1.0, 1.0)
 
-                    local d = RotatePosition(Vector(0,0,0), QAngle(0, towards_sign * (a + jitter), 0), side_dir)
-                    d.z = 0
-                    d = d:Normalized()
+                        local d = RotatePosition(Vector(0,0,0), QAngle(0, towards_sign * (a + jitter), 0), side_dir)
+                        d.z = 0
+                        d = d:Normalized()
 
-                    local spawn = ship_pos + side_dir * math.min(120, width * 0.25)
-                    spawn.z = ship_pos.z
+                        local spawn = ship_pos + side_dir * math.min(120, width * 0.25)
+                        spawn.z = ship_pos.z
 
-                    ProjectileManager:CreateLinearProjectile({
-                        Ability = self,
-                        EffectName = "particles/heroes/pistol/pistol_r_projectile.vpcf",
-                        vSpawnOrigin = spawn,
-                        fDistance = cannon_range,
-                        fStartRadius = cannon_radius,
-                        fEndRadius   = cannon_radius,
-                        Source = caster,
-                        iUnitTargetTeam = DOTA_UNIT_TARGET_TEAM_ENEMY,
-                        iUnitTargetType = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
-                        iUnitTargetFlags = DOTA_UNIT_TARGET_FLAG_NONE,
-                        bDeleteOnHit = true,
-                        bProvidesVision = false,
-                        vVelocity = d * cannon_speed,
-                        ExtraData = {
-                            kind = 2,
-                            dmg  = cannon_damage,
-                        }
-                    })
+                        ProjectileManager:CreateLinearProjectile({
+                            Ability = self,
+                            EffectName = "particles/heroes/pistol/pistol_r_projectile.vpcf",
+                            vSpawnOrigin = spawn,
+                            fDistance = cannon_range,
+                            fStartRadius = cannon_radius,
+                            fEndRadius   = cannon_radius,
+                            Source = caster,
+                            iUnitTargetTeam = DOTA_UNIT_TARGET_TEAM_ENEMY,
+                            iUnitTargetType = DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+                            iUnitTargetFlags = DOTA_UNIT_TARGET_FLAG_NONE,
+                            bDeleteOnHit = true,
+                            bProvidesVision = false,
+                            vVelocity = d * cannon_speed,
+                            ExtraData = {
+                                kind = 2,
+                                dmg  = cannon_damage,
+                            }
+                        })
+                    end
                 end
-            end
 
-            FireBroadside(left, -1)
-            FireBroadside(right, 1)
-        end)
+                FireBroadside(left, -1)
+                FireBroadside(right, 1)
+            end)
+        end
     end
 
     Timers:CreateTimer(crash_delay, function()
+        if self and not self:IsNull() and self._next_tree_cut then
+            self._next_tree_cut[ship_key] = nil
+        end
         if not self or self:IsNull() then return end
         if not caster or caster:IsNull() then return end
         if caster:HasScepter() then
@@ -319,11 +353,12 @@ function pistol_r:_LaunchOneShip(cast_id, ship_index, crash_pos)
             ability = self,
         }
         local stun_kv = { duration = stun }
-        for _, enemy in pairs(enemies) do
+        for _, enemy in ipairs(enemies) do
             if enemy and not enemy:IsNull() and enemy:IsAlive() then
                 enemy:AddNewModifier(caster, self, "modifier_generic_stunned_lua", stun_kv)
                 damage_table.victim = enemy
                 ApplyDamage(damage_table)
+                if not self or self:IsNull() or not caster or caster:IsNull() then break end
             end
         end
     end)
@@ -340,6 +375,14 @@ function pistol_r:OnProjectileThink_ExtraData(location, ExtraData)
     if tonumber(ExtraData.tree) ~= 1 then
         return
     end
+
+    local ship_key = tostring(ExtraData.cast_id or 0) .. "_" .. tostring(ExtraData.ship or 0)
+    self._next_tree_cut = self._next_tree_cut or {}
+    local now = GameRules:GetGameTime()
+    if now < (self._next_tree_cut[ship_key] or 0) then
+        return
+    end
+    self._next_tree_cut[ship_key] = now + 0.12
 
     local width = tonumber(ExtraData.width) or self:GetSpecialValueFor("width")
     if width <= 0 then width = 425 end
@@ -397,7 +440,7 @@ function pistol_r:OnProjectileHit_ExtraData(target, location, ExtraData)
         local elapsed = traveled / math.max(1, speed)
         local remaining = math.max(0.05, crash_delay - elapsed)
 
-        local mod = target:AddNewModifier(caster, self, "modifier_pistol_r_drag", {
+        target:AddNewModifier(caster, self, "modifier_pistol_r_drag", {
             duration = remaining + 0.1,
             crash_x = crash_pos.x,
             crash_y = crash_pos.y,
@@ -405,7 +448,6 @@ function pistol_r:OnProjectileHit_ExtraData(target, location, ExtraData)
             speed = speed
         })
 
-        if mod then end
         return false
     end
 
@@ -432,47 +474,58 @@ end
 function modifier_pistol_r_drag:OnCreated(kv)
     if not IsServer() then return end
 
-    self.speed = tonumber(kv.speed) or 800
-    self.crash_pos = Vector(tonumber(kv.crash_x) or 0, tonumber(kv.crash_y) or 0, tonumber(kv.crash_z) or 0)
-    self.crash_pos.z = GetGroundPosition(self.crash_pos, self:GetParent()).z
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
 
-    self.tick = FrameTime()
-    self:StartIntervalThink(self.tick)
+    kv = kv or {}
+    self.speed = math.max(1, tonumber(kv.speed) or 800)
+    self.crash_pos = Vector(tonumber(kv.crash_x) or 0, tonumber(kv.crash_y) or 0, tonumber(kv.crash_z) or 0)
+    self.crash_pos.z = GetGroundPosition(self.crash_pos, parent).z
+
+    if not self:ApplyHorizontalMotionController() then
+        self:Destroy()
+        return
+    end
 end
 
-function modifier_pistol_r_drag:OnIntervalThink()
+function modifier_pistol_r_drag:UpdateHorizontalMotion(me, dt)
     if not IsServer() then return end
-    local parent = self:GetParent()
-    if self:CheckMotionControllers() and not parent:IsDebuffImmune() and not parent:IsOutOfGame() then
-        if not parent or parent:IsNull() or (not parent:IsAlive()) then
-            self:Destroy()
-            return
-        end
-
-        local cur = parent:GetAbsOrigin()
-        local to = (self.crash_pos - cur)
-        to.z = 0
-        local dist = to:Length2D()
-
-        if dist <= 20 then
-            parent:SetAbsOrigin(self.crash_pos)
-            SetUnitOnClearGround(parent)
-            self:Destroy()
-            return
-        end
-
-        local dir = to:Normalized()
-        local step = math.min(dist, self.speed * self.tick)
-        parent:SetAbsOrigin(cur + dir * step)
-    else
+    if not me or me:IsNull() or not me:IsAlive() or me:IsDebuffImmune() or me:IsOutOfGame() then
         self:Destroy()
+        return
     end
+
+    local cur = me:GetAbsOrigin()
+    local to = (self.crash_pos - cur)
+    to.z = 0
+    local dist = to:Length2D()
+
+    if dist <= 20 then
+        me:SetAbsOrigin(GetGroundPosition(self.crash_pos, me))
+        self:Destroy()
+        return
+    end
+
+    local dir = to:Normalized()
+    local step = math.min(dist, self.speed * dt)
+    local next_pos = cur + dir * step
+    next_pos.z = GetGroundPosition(next_pos, me).z
+    me:SetAbsOrigin(next_pos)
+end
+
+function modifier_pistol_r_drag:OnHorizontalMotionInterrupted()
+    if not IsServer() then return end
+    self:Destroy()
 end
 
 function modifier_pistol_r_drag:OnDestroy()
     if not IsServer() then return end
     local parent = self:GetParent()
     if parent and not parent:IsNull() then
+        parent:RemoveHorizontalMotionController(self)
         SetUnitOnClearGround(parent)
     end
 end
@@ -484,7 +537,19 @@ function modifier_pistol_r_torrent_slow:IsPurgable() return true end
 function modifier_pistol_r_torrent_slow:IsDebuff() return true end
 
 function modifier_pistol_r_torrent_slow:OnCreated(kv)
-    self.slow = -(tonumber(kv.slow) or 25)
+    local slow = kv and tonumber(kv.slow)
+    if not slow then
+        local ability = self:GetAbility()
+        if ability and not ability:IsNull() then
+            slow = ability:GetSpecialValueFor("storm_slow_pct")
+        end
+    end
+    if not slow or slow <= 0 then slow = 25 end
+    self.slow = -slow
+end
+
+function modifier_pistol_r_torrent_slow:OnRefresh(kv)
+    self:OnCreated(kv)
 end
 
 function modifier_pistol_r_torrent_slow:DeclareFunctions()
@@ -492,7 +557,7 @@ function modifier_pistol_r_torrent_slow:DeclareFunctions()
 end
 
 function modifier_pistol_r_torrent_slow:GetModifierMoveSpeedBonus_Percentage()
-    return self.slow
+    return self.slow or 0
 end
 
 

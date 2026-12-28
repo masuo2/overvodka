@@ -184,7 +184,7 @@ function modifier_elixir_collector_buff:OnCreated()
     self.health_increments          = self:GetParent():GetMaxHealth() / self.destroy_attacks
     self:StartIntervalThink(FrameTime())
 
-    local particle = ParticleManager:CreateParticle("particles/elixir_collector_ambient.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local particle = ParticleManager:CreateParticle("particles/items/elixir_collector/elixir_collector_ambient.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
     ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
 	self:AddParticle(particle, false, false, -1, false, false)
 end

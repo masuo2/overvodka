@@ -450,4 +450,31 @@
 	//		}
 	//	}
 	//}
+
+	//=================================================================================================================
+	// Pugna: Oblivion Savant (Stariy innate - disable vanilla Scepter upgrade)
+	//=================================================================================================================
+	"pugna_oblivion_savant"
+	{
+		"HasScepterUpgrade"				"0"
+		"HasShardUpgrade"				"0"
+		"AbilityValues"
+		{
+			"AbilityCharges"
+			{
+				"value"					"0"
+				"special_bonus_scepter"	"0"
+			}
+			"AbilityChargeRestoreTime"
+			{
+				"value"					"0"
+				"special_bonus_scepter"	"0"
+			}
+			"recast_min_cooldown"
+			{
+				"value"					"0"
+				"special_bonus_scepter"	"0"
+			}
+		}
+	}
 }

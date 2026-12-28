@@ -2,8 +2,6 @@ LinkLuaModifier("modifier_vihor_innate", "heroes/vihor/vihor_innate", LUA_MODIFI
 
 vihor_innate = class({})
 
-
-
 function vihor_innate:GetIntrinsicModifierName()
     return "modifier_vihor_innate"
 end
@@ -24,22 +22,21 @@ function modifier_vihor_innate:OnAttackLanded(params)
     if not IsServer() then return end
 
     local parent = self:GetParent()
-    if not parent or parent:IsNull() then return end
     if params.attacker ~= parent then return end
 
     if parent:PassivesDisabled() or parent:IsIllusion() then return end
 
     local target = params.target
-    if not target or target:IsNull() or (not target:IsAlive()) then return end
+    if not IsValid(target) or not target:IsAlive() then return end
     if target:GetTeamNumber() == parent:GetTeamNumber() then return end
 
     if target:IsBuilding() or target:IsOther() then return end
 
     local innate = self:GetAbility()
-    if not innate or innate:IsNull() then return end
+    if not IsValid(innate) then return end
 
     local q = parent:FindAbilityByName("vihor_q")
-    if not q or q:IsNull() or q:GetLevel() <= 0 then return end
+    if not IsValid(q) or q:GetLevel() <= 0 then return end
 
     local duration_pct = innate:GetSpecialValueFor("duration_pct")
     local damage_pct = innate:GetSpecialValueFor("damage_pct")
@@ -63,7 +60,7 @@ function modifier_vihor_innate:OnAttackLanded(params)
 
 		local damage_table = {attacker = parent, damage = dmg, damage_type = DAMAGE_TYPE_MAGICAL, ability = q}
 		for _,enemy in ipairs(enemies) do
-			if (enemy and not enemy:IsNull()) and (enemy:IsAlive()) then
+			if IsValid(enemy) and enemy:IsAlive() then
 				if dur > 0 then
 					enemy:AddNewModifier(parent, q, "modifier_vihor_q_slow", {duration = dur * (1 - enemy:GetStatusResistance())})
 				end
@@ -71,6 +68,7 @@ function modifier_vihor_innate:OnAttackLanded(params)
 				if dmg > 0 then
 					damage_table.victim = enemy
 					ApplyDamage(damage_table)
+					if not IsValid(parent, q) then return end
 				end
 			end
 		end

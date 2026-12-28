@@ -131,7 +131,7 @@ function modifier_silvername_e_facet_2_buff:OnCreated()
     self.old_hp     = self.parent:GetHealth()
     self.current_hp = self.old_hp
 
-    if self.isCaster then
+    if self.isCaster and self.caster and not self.caster:IsNull() and self.caster:HasShard() then
         self:StartIntervalThink(0.03)
     end
 end
@@ -171,6 +171,7 @@ function modifier_silvername_e_facet_2_buff:OnTakeDamage(params)
 
     if params.unit ~= parent then return end
     if parent ~= caster then return end
+    if not parent:IsAlive() then return end
     if not caster:HasShard() then return end
 
     local chance = ability:GetSpecialValueFor("backtrack_pct") or 0
@@ -230,12 +231,20 @@ function modifier_silvername_e_facet_2_double:GetModifierAttackSpeedBonus_Consta
 end
 
 function modifier_silvername_e_facet_2_double:OnAttack(params)
-    if params.attacker == self:GetParent() then
-        local parent  = self:GetParent()
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    if params.attacker == parent then
         local ability = self:GetAbility()
         local target  = params.target
-        if not ability or ability:IsNull() then return end
-        if not target or target:IsNull() then return end
+        if not ability or ability:IsNull() then
+            self:Destroy()
+            return
+        end
+        if not target or target:IsNull() or not target:IsAlive() or target:GetTeamNumber() == parent:GetTeamNumber() or target:IsBuilding() or target:IsOther() or target:IsWard() then
+            self:Destroy()
+            return
+        end
 
         local bonus_damage = ability:GetSpecialValueFor("bonus_damage") or 0
 
@@ -243,9 +252,9 @@ function modifier_silvername_e_facet_2_double:OnAttack(params)
             ApplyDamage({victim = target, attacker = parent, damage = bonus_damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = ability})
         end
 
-        local duration = ability:GetSpecialValueFor("slow_duration")
+        local duration = ability:GetSpecialValueFor("slow_duration") or 0
 
-        if duration > 0 then
+        if duration > 0 and not target:IsNull() and target:IsAlive() then
             target:AddNewModifier(parent, ability, "modifier_silvername_e_facet_2_slow", { duration = duration * (1 - target:GetStatusResistance()) })
         end
         self:Destroy()
@@ -259,6 +268,15 @@ function modifier_silvername_e_facet_2_slow:IsHidden()   return false end
 function modifier_silvername_e_facet_2_slow:IsPurgable() return true end
 function modifier_silvername_e_facet_2_slow:IsDebuff()   return true end
 
+function modifier_silvername_e_facet_2_slow:OnCreated()
+    local ability = self:GetAbility()
+    self.slow = (ability and not ability:IsNull()) and (ability:GetSpecialValueFor("slow") or 0) or 0
+end
+
+function modifier_silvername_e_facet_2_slow:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_silvername_e_facet_2_slow:DeclareFunctions()
     return {
         MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE,
@@ -266,5 +284,5 @@ function modifier_silvername_e_facet_2_slow:DeclareFunctions()
 end
 
 function modifier_silvername_e_facet_2_slow:GetModifierMoveSpeedBonus_Percentage()
-    return -self:GetAbility():GetSpecialValueFor("slow")
+    return -(self.slow or 0)
 end

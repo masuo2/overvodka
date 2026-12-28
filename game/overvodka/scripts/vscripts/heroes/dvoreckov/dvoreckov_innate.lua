@@ -34,7 +34,7 @@ function modifier_dvoreckov_innate:DeclareFunctions()
 end
 
 function modifier_dvoreckov_innate:GetModifierSpellAmplify_Percentage()
-    return self.spell_amp
+    return self:GetStackCount() / 100
 end
 
 function modifier_dvoreckov_innate:GetTexture()

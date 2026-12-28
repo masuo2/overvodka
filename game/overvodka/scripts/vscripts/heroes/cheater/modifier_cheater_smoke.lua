@@ -20,9 +20,15 @@ end
 --------------------------------------------------------------------------------
 -- Initializations
 function modifier_cheater_smoke:OnCreated( kv )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	self.misses = self:GetAbility():GetSpecialValueFor( "misses" )
-	self.owner = kv.isProvidedByAura~=1
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.radius = ability:GetSpecialValueFor( "radius" )
+		self.misses = ability:GetSpecialValueFor( "misses" )
+	else
+		self.radius = self.radius or 500
+		self.misses = self.misses or 0
+	end
+	self.owner = (kv and kv.isProvidedByAura ~= 1) or false
 
 	if not IsServer() then return end
 
@@ -33,8 +39,11 @@ function modifier_cheater_smoke:OnCreated( kv )
 end
 
 function modifier_cheater_smoke:OnRefresh( kv )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	self.misses = self:GetAbility():GetSpecialValueFor( "misses" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.radius = ability:GetSpecialValueFor( "radius" )
+		self.misses = ability:GetSpecialValueFor( "misses" )
+	end
 end
 
 function modifier_cheater_smoke:OnRemoved()
@@ -43,7 +52,14 @@ end
 function modifier_cheater_smoke:OnDestroy()
 	if not IsServer() then return end
 	if not self.owner then return end
-	UTIL_Remove( self:GetParent() )
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
+	parent:AddNoDraw()
+	Timers:CreateTimer(FrameTime(), function()
+		if parent and not parent:IsNull() then
+			UTIL_Remove( parent )
+		end
+	end)
 end
 
 --------------------------------------------------------------------------------
@@ -57,7 +73,7 @@ function modifier_cheater_smoke:DeclareFunctions()
 	return funcs
 end
 function modifier_cheater_smoke:GetModifierMiss_Percentage()
-	return self.misses
+	return self.misses or 0
 end
 function modifier_cheater_smoke:GetBonusDayVision()
 	return -1600
@@ -76,7 +92,7 @@ function modifier_cheater_smoke:GetModifierAura()
 end
 
 function modifier_cheater_smoke:GetAuraRadius()
-	return self.radius
+	return self.radius or 0
 end
 
 function modifier_cheater_smoke:GetAuraDuration()

@@ -3,26 +3,40 @@ LinkLuaModifier("modifier_kolibri_r_orbit", "heroes/kolibri/kolibri_r", LUA_MODI
 kolibri_r = class({})
 
 function kolibri_r:Precache(ctx)
-	PrecacheResource( "particle", "particles/heroes/kolibri/kolibri_r_attack.vpcf", ctx )
-    PrecacheResource( "particle", "particles/heroes/kolibri/kolibri_r_cast.vpcf", ctx)
+    PrecacheResource( "soundfile", "soundevents/heroes/kolibri_sounds.vsndevts", ctx )
+    PrecacheResource( "particle", "particles/heroes/kolibri/kolibri_r_attack.vpcf", ctx )
+    PrecacheResource( "particle", "particles/heroes/kolibri/kolibri_r_cast.vpcf", ctx )
     PrecacheResource( "particle", "particles/heroes/kolibri/kolibri_r_buff.vpcf", ctx )
     PrecacheResource( "particle", "particles/heroes/kolibri/kolibri_r_precast.vpcf", ctx )
     PrecacheResource( "particle", "particles/econ/items/jakiro/jakiro_ti10_immortal/jakiro_ti10_macropyre_projectile_flame_child_blue.vpcf", ctx )
+    PrecacheResource( "particle", "particles/units/heroes/hero_marci/marci_sidekick_self_buff.vpcf", ctx )
+    PrecacheResource( "particle", "particles/status_fx/status_effect_marci_sidekick.vpcf", ctx )
+    PrecacheResource( "particle", "particles/generic_gameplay/generic_lifesteal.vpcf", ctx )
 end
 
 function kolibri_r:OnAbilityPhaseStart()
     if not IsServer() then return true end
-    EmitSoundOn( "kolibri_r", self:GetCaster() )
-    self.precast_particle = ParticleManager:CreateParticle( "particles/heroes/kolibri/kolibri_r_precast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster() )
-    ParticleManager:SetParticleControlEnt(self.precast_particle, 0, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
-    ParticleManager:SetParticleControl(self.precast_particle, 1, self:GetCaster():GetAbsOrigin()+self:GetCaster():GetForwardVector()*100+Vector(0,0,150))
-    ParticleManager:SetParticleControl(self.precast_particle, 3, self:GetCaster():GetAbsOrigin()+self:GetCaster():GetForwardVector()*100+Vector(0,0,150))
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return false end
+    if self.precast_particle then
+        ParticleManager:DestroyParticle(self.precast_particle, true)
+        ParticleManager:ReleaseParticleIndex(self.precast_particle)
+        self.precast_particle = nil
+    end
+    EmitSoundOn( "kolibri_r", caster )
+    self.precast_particle = ParticleManager:CreateParticle( "particles/heroes/kolibri/kolibri_r_precast.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster )
+    ParticleManager:SetParticleControlEnt(self.precast_particle, 0, caster, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
+    ParticleManager:SetParticleControl(self.precast_particle, 1, caster:GetAbsOrigin()+caster:GetForwardVector()*100+Vector(0,0,150))
+    ParticleManager:SetParticleControl(self.precast_particle, 3, caster:GetAbsOrigin()+caster:GetForwardVector()*100+Vector(0,0,150))
     return true
 end
 
 function kolibri_r:OnAbilityPhaseInterrupted()
     if not IsServer() then return end
-    StopSoundOn( "kolibri_r", self:GetCaster() )
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        StopSoundOn( "kolibri_r", caster )
+    end
     if self.precast_particle then
         ParticleManager:DestroyParticle(self.precast_particle, true)
         ParticleManager:ReleaseParticleIndex(self.precast_particle)
@@ -61,13 +75,16 @@ function modifier_kolibri_r:OnCreated()
     self.parent  = self:GetParent()
     self.ability = self:GetAbility()
 
-    if not self.ability then return end
+    if not self.ability or self.ability:IsNull() then return end
 
     self.bonus_as          = self.ability:GetSpecialValueFor("bonus_attack_speed")
     self.bonus_ms          = self.ability:GetSpecialValueFor("bonus_movement_speed")
     self.orbit_start_range = self.ability:GetSpecialValueFor("orbit_start_range")
+    self.orbit_radius      = self.ability:GetSpecialValueFor("orbit_radius")
     self.break_distance    = self.ability:GetSpecialValueFor("break_distance")
+    self.order_throttle    = self.ability:GetSpecialValueFor("order_throttle")
     self.think_interval    = self.ability:GetSpecialValueFor("think_interval")
+    self.ang_deg           = self.ability:GetSpecialValueFor("angular_speed_deg_per_sec")
 
     self.target_entindex   = -1
     self.pending_start     = false
@@ -77,6 +94,21 @@ function modifier_kolibri_r:OnCreated()
     local ti = tonumber(self.think_interval) or 0.03
     if ti <= 0 then ti = 0.03 end
     self:StartIntervalThink(ti)
+end
+
+function modifier_kolibri_r:OnRefresh()
+    self.parent  = self:GetParent()
+    self.ability = self:GetAbility()
+    if self.ability and not self.ability:IsNull() then
+        self.bonus_as          = self.ability:GetSpecialValueFor("bonus_attack_speed")
+        self.bonus_ms          = self.ability:GetSpecialValueFor("bonus_movement_speed")
+        self.orbit_start_range = self.ability:GetSpecialValueFor("orbit_start_range")
+        self.orbit_radius      = self.ability:GetSpecialValueFor("orbit_radius")
+        self.break_distance    = self.ability:GetSpecialValueFor("break_distance")
+        self.order_throttle    = self.ability:GetSpecialValueFor("order_throttle")
+        self.think_interval    = self.ability:GetSpecialValueFor("think_interval")
+        self.ang_deg           = self.ability:GetSpecialValueFor("angular_speed_deg_per_sec")
+    end
 end
 
 function modifier_kolibri_r:OnDestroy()
@@ -129,6 +161,7 @@ end
 function modifier_kolibri_r:_IsValidOrbitTarget(caster, target)
     if not caster or caster:IsNull() then return false end
     if not target or target:IsNull() then return false end
+    if not target.IsBaseNPC or not target:IsBaseNPC() then return false end
     if not target:IsAlive() then return false end
     if target:IsOutOfGame() then return false end
     if target:IsInvulnerable() then return false end
@@ -164,24 +197,37 @@ function modifier_kolibri_r:_StartOrbitIfPossible()
     local dist = (self.parent:GetAbsOrigin() - target:GetAbsOrigin()):Length2D()
     if dist <= (self.orbit_start_range or 0) then
         self.pending_start = false
+        local ability_handle = (self.ability and not self.ability:IsNull()) and self.ability or nil
         self.parent:AddNewModifier(
             self.parent,
-            self.ability,
+            ability_handle,
             "modifier_kolibri_r_orbit",
-            { target_entindex = target:entindex() }
+            {
+                target_entindex = target:entindex(),
+                orbit_radius = self.orbit_radius,
+                break_distance = self.break_distance,
+                order_throttle = self.order_throttle,
+                think_interval = self.think_interval,
+                ang_deg = self.ang_deg,
+            }
         )
     end
 end
 
 function modifier_kolibri_r:GetModifierProcAttack_Feedback( params )
-	self:PlayEffects( self:GetParent(), params.target )
+    if not IsServer() then return end
+    if not params or not params.target or params.target:IsNull() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    if params.attacker and params.attacker ~= parent then return end
+    self:PlayEffects( parent, params.target )
 end
 
 function modifier_kolibri_r:OnIntervalThink()
     if not IsServer() then return end
     if not self.parent or self.parent:IsNull() then return end
 
-    if self:_IsMovementDisabled(self.parent) then
+    if not self.parent:IsAlive() or self:_IsMovementDisabled(self.parent) then
         self:_StopOrbit("disabled")
         self.pending_start = false
         return
@@ -213,6 +259,7 @@ end
 
 function modifier_kolibri_r:OnAbilityExecuted(event)
     if not IsServer() then return end
+    if not self.parent or self.parent:IsNull() then return end
     if not event or not event.unit then return end
     if event.unit ~= self.parent then return end
 
@@ -223,6 +270,7 @@ end
 
 function modifier_kolibri_r:OnOrder(event)
     if not IsServer() then return end
+    if not self.parent or self.parent:IsNull() then return end
     if not event or not event.unit then return end
     if event.unit ~= self.parent then return end
 
@@ -291,15 +339,27 @@ function modifier_kolibri_r_orbit:OnCreated(kv)
     self.parent  = self:GetParent()
     self.ability = self:GetAbility()
 
-    if not self.ability then return end
-
-    self.orbit_radius    = self.ability:GetSpecialValueFor("orbit_radius")
-    self.break_distance  = self.ability:GetSpecialValueFor("break_distance")
-    self.order_throttle  = self.ability:GetSpecialValueFor("order_throttle")
-    self.think_interval  = self.ability:GetSpecialValueFor("think_interval")
-
-    local ang_deg = self.ability:GetSpecialValueFor("angular_speed_deg_per_sec")
-    self.ang_rad_per_sec = (ang_deg or 0) * math.pi / 180
+    local has_ability = self.ability and not self.ability:IsNull()
+    if has_ability then
+        self.orbit_radius    = self.ability:GetSpecialValueFor("orbit_radius")
+        self.break_distance  = self.ability:GetSpecialValueFor("break_distance")
+        self.order_throttle  = self.ability:GetSpecialValueFor("order_throttle")
+        self.think_interval  = self.ability:GetSpecialValueFor("think_interval")
+        local ang_deg        = self.ability:GetSpecialValueFor("angular_speed_deg_per_sec")
+        self.ang_rad_per_sec = (ang_deg or 0) * math.pi / 180
+    elseif kv then
+        self.orbit_radius    = tonumber(kv.orbit_radius) or 180
+        self.break_distance  = tonumber(kv.break_distance) or 1000
+        self.order_throttle  = tonumber(kv.order_throttle) or 0.15
+        self.think_interval  = tonumber(kv.think_interval) or 0.03
+        local ang_deg        = tonumber(kv.ang_deg) or 300
+        self.ang_rad_per_sec = ang_deg * math.pi / 180
+    else
+        if IsServer() then
+            self:Destroy()
+        end
+        return
+    end
 
     self.target_entindex = -1
     if kv and kv.target_entindex then
@@ -312,7 +372,7 @@ function modifier_kolibri_r_orbit:OnCreated(kv)
 
     if not IsServer() then return end
 
-    if not self.parent or self.parent:IsNull() then
+    if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then
         self:Destroy()
         return
     end
@@ -338,9 +398,13 @@ function modifier_kolibri_r_orbit:OnCreated(kv)
     self:StartIntervalThink(ti)
 end
 
+function modifier_kolibri_r_orbit:OnRefresh(kv)
+    self:OnCreated(kv)
+end
+
 function modifier_kolibri_r_orbit:OnDestroy()
     if not IsServer() then return end
-    if not self.parent or self.parent:IsNull() then return end
+    if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then return end
 
     if self.parent:GetUnitName() ~= "npc_dota_hero_nyx_assassin" then
         FindClearSpaceForUnit(self.parent, self.parent:GetAbsOrigin(), true)
@@ -372,8 +436,9 @@ function modifier_kolibri_r_orbit:_CanSeeTarget(caster, target)
 end
 
 function modifier_kolibri_r_orbit:_IsValidTarget(target)
-    if not self.parent or self.parent:IsNull() then return false end
+    if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then return false end
     if not target or target:IsNull() then return false end
+    if not target.IsBaseNPC or not target:IsBaseNPC() then return false end
     if not target:IsAlive() then return false end
     if target:IsOutOfGame() then return false end
     if target:IsInvulnerable() then return false end
@@ -400,7 +465,7 @@ end
 
 function modifier_kolibri_r_orbit:OnIntervalThink()
     if not IsServer() then return end
-    if not self.parent or self.parent:IsNull() then
+    if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() or not self.parent:HasModifier("modifier_kolibri_r") then
         self:Destroy()
         return
     end
@@ -426,6 +491,8 @@ function modifier_kolibri_r_orbit:OnIntervalThink()
     local dt = now - (self._last_time or now)
     if dt <= 0 then
         dt = tonumber(self.think_interval) or 0.03
+    elseif dt > 0.2 then
+        dt = 0.2
     end
     self._last_time = now
 
@@ -468,8 +535,9 @@ function modifier_kolibri_r_orbit:OnIntervalThink()
 end
 
 function modifier_kolibri_r:PlayEffects( caster, target )
-	local particle_cast = "particles/heroes/kolibri/kolibri_r_attack.vpcf"
-	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, caster )
-	ParticleManager:SetParticleControlEnt(effect_cast, 1, target, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
-	ParticleManager:ReleaseParticleIndex( effect_cast )
+    if not caster or caster:IsNull() or not target or target:IsNull() then return end
+    local particle_cast = "particles/heroes/kolibri/kolibri_r_attack.vpcf"
+    local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, caster )
+    ParticleManager:SetParticleControlEnt(effect_cast, 1, target, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
+    ParticleManager:ReleaseParticleIndex( effect_cast )
 end

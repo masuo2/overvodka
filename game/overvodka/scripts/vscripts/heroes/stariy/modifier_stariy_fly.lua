@@ -13,6 +13,14 @@ end
 function modifier_stariy_fly:OnRemoved()
 end
 
+function modifier_stariy_fly:OnDestroy()
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	if parent and not parent:IsNull() and parent:IsAlive() and not parent:IsOutOfGame() and not parent:IsInvulnerable() then
+		FindClearSpaceForUnit( parent, parent:GetAbsOrigin(), true )
+	end
+end
+
 function modifier_stariy_fly:DeclareFunctions()
 	local funcs = 
 	{

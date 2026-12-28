@@ -5,8 +5,10 @@ LinkLuaModifier("modifier_inferno_tower_beam", "heroes/royale/royale_scepter", L
 royale_scepter = class({})
 
 function royale_scepter:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/royale_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/royale_die.vpcf", context)
     PrecacheResource("particle", "particles/underlord_firestorm_pre_d_gold.vpcf", context)
+    PrecacheResource("particle", "particles/units/heroes/hero_phoenix/phoenix_sunray.vpcf", context)
     PrecacheUnitByNameSync("npc_inferno", context)
 end
 
@@ -28,8 +30,12 @@ function royale_scepter:OnSpellStart()
     local xp = self:GetSpecialValueFor("xp")
 
     local inferno = CreateUnitByName("npc_inferno", point, true, caster, caster, caster:GetTeamNumber())
+    if not inferno or inferno:IsNull() then return end
     FindClearSpaceForUnit(inferno, point, true)
-    inferno:SetControllableByPlayer(caster:GetPlayerID(), false)
+    local pid = caster:GetPlayerOwnerID()
+    if pid and pid >= 0 then
+        inferno:SetControllableByPlayer(pid, false)
+    end
     inferno:SetOwner(caster)
     inferno:SetMaximumGoldBounty(gold)
     inferno:SetMinimumGoldBounty(gold)
@@ -49,16 +55,21 @@ function modifier_inferno_tower_ai:OnCreated()
     if not IsServer() then return end
     local parent = self:GetParent()
     local ability = self:GetAbility()
+    if not IsValid(parent, ability) then
+        self:Destroy()
+        return
+    end
 
     self.base_dmg     = ability:GetSpecialValueFor("base_dmg")
     self.max_dmg      = ability:GetSpecialValueFor("max_dmg")
     self.ramp_time    = ability:GetSpecialValueFor("ramp_time")
     self.attack_rate  = ability:GetSpecialValueFor("attack_rate")
     self.range        = ability:GetSpecialValueFor("attack_range")
+    local pos = parent:GetAbsOrigin()
     local p = ParticleManager:CreateParticle( "particles/underlord_firestorm_pre_d_gold.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent )
-	ParticleManager:SetParticleControl( p, 0, parent:GetOrigin() )
-	ParticleManager:SetParticleControl( p, 3, parent:GetOrigin() )
-	ParticleManager:ReleaseParticleIndex( p )
+    ParticleManager:SetParticleControl( p, 0, pos )
+    ParticleManager:SetParticleControl( p, 3, pos )
+    ParticleManager:ReleaseParticleIndex( p )
     self.current_target = nil
     self:StartIntervalThink(0.1)
 end
@@ -66,9 +77,9 @@ end
 function modifier_inferno_tower_ai:OnIntervalThink()
     if not IsServer() then return end
     local parent = self:GetParent()
-    if not parent:IsAlive() then return end
-    if self.current_target and not self.current_target:IsNull() then
-        if not self.current_target:IsAlive() or (self.current_target:GetAbsOrigin() - parent:GetAbsOrigin()):Length2D() > (self.range + 25) or self.current_target:IsInvulnerable() then
+    if not IsValid(parent) or not parent:IsAlive() then return end
+    if self.current_target then
+        if self.current_target:IsNull() or not self.current_target:IsAlive() or (self.current_target:GetAbsOrigin() - parent:GetAbsOrigin()):Length2D() > (self.range + 25) or self.current_target:IsInvulnerable() then
             parent:RemoveModifierByName("modifier_inferno_tower_beam")
             self.current_target = nil
         end
@@ -86,10 +97,13 @@ function modifier_inferno_tower_ai:OnIntervalThink()
             false
         )
         for _, enemy in ipairs(enemies) do
-            if not enemy:IsInvulnerable() then
+            if IsValid(enemy) and enemy:IsAlive() and not enemy:IsInvulnerable() then
                 self.current_target = enemy
                 if not parent:HasModifier("modifier_inferno_tower_beam") then
-                    parent:AddNewModifier(parent, self:GetAbility(), "modifier_inferno_tower_beam", {})
+                    local ability = self:GetAbility()
+                    if IsValid(ability) then
+                        parent:AddNewModifier(parent, ability, "modifier_inferno_tower_beam", {})
+                    end
                 end
                 break
             end
@@ -106,27 +120,45 @@ function modifier_inferno_tower_beam:OnCreated()
     if not IsServer() then return end
     local parent  = self:GetParent()
     local ability = self:GetAbility()
-    EmitSoundOn("InfernoTower.Loop", parent)
+    if not IsValid(parent, ability) then
+        self:Destroy()
+        return
+    end
     self.base_dmg    = ability:GetSpecialValueFor("base_dmg")
     self.max_dmg     = ability:GetSpecialValueFor("max_dmg")
-    self.ramp_time   = ability:GetSpecialValueFor("ramp_time")
-    self.attack_rate = ability:GetSpecialValueFor("attack_rate")
+    self.ramp_time   = math.max(ability:GetSpecialValueFor("ramp_time"), 0.01)
+    self.attack_rate = math.max(ability:GetSpecialValueFor("attack_rate"), 0.05)
 
+    local mod = parent:FindModifierByName("modifier_inferno_tower_ai")
+    local target = mod and not mod:IsNull() and mod.current_target or nil
+    if not IsValid(target) or not target:IsAlive() then
+        self:Destroy()
+        return
+    end
+
+    EmitSoundOn("InfernoTower.Loop", parent)
     self.elapsed = 0
     self:StartIntervalThink(self.attack_rate)
 
     self.particle = ParticleManager:CreateParticle("particles/units/heroes/hero_phoenix/phoenix_sunray.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
-    ParticleManager:SetParticleControlEnt(self.particle, 1, parent, PATTACH_POINT_FOLLOW, "attach_attack1", parent:GetAbsOrigin(), true)
+    ParticleManager:SetParticleControlEnt(self.particle, 0, parent, PATTACH_POINT_FOLLOW, "attach_attack1", parent:GetAbsOrigin(), true)
+    ParticleManager:SetParticleControlEnt(self.particle, 1, target, PATTACH_POINT_FOLLOW, "attach_hitloc", target:GetAbsOrigin(), true)
 end
 
 function modifier_inferno_tower_beam:OnIntervalThink()
     if not IsServer() then return end
     local parent = self:GetParent()
-    local ability = self:GetAbility()
+    if not IsValid(parent) or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
     local mod = parent:FindModifierByName("modifier_inferno_tower_ai")
-    local target = mod.current_target or nil
-    
-    if not target or target:IsNull() or not target:IsAlive() then
+    if not mod or mod:IsNull() then
+        self:Destroy()
+        return
+    end
+    local target = mod.current_target
+    if not IsValid(target) or not target:IsAlive() then
         self:Destroy()
         return
     end
@@ -138,19 +170,30 @@ function modifier_inferno_tower_beam:OnIntervalThink()
     local pct = self.elapsed / self.ramp_time
     local damage = self.base_dmg + (self.max_dmg - self.base_dmg) * pct
 
-    ParticleManager:SetParticleControlEnt(self.particle, 0, parent, PATTACH_POINT_FOLLOW, "attach_attack1", parent:GetAbsOrigin(), true)
-    ParticleManager:SetParticleControlEnt(self.particle, 1, target, PATTACH_POINT_FOLLOW, "attach_hitloc", target:GetAbsOrigin(), true)
+    if self.particle then
+        ParticleManager:SetParticleControlEnt(self.particle, 0, parent, PATTACH_POINT_FOLLOW, "attach_attack1", parent:GetAbsOrigin(), true)
+        ParticleManager:SetParticleControlEnt(self.particle, 1, target, PATTACH_POINT_FOLLOW, "attach_hitloc", target:GetAbsOrigin(), true)
+    end
 
-    ApplyDamage({victim = target, attacker = parent, damage = damage * self.attack_rate, damage_type = DAMAGE_TYPE_MAGICAL, ability = ability})
+    local ability = self:GetAbility()
+    ApplyDamage({victim = target, attacker = parent, damage = damage * self.attack_rate, damage_type = DAMAGE_TYPE_MAGICAL, ability = IsValid(ability) and ability or nil})
 end
 
 function modifier_inferno_tower_beam:OnDestroy()
     if not IsServer() then return end
-    local mod = self:GetParent():FindModifierByName("modifier_inferno_tower_ai")
-    mod.current_target = nil
-    StopSoundOn("InfernoTower.Loop", self:GetParent())
-    ParticleManager:DestroyParticle(self.particle, false)
-    ParticleManager:ReleaseParticleIndex(self.particle)
+    local parent = self:GetParent()
+    if IsValid(parent) then
+        local mod = parent:FindModifierByName("modifier_inferno_tower_ai")
+        if mod and not mod:IsNull() then
+            mod.current_target = nil
+        end
+        StopSoundOn("InfernoTower.Loop", parent)
+    end
+    if self.particle then
+        ParticleManager:DestroyParticle(self.particle, false)
+        ParticleManager:ReleaseParticleIndex(self.particle)
+        self.particle = nil
+    end
 end
 
 
@@ -161,19 +204,24 @@ function modifier_royale_scepter:IsPurgable() return false end
 
 function modifier_royale_scepter:OnCreated()
     if not IsServer() then return end
-    local base_hp = self:GetAbility():GetSpecialValueFor("base_hp")
-    self:GetParent():SetBaseMaxHealth(base_hp)
-    self:GetParent():SetMaxHealth(base_hp)
-    self:GetParent():SetHealth(base_hp)
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not IsValid(parent, ability) then return end
+    local base_hp = math.max(1, ability:GetSpecialValueFor("base_hp"))
+    parent:SetBaseMaxHealth(base_hp)
+    parent:SetMaxHealth(base_hp)
+    parent:SetHealth(base_hp)
 end
 
 function modifier_royale_scepter:OnDestroy()
     if not IsServer() then return end
-    self:GetParent():EmitSound("Royale.Death")
+    local parent = self:GetParent()
+    if not IsValid(parent) then return end
+    parent:EmitSound("Royale.Death")
     local p = ParticleManager:CreateParticle("particles/royale_die.vpcf", PATTACH_WORLDORIGIN, nil)
-    ParticleManager:SetParticleControl(p, 1, self:GetParent():GetAbsOrigin())
+    ParticleManager:SetParticleControl(p, 1, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(p)
-    self:GetParent():AddNoDraw()
+    parent:AddNoDraw()
 end
 
 function modifier_royale_scepter:DeclareFunctions()
@@ -189,21 +237,22 @@ end
 
 function modifier_royale_scepter:OnAttackLanded(keys)
     if not IsServer() then return end
-    if keys.target == self:GetParent() then
-        if keys.attacker:GetTeamNumber() == self:GetParent():GetTeamNumber() then
-            if self:GetParent():GetHealthPercent() > 50 then
-                self:GetParent():SetHealth(self:GetParent():GetHealth() - 10)
-            else 
-                self:GetParent():Kill(nil, keys.attacker)
+    local parent = self:GetParent()
+    if not IsValid(parent, keys.attacker) then return end
+    if keys.target == parent then
+        if keys.attacker:GetTeamNumber() == parent:GetTeamNumber() then
+            if parent:GetHealthPercent() > 50 then
+                parent:SetHealth(math.max(1, parent:GetHealth() - 10))
+            else
+                parent:Kill(nil, keys.attacker)
             end
             return
         end
-        local new_health = self:GetParent():GetHealth() - 1
-        new_health = math.floor(new_health)
+        local new_health = math.floor(parent:GetHealth() - 1)
         if new_health <= 0 then
-            self:GetParent():Kill(nil, keys.attacker)
+            parent:Kill(nil, keys.attacker)
         else
-            self:GetParent():SetHealth(new_health)
+            parent:SetHealth(new_health)
         end
     end
 end
@@ -217,7 +266,9 @@ function modifier_royale_scepter:CheckState()
 end
 
 function modifier_royale_scepter:GetModifierHealthBarPips()
-    return self:GetParent():GetMaxHealth()
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return 0 end
+    return parent:GetMaxHealth()
 end
 
 function modifier_royale_scepter:GetAbsoluteNoDamageMagical()

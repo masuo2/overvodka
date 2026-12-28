@@ -16,7 +16,7 @@ end
 
 function pistol_q:GetCastRange(vLocation, hTarget)
 	if IsClient() then
-		return self:GetSpecialValueFor("cast_range") + self:GetCaster():GetCastRangeBonus()
+		return self:GetSpecialValueFor("cast_range")
 	end
 end
 
@@ -32,11 +32,17 @@ function pistol_q:OnSpellStart()
 
     local origin = caster:GetAbsOrigin()
 
-    local duration = self:GetSpecialValueFor("fly_time")
+    local duration = math.max(0.05, self:GetSpecialValueFor("fly_time"))
     self:StartCooldown(duration)
-    local max_range = self:GetSpecialValueFor("cast_range") + self:GetCaster():GetCastRangeBonus()
-    local direction = caster:GetForwardVector():Normalized() * max_range
-    direction.z = 0
+    local max_range = math.max(1, self:GetSpecialValueFor("cast_range") + caster:GetCastRangeBonus())
+    local forward = caster:GetForwardVector()
+    forward.z = 0
+    if forward:Length2D() < 0.001 then
+        forward = Vector(1, 0, 0)
+    else
+        forward = forward:Normalized()
+    end
+    local direction = forward * max_range
 
     local distance = direction:Length2D()
     local point = origin + direction
@@ -53,13 +59,17 @@ function pistol_q:OnSpellStart()
             fix_height = 0, isStun = 0, isRestricted = 0, isForward = 1, activity = 1,
         }
     )
-    if arc then
+    if arc and not arc:IsNull() then
         arc:SetEndCallback(function(interrupted)
             if not IsServer() then return end
             if trail then
                 ParticleManager:DestroyParticle(trail, false)
+                ParticleManager:ReleaseParticleIndex(trail)
+                trail = nil
             end
             if interrupted then return end
+            if not self or self:IsNull() then return end
+            if not caster or caster:IsNull() or (not caster:IsAlive()) then return end
 
             local landing_pos = GetGroundPosition(point, caster)
             GridNav:DestroyTreesAroundPoint(landing_pos, 200, false)
@@ -91,14 +101,17 @@ function pistol_q:OnSpellStart()
             local stun_kv = {duration = stun_duration}
 
             for _,enemy in ipairs(units) do
-                local p2 = ParticleManager:CreateParticle("particles/units/heroes/hero_slardar/slardar_crush_entity.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy)
-                ParticleManager:ReleaseParticleIndex(p2)
-                enemy:AddNewModifier(caster, self, "modifier_generic_stunned_lua", stun_kv)
-                damage_table.victim = enemy
-                ApplyDamage(damage_table)
+                if enemy and not enemy:IsNull() and enemy:IsAlive() then
+                    local p2 = ParticleManager:CreateParticle("particles/units/heroes/hero_slardar/slardar_crush_entity.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy)
+                    ParticleManager:ReleaseParticleIndex(p2)
+                    enemy:AddNewModifier(caster, self, "modifier_generic_stunned_lua", stun_kv)
+                    damage_table.victim = enemy
+                    ApplyDamage(damage_table)
+                    if not self or self:IsNull() or not caster or caster:IsNull() then break end
+                end
             end
 
-            if caster:HasShard() then
+            if self and not self:IsNull() and caster and not caster:IsNull() and caster:HasShard() then
                 local shard_delay = self:GetSpecialValueFor("shard_torrent_delay")
                 local shard_radius = self:GetSpecialValueFor("shard_torrent_radius")
                 local shard_damage = self:GetSpecialValueFor("shard_torrent_damage")
@@ -138,15 +151,21 @@ function pistol_q:OnSpellStart()
                         damage = shard_damage,
                         damage_type = DAMAGE_TYPE_MAGICAL,
                     }
-                    for _, enemy in pairs(enemies2) do
-                        if not enemy or enemy:IsNull() then return end
-                        enemy:AddNewModifier(caster, self, "modifier_pistol_q_shard_torrent_slow", {duration = shard_slow_dur * (1 - enemy:GetStatusResistance())})
-                        shard_damage_table.victim = enemy
-                        ApplyDamage(shard_damage_table)
+                    for _, enemy in ipairs(enemies2) do
+                        if enemy and not enemy:IsNull() and enemy:IsAlive() then
+                            enemy:AddNewModifier(caster, self, "modifier_pistol_q_shard_torrent_slow", {duration = shard_slow_dur * (1 - enemy:GetStatusResistance())})
+                            shard_damage_table.victim = enemy
+                            ApplyDamage(shard_damage_table)
+                            if not self or self:IsNull() or not caster or caster:IsNull() then break end
+                        end
                     end
                 end)
             end
         end)
+    elseif trail then
+        ParticleManager:DestroyParticle(trail, false)
+        ParticleManager:ReleaseParticleIndex(trail)
+        trail = nil
     end
 end
 
@@ -157,8 +176,18 @@ function modifier_pistol_q_shard_torrent_slow:IsDebuff() return true end
 function modifier_pistol_q_shard_torrent_slow:IsPurgable() return true end
 
 function modifier_pistol_q_shard_torrent_slow:OnCreated()
-    self.ms = self:GetAbility():GetSpecialValueFor("shard_torrent_slow_ms")
-    self.as = self:GetAbility():GetSpecialValueFor("shard_torrent_slow_as")
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.ms = ability:GetSpecialValueFor("shard_torrent_slow_ms")
+        self.as = ability:GetSpecialValueFor("shard_torrent_slow_as")
+    else
+        self.ms = 0
+        self.as = 0
+    end
+end
+
+function modifier_pistol_q_shard_torrent_slow:OnRefresh()
+    self:OnCreated()
 end
 
 function modifier_pistol_q_shard_torrent_slow:DeclareFunctions()
@@ -169,9 +198,11 @@ function modifier_pistol_q_shard_torrent_slow:DeclareFunctions()
 end
 
 function modifier_pistol_q_shard_torrent_slow:GetModifierMoveSpeedBonus_Percentage()
-    return -self.ms or 0
+    return -(self.ms or 0)
 end
 
 function modifier_pistol_q_shard_torrent_slow:GetModifierAttackSpeedPercentage()
-    return -self.as or 0
+    return -(self.as or 0)
 end
+
+require("util/ability_charge_upgrades").Register(pistol_q)

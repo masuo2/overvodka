@@ -14,7 +14,9 @@ LinkLuaModifier( "modifier_inator_slow_effect", "heroes/stint/stint_e", LUA_MODI
 stint_e = class({})
 
 function stint_e:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/stint_sounds.vsndevts", context)
     PrecacheResource("model", "models/stint/inator.vmdl", context)
+    PrecacheResource("particle", "particles/items2_fx/refresher.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_ringmaster/ringmaster_wheel_destroy.vpcf", context)
     PrecacheResource("particle", "particles/units/heroes/hero_ringmaster/ringmaster_wheel_aoe.vpcf", context)
     PrecacheResource("particle", "particles/heroes/stint/stint_e_fire.vpcf", context)
@@ -49,32 +51,35 @@ end
 function stint_e:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
-    local position = caster:GetAbsOrigin()
+    if not caster or caster:IsNull() then return end
     local duration = self:GetSpecialValueFor("duration")
-    local inators = self:GetSpecialValueFor("inators")
+    local inators = math.min(5, math.max(1, math.floor(self:GetSpecialValueFor("inators"))))
     local gold = self:GetSpecialValueFor("gold")
     local xp = self:GetSpecialValueFor("xp")
     local chance = self:GetSpecialValueFor("chance")
     local inator = CreateUnitByName("npc_inator", self:GetCursorPosition(), false, caster, caster, caster:GetTeamNumber())
-    local playerID = caster:GetPlayerID()
-    inator:SetControllableByPlayer(playerID, true)
+    if not inator or inator:IsNull() then return end
+    local playerID = caster:GetPlayerOwnerID()
+    if playerID and playerID >= 0 then
+        inator:SetControllableByPlayer(playerID, true)
+    end
     inator:SetOwner(caster)
-    inator:AddNewModifier( self:GetCaster(), self, "modifier_inator_stint", {} )
-    inator:AddNewModifier(self:GetCaster(), self, "modifier_kill", {duration = duration})
+    inator:AddNewModifier(caster, self, "modifier_inator_stint", {})
+    inator:AddNewModifier(caster, self, "modifier_kill", {duration = duration})
     inator:SetMaximumGoldBounty(gold)
     inator:SetMinimumGoldBounty(gold)
     inator:SetDeathXP(xp)
     local random_modifier = RandomInt(1, inators)
-    inator:AddNewModifier(self:GetCaster(), self, "modifier_inator_"..random_modifier, {})
+    inator:AddNewModifier(caster, self, "modifier_inator_"..random_modifier, {})
     if self:GetSpecialValueFor("slow") ~= 0 then
-        inator:AddNewModifier(self:GetCaster(), self, "modifier_inator_slow_aura", {})
+        inator:AddNewModifier(caster, self, "modifier_inator_slow_aura", {})
     end
-    if self:GetCaster():HasScepter() then
-        local random_modifier2 = random_modifier
-        while random_modifier2 == random_modifier do
-            random_modifier2 = RandomInt(1, inators)
+    if caster:HasScepter() and inators > 1 then
+        local random_modifier2 = RandomInt(1, inators - 1)
+        if random_modifier2 >= random_modifier then
+            random_modifier2 = random_modifier2 + 1
         end
-        inator:AddNewModifier(self:GetCaster(), self, "modifier_inator_"..random_modifier2, {})
+        inator:AddNewModifier(caster, self, "modifier_inator_"..random_modifier2, {})
     end
     EmitSoundOnLocationWithCaster(inator:GetAbsOrigin(), "inator_deploy", caster)
     EmitSoundOn("inator_"..random_modifier, caster)
@@ -83,7 +88,6 @@ function stint_e:OnSpellStart()
         local nFXIndex = ParticleManager:CreateParticle("particles/items2_fx/refresher.vpcf", PATTACH_CUSTOMORIGIN, caster)
 		ParticleManager:SetParticleControlEnt(nFXIndex, 0, caster, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0, 0, 0), true)
 		ParticleManager:ReleaseParticleIndex(nFXIndex)
-		ParticleManager:DestroyParticle(nFXIndex, false)
 		EmitSoundOn("DOTA_Item.Refresher.Activate", caster)
     end
 end
@@ -114,9 +118,11 @@ function modifier_inator_slow_aura:GetAuraDuration()
 end
 
 function modifier_inator_slow_aura:GetAuraRadius()
-    if self:GetAbility() then
-        return self:GetAbility():GetSpecialValueFor("radius")
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        return ab:GetSpecialValueFor("radius")
     end
+    return 0
 end
 
 modifier_inator_slow_effect = class({})
@@ -124,7 +130,17 @@ function modifier_inator_slow_effect:IsHidden() return false end
 function modifier_inator_slow_effect:IsDebuff() return true end
 function modifier_inator_slow_effect:IsPurgable() return false end
 function modifier_inator_slow_effect:OnCreated()
-    if not IsServer() then return end
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        self.slow = ab:GetSpecialValueFor("slow")
+    end
+end
+
+function modifier_inator_slow_effect:OnRefresh()
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        self.slow = ab:GetSpecialValueFor("slow")
+    end
 end
 
 function modifier_inator_slow_effect:DeclareFunctions()
@@ -132,7 +148,11 @@ function modifier_inator_slow_effect:DeclareFunctions()
 end
 
 function modifier_inator_slow_effect:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("slow")
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        return ab:GetSpecialValueFor("slow")
+    end
+    return self.slow or 0
 end
 
 function modifier_inator_slow_effect:GetEffectName()
@@ -147,17 +167,24 @@ modifier_inator_stint = class({})
 
 function modifier_inator_stint:OnCreated()
     if not IsServer() then return end
-    self.hit_destroy = self:GetAbility():GetSpecialValueFor("hit_destroy")
-    self.pct_damage = self:GetAbility():GetSpecialValueFor("pct_damage")
-    self:GetParent():SetBaseMaxHealth(self.hit_destroy)
-    self:GetParent():SetMaxHealth(self.hit_destroy)
-    self:GetParent():SetHealth(self.hit_destroy)
+    local ab = self:GetAbility()
+    local parent = self:GetParent()
+    if not ab or ab:IsNull() or not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
+    self.hit_destroy = math.max(1, ab:GetSpecialValueFor("hit_destroy"))
+    self.pct_damage = ab:GetSpecialValueFor("pct_damage")
+    parent:SetBaseMaxHealth(self.hit_destroy)
+    parent:SetMaxHealth(self.hit_destroy)
+    parent:SetHealth(self.hit_destroy)
     self:StartIntervalThink(0.1)
 end
 
 function modifier_inator_stint:OnIntervalThink()
     if not IsServer() then return end
-    if not self:GetAbility() then
+    local ab = self:GetAbility()
+    if not ab or ab:IsNull() then
         self:Destroy()
         return
     end
@@ -165,7 +192,15 @@ end
 
 function modifier_inator_stint:OnDestroy()
     if not IsServer() then return end
-    UTIL_Remove(self:GetParent())
+    self:StartIntervalThink(-1)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    parent:AddNoDraw()
+    Timers:CreateTimer(FrameTime(), function()
+        if parent and not parent:IsNull() then
+            UTIL_Remove(parent)
+        end
+    end)
 end
 
 function modifier_inator_stint:IsHidden() return true end
@@ -194,12 +229,14 @@ end
 
 function modifier_inator_stint:OnAttackLanded(params)
     if not IsServer() then return end
-    if params.target ~= self:GetParent() then return end
-    local new_health = self:GetParent():GetHealth() - 1
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
+    if params.target ~= parent then return end
+    local new_health = parent:GetHealth() - 1
     if new_health <= 0 then
-        self:GetParent():Kill(nil, params.attacker)
+        parent:Kill(nil, params.attacker)
     else
-        self:GetParent():SetHealth(new_health)
+        parent:SetHealth(new_health)
     end
 end
 
@@ -208,7 +245,9 @@ function modifier_inator_stint:GetDisableHealing()
 end
 
 function modifier_inator_stint:GetModifierHealthBarPips()
-    return self:GetParent():GetMaxHealth()
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return 1 end
+    return parent:GetMaxHealth()
 end
 
 function modifier_inator_stint:GetAbsoluteNoDamageMagical()
@@ -228,10 +267,16 @@ function modifier_inator_1:IsHidden() return true end
 function modifier_inator_1:IsPurgable() return false end
 function modifier_inator_1:OnCreated()
     if not IsServer() then return end
+    local ab = self:GetAbility()
+    local parent = self:GetParent()
+    if not ab or ab:IsNull() or not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
     self.interval = 0.5
-    self.radius = self:GetAbility():GetSpecialValueFor("radius")
-    local effect_cast = ParticleManager:CreateParticle("particles/units/heroes/hero_ringmaster/ringmaster_wheel_destroy.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
+    self.radius = ab:GetSpecialValueFor("radius")
+    local effect_cast = ParticleManager:CreateParticle("particles/units/heroes/hero_ringmaster/ringmaster_wheel_destroy.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl(effect_cast, 0, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(effect_cast)
     self:StartIntervalThink(self.interval)
     self:OnIntervalThink()
@@ -242,7 +287,7 @@ function modifier_inator_1:OnIntervalThink()
     local ability = self:GetAbility()
     local parent = self:GetParent()
     local caster = self:GetCaster()
-    if not ability then
+    if not ability or ability:IsNull() or not parent or parent:IsNull() or not parent:IsAlive() or not caster or caster:IsNull() then
         self:Destroy()
         return
     end
@@ -259,8 +304,10 @@ function modifier_inator_1:OnIntervalThink()
         ability = ability,
     }
     for _,enemy in pairs(enemies) do
-        damage_table.victim = enemy
-        ApplyDamage(damage_table)
+        if enemy and not enemy:IsNull() and enemy:IsAlive() then
+            damage_table.victim = enemy
+            ApplyDamage(damage_table)
+        end
     end
 end
 
@@ -275,12 +322,16 @@ end
 
 function modifier_inator_2:OnIntervalThink()
     if not IsServer() then return end
-    if not self:GetParent():IsAlive() then return end
-    if self:GetParent():IsNull() then return end
-    local effect_cast = ParticleManager:CreateParticle("particles/heroes/stint/stint_e_fire.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(effect_cast, 3, self:GetParent():GetAbsOrigin())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
+    local origin = parent:GetAbsOrigin()
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/stint/stint_e_fire.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl(effect_cast, 0, origin)
+    ParticleManager:SetParticleControl(effect_cast, 1, origin)
+    ParticleManager:SetParticleControl(effect_cast, 3, origin)
     ParticleManager:ReleaseParticleIndex(effect_cast)
 end
 
@@ -299,15 +350,19 @@ function modifier_inator_2:GetModifierAura()
 end
 
 function modifier_inator_2:GetAuraDuration()
-    if self:GetAbility() then
-        return self:GetAbility():GetSpecialValueFor("fire_duration")
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        return ab:GetSpecialValueFor("fire_duration")
     end
+    return 0
 end
 
 function modifier_inator_2:GetAuraRadius()
-    if self:GetAbility() then
-        return self:GetAbility():GetSpecialValueFor("radius")
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        return ab:GetSpecialValueFor("radius")
     end
+    return 0
 end
 
 modifier_inator_2_debuff = class({})
@@ -323,17 +378,27 @@ end
 
 function modifier_inator_2_debuff:OnIntervalThink()
     if not IsServer() then return end
-    if not self:GetAbility() then
+    local ab = self:GetAbility()
+    local parent = self:GetParent()
+    if not ab or ab:IsNull() or not parent or parent:IsNull() or not parent:IsAlive() then
         self:Destroy()
         return
     end
-    local damage = self:GetAbility():GetSpecialValueFor("damage_second") * self.interval * self:GetParent():GetMaxHealth() / 100
+    local attacker = self:GetCaster()
+    if not attacker or attacker:IsNull() then
+        attacker = ab:GetCaster()
+    end
+    if not attacker or attacker:IsNull() then
+        self:Destroy()
+        return
+    end
+    local damage = ab:GetSpecialValueFor("damage_second") * self.interval * parent:GetMaxHealth() / 100
     ApplyDamage({
-        victim = self:GetParent(),
-        attacker = self:GetCaster(),
+        victim = parent,
+        attacker = attacker,
         damage = damage,
         damage_type = DAMAGE_TYPE_MAGICAL,
-        ability = self:GetAbility()
+        ability = ab
     })
 end
 
@@ -348,8 +413,14 @@ function modifier_inator_3:IsPurgable() return false end
 
 function modifier_inator_3:OnCreated(kv)
     if not IsServer() then return end
-    self.radius = self:GetAbility():GetSpecialValueFor("radius")
-    self.debuff_duration = self:GetAbility():GetSpecialValueFor("duration_third")
+    local ab = self:GetAbility()
+    local parent = self:GetParent()
+    if not ab or ab:IsNull() or not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
+    self.radius = ab:GetSpecialValueFor("radius")
+    self.debuff_duration = ab:GetSpecialValueFor("duration_third")
     self.applied = {}
     self:PlayEffects()
     self:StartIntervalThink(0.2)
@@ -359,6 +430,10 @@ function modifier_inator_3:OnIntervalThink()
     if not IsServer() then return end
     local parent = self:GetParent()
     local ability = self:GetAbility()
+    if not parent or parent:IsNull() or not parent:IsAlive() or not ability or ability:IsNull() then
+        self:Destroy()
+        return
+    end
     local team   = parent:GetTeamNumber()
     local enemies = FindUnitsInRadius(
         team,
@@ -372,10 +447,12 @@ function modifier_inator_3:OnIntervalThink()
         false
     )
     for _,unit in ipairs(enemies) do
-        local idx = unit:entindex()
-        if not self.applied[idx] then
-            unit:AddNewModifier(parent, ability, "modifier_inator_3_debuff", {duration = self.debuff_duration})
-            self.applied[idx] = true
+        if unit and not unit:IsNull() and unit:IsAlive() then
+            local idx = unit:entindex()
+            if not self.applied[idx] then
+                unit:AddNewModifier(parent, ability, "modifier_inator_3_debuff", {duration = self.debuff_duration})
+                self.applied[idx] = true
+            end
         end
     end
 end
@@ -426,12 +503,21 @@ end
 function modifier_inator_3_debuff:OnCreated( kv )
 	self.rate = 1.5
 	if not IsServer() then return end
-    self.threshold = self:GetAbility():GetSpecialValueFor("awake_damage")
+    local ab = self:GetAbility()
+    if not ab or ab:IsNull() then
+        self:Destroy()
+        return
+    end
+    self.threshold = ab:GetSpecialValueFor("awake_damage")
     self.damageTaken = 0
 end
 
 function modifier_inator_3_debuff:OnRefresh( kv )
-    self.threshold = self:GetAbility():GetSpecialValueFor("awake_damage")
+    if not IsServer() then return end
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        self.threshold = ab:GetSpecialValueFor("awake_damage")
+    end
 end
 function modifier_inator_3_debuff:OnRemoved()
 end
@@ -482,8 +568,9 @@ end
 
 function modifier_inator_3_debuff:OnTakeDamage(params)
     if not IsServer() then return end
-    if params.unit == self:GetParent() and params.damage > 0 then
-        self.damageTaken = self.damageTaken + params.damage
+    if not self.threshold then return end
+    if params.unit == self:GetParent() and params.damage and params.damage > 0 then
+        self.damageTaken = (self.damageTaken or 0) + params.damage
         if self.damageTaken > self.threshold then
             self:Destroy()
         end
@@ -497,17 +584,28 @@ function modifier_inator_4:IsPurgable() return false end
 
 function modifier_inator_4:OnCreated()
     if not IsServer() then return end
-    local effect_cast = ParticleManager:CreateParticle("particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_time_dialate_combined_v2_crimson.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
+    local origin = parent:GetAbsOrigin()
+    local effect_cast = ParticleManager:CreateParticle("particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_time_dialate_combined_v2_crimson.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl(effect_cast, 0, origin)
+    ParticleManager:SetParticleControl(effect_cast, 1, origin)
     ParticleManager:ReleaseParticleIndex(effect_cast)
     self:StartIntervalThink(0.5)
 end
 
 function modifier_inator_4:OnIntervalThink()
     if not IsServer() then return end
-    local effect_cast = ParticleManager:CreateParticle("particles/heroes/stint/stint_e_cooldown.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/stint/stint_e_cooldown.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl(effect_cast, 0, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(effect_cast)
 end
 
@@ -530,9 +628,11 @@ function modifier_inator_4:GetAuraDuration()
 end
 
 function modifier_inator_4:GetAuraRadius()
-    if self:GetAbility() then
-        return self:GetAbility():GetSpecialValueFor("radius")
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        return ab:GetSpecialValueFor("radius")
     end
+    return 0
 end
 
 modifier_inator_4_buff = class({})
@@ -542,23 +642,32 @@ function modifier_inator_4_buff:IsPurgable() return false end
 
 function modifier_inator_4_buff:OnCreated()
     if not IsServer() then return end
-    local effect_cast = ParticleManager:CreateParticle("particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_time_walk_v2_core_perturb.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
+    local ab = self:GetAbility()
+    local parent = self:GetParent()
+    if not ab or ab:IsNull() or not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
+    local effect_cast = ParticleManager:CreateParticle("particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_time_walk_v2_core_perturb.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl(effect_cast, 1, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(effect_cast)
-    self.cdr_pct  = self:GetAbility():GetSpecialValueFor("cdr_fourth") * 0.01
+    self.cdr_pct  = ab:GetSpecialValueFor("cdr_fourth") * 0.01
     self.last_cooldown_tick = GameRules:GetGameTime()
-    self.interval = 0.03
+    self.interval = 0.1
     self:StartIntervalThink(self.interval)
 end
 
 function modifier_inator_4_buff:OnRefresh()
     if not IsServer() then return end
     self:OnIntervalThink()
-    self.cdr_pct = self:GetAbility():GetSpecialValueFor("cdr_fourth") * 0.01
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        self.cdr_pct = ab:GetSpecialValueFor("cdr_fourth") * 0.01
+    end
 end
 
 function modifier_inator_4_buff:OnIntervalThink()
-    if not IsServer() or not self.cdr_pct then return end
+    if not IsServer() or not self.cdr_pct or not Cooldowns then return end
     local now = GameRules:GetGameTime()
     local elapsed = math.max(0, now - (self.last_cooldown_tick or now))
     self.last_cooldown_tick = now
@@ -586,11 +695,17 @@ function modifier_inator_5:IsHidden() return true end
 function modifier_inator_5:IsPurgable() return false end
 function modifier_inator_5:OnCreated()
     if not IsServer() then return end
-    local effect_cast = ParticleManager:CreateParticle("particles/heroes/stint/stint_e_invisibility.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(effect_cast, 1, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(effect_cast, 2, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(effect_cast, 3, self:GetParent():GetAbsOrigin())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
+    local origin = parent:GetAbsOrigin()
+    local effect_cast = ParticleManager:CreateParticle("particles/heroes/stint/stint_e_invisibility.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl(effect_cast, 0, origin)
+    ParticleManager:SetParticleControl(effect_cast, 1, origin)
+    ParticleManager:SetParticleControl(effect_cast, 2, origin)
+    ParticleManager:SetParticleControl(effect_cast, 3, origin)
     self:AddParticle(
         effect_cast,
         false,
@@ -616,15 +731,19 @@ function modifier_inator_5:GetModifierAura()
 end
 
 function modifier_inator_5:GetAuraDuration()
-    if self:GetAbility() then
-        return self:GetAbility():GetSpecialValueFor("duration_fifth")
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        return ab:GetSpecialValueFor("duration_fifth")
     end
+    return 0
 end
 
 function modifier_inator_5:GetAuraRadius()
-    if self:GetAbility() then
-        return self:GetAbility():GetSpecialValueFor("radius")
+    local ab = self:GetAbility()
+    if ab and not ab:IsNull() then
+        return ab:GetSpecialValueFor("radius")
     end
+    return 0
 end
 
 function modifier_inator_5:GetAuraEntityReject( target )

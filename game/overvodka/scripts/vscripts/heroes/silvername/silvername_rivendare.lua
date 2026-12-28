@@ -26,27 +26,37 @@ function silvername_rivendare:GetAOERadius()
 end
 
 function silvername_rivendare:OnAbilityPhaseStart()
-    EmitSoundOn("baron", self:GetCaster())
+    if not IsServer() then return true end
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        EmitSoundOn("baron", caster)
+    end
     return true
 end
 
 function silvername_rivendare:OnAbilityPhaseInterrupted()
-    StopSoundOn("baron", self:GetCaster())
+    if not IsServer() then return end
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        StopSoundOn("baron", caster)
+    end
 end
 
 function silvername_rivendare:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local point = self:GetCursorPosition()
     local duration = self:GetSpecialValueFor("duration")
     local gold = self:GetSpecialValueFor("gold")
     local xp = self:GetSpecialValueFor("xp")
     local base_hp = self:GetSpecialValueFor("base_hp")
     local base_damage = self:GetSpecialValueFor("base_dmg")
-    local true_hp = base_hp * 2
+    local true_hp = math.max(1, base_hp * 2)
     local rivendare = CreateUnitByName("npc_rivendare", point, true, caster, caster, caster:GetTeamNumber())
+    if not rivendare or rivendare:IsNull() then return end
     FindClearSpaceForUnit(rivendare, point, true)
-    rivendare:SetControllableByPlayer(caster:GetPlayerID(), false)
+    rivendare:SetControllableByPlayer(caster:GetPlayerOwnerID(), false)
     rivendare:SetOwner(caster)
     rivendare:AddNewModifier(caster, self, "modifier_kill", {duration = duration})
     rivendare:SetMaximumGoldBounty(gold)
@@ -57,7 +67,7 @@ function silvername_rivendare:OnSpellStart()
     rivendare:SetBaseDamageMax(base_damage)
     rivendare:SetHealth(true_hp)
     rivendare:SetDeathXP(xp)
-    rivendare:AddNewModifier(self:GetCaster(), self, "modifier_rivendare_lua", {})
+    rivendare:AddNewModifier(caster, self, "modifier_rivendare_lua", {})
 end
 
 modifier_rivendare_lua = class({})
@@ -75,21 +85,30 @@ function modifier_rivendare_lua:IsPurgable()
 end
 
 function modifier_rivendare_lua:OnCreated( kv )
+	local ability = self:GetAbility()
+	self.base_hp = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "base_hp" ) or 1
+	self.radius = (ability and not ability:IsNull()) and ability:GetSpecialValueFor( "radius" ) or 0
 	if not IsServer() then return end
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
 	self.health_increments = 1
 	self.hero_attack_multiplier = 2
-	local nFXIndex = ParticleManager:CreateParticle( "particles/doom_bringer_doom_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
-	ParticleManager:SetParticleControl( nFXIndex, 1, Vector( self.radius, 1, self.radius ) )
-	self:AddParticle( nFXIndex, false, false, -1, false, false )
+	local parent = self:GetParent()
+	if parent and not parent:IsNull() then
+		self.nFXIndex = ParticleManager:CreateParticle( "particles/doom_bringer_doom_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent )
+		ParticleManager:SetParticleControl( self.nFXIndex, 1, Vector( self.radius, 1, self.radius ) )
+		self:AddParticle( self.nFXIndex, false, false, -1, false, false )
+	end
 end
 
 function modifier_rivendare_lua:OnRefresh( kv )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.base_hp = ability:GetSpecialValueFor( "base_hp" ) or self.base_hp
+		self.radius = ability:GetSpecialValueFor( "radius" ) or self.radius
+	end
 	if not IsServer() then return end
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	local nFXIndex = ParticleManager:CreateParticle( "particles/doom_bringer_doom_new.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent() )
-	ParticleManager:SetParticleControl( nFXIndex, 1, Vector( self.radius, 1, self.radius ) )
-	self:AddParticle( nFXIndex, false, false, -1, false, false )
+	if self.nFXIndex then
+		ParticleManager:SetParticleControl( self.nFXIndex, 1, Vector( self.radius, 1, self.radius ) )
+	end
 end
 
 function modifier_rivendare_lua:OnDestroy( kv )
@@ -110,24 +129,28 @@ function modifier_rivendare_lua:DeclareFunctions()
 end
 function modifier_rivendare_lua:OnAttackLanded(keys)
     if not IsServer() then return end
-    if keys.target == self:GetParent() then
-        if keys.attacker:GetTeamNumber() == self:GetParent():GetTeamNumber() then
-            if self:GetParent():GetHealthPercent() > 50 then
-                self:GetParent():SetHealth(self:GetParent():GetHealth() - 10)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then return end
+    if keys.target == parent then
+        local attacker = keys.attacker
+        if not attacker or attacker:IsNull() then return end
+        if attacker:GetTeamNumber() == parent:GetTeamNumber() then
+            if parent:GetHealthPercent() > 50 then
+                parent:SetHealth(math.max(1, parent:GetHealth() - 10))
             else 
-                self:GetParent():Kill(nil, keys.attacker)
+                parent:Kill(nil, attacker)
             end
             return
         end
-        local new_health = self:GetParent():GetHealth() - self.health_increments
-        if keys.attacker:IsRealHero() then
-            new_health = self:GetParent():GetHealth() - (self.health_increments * self.hero_attack_multiplier)
+        local new_health = parent:GetHealth() - self.health_increments
+        if attacker:IsRealHero() then
+            new_health = parent:GetHealth() - (self.health_increments * self.hero_attack_multiplier)
         end
         new_health = math.floor(new_health)
         if new_health <= 0 then
-            self:GetParent():Kill(nil, keys.attacker)
+            parent:Kill(nil, attacker)
         else
-            self:GetParent():SetHealth(new_health)
+            parent:SetHealth(new_health)
         end
     end
 end
@@ -137,7 +160,11 @@ function modifier_rivendare_lua:GetDisableHealing()
 end
 
 function modifier_rivendare_lua:GetModifierHealthBarPips()
-    return self:GetAbility():GetSpecialValueFor("base_hp")
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        return ability:GetSpecialValueFor("base_hp")
+    end
+    return self.base_hp or 1
 end
 
 function modifier_rivendare_lua:GetAbsoluteNoDamageMagical()
@@ -171,10 +198,13 @@ function modifier_rivendare_lua:GetAuraDuration()
 end
 
 function modifier_rivendare_lua:GetAuraRadius()
-    if self:GetAbility() then
-        if not self:GetParent():IsAlive() or self:GetParent():IsOutOfGame() or self:GetParent():IsInvisible() then return 0 end
-        return self:GetAbility():GetSpecialValueFor("radius")
+    local ability = self:GetAbility()
+    local parent = self:GetParent()
+    if ability and not ability:IsNull() and parent and not parent:IsNull() then
+        if not parent:IsAlive() or parent:IsOutOfGame() or parent:IsInvisible() then return 0 end
+        return ability:GetSpecialValueFor("radius")
     end
+    return 0
 end
 
 modifier_rivendare_lua_debuff = class({})
@@ -197,19 +227,33 @@ end
 
 function modifier_rivendare_lua_debuff:OnCreated( kv )
     if not IsServer() then return end
-    self:GetParent():SetForceAttackTarget( self:GetAuraOwner() )
-    self:GetParent():MoveToTargetToAttack( self:GetAuraOwner() )
+    local parent = self:GetParent()
+    local auraOwner = self:GetAuraOwner()
+    if not parent or parent:IsNull() or not auraOwner or auraOwner:IsNull() then
+        self:Destroy()
+        return
+    end
+    parent:SetForceAttackTarget( auraOwner )
+    parent:MoveToTargetToAttack( auraOwner )
     self:StartIntervalThink(1)
     self:OnIntervalThink()
 end
 
 function modifier_rivendare_lua_debuff:OnIntervalThink()
     if not IsServer() then return end
-    local caster = self:GetAuraOwner():GetOwner()
+    local auraOwner = self:GetAuraOwner()
     local parent = self:GetParent()
-    if self:GetAuraOwner():GetOwner():HasTalent("special_bonus_unique_silvername_8") then
+    if not auraOwner or auraOwner:IsNull() or not auraOwner:IsAlive() or not parent or parent:IsNull() or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
+    local caster = auraOwner:GetOwner()
+    if not caster or caster:IsNull() then return end
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return end
+    if caster:HasTalent("special_bonus_unique_silvername_8") then
         local damage = caster:GetMaxHealth() * 8 * 0.01
-        ApplyDamage({ attacker = caster, victim = parent, damage = damage, damage_type = DAMAGE_TYPE_PURE, ability = self:GetAbility() })
+        ApplyDamage({ attacker = caster, victim = parent, damage = damage, damage_type = DAMAGE_TYPE_PURE, ability = ability })
     end
 end
 
@@ -218,13 +262,19 @@ end
 
 function modifier_rivendare_lua_debuff:OnRemoved()
 	if IsServer() then
-		self:GetParent():SetForceAttackTarget( nil )
+		local parent = self:GetParent()
+		if parent and not parent:IsNull() then
+			parent:SetForceAttackTarget( nil )
+		end
 	end
 end
 
 function modifier_rivendare_lua_debuff:OnDestroy()
 	if IsServer() then
-		self:GetParent():SetForceAttackTarget( nil )
+		local parent = self:GetParent()
+		if parent and not parent:IsNull() then
+			parent:SetForceAttackTarget( nil )
+		end
 	end
 end
 

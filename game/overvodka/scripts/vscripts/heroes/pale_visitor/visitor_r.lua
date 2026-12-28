@@ -11,6 +11,7 @@ function visitor_r:Precache(ctx)
 	PrecacheResource("particle", "particles/units/heroes/hero_phoenix/phoenix_supernova_radiance.vpcf", ctx)
 	PrecacheResource("particle", "particles/econ/items/batrider/crownfall_immortal/batrider_crownfall_immortal_stickynapalm_debuff.vpcf", ctx)
 	PrecacheResource("particle", "particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_time_dialate_debuff.vpcf", ctx)
+	PrecacheResource("soundfile", "soundevents/heroes/pale_visitor_sounds.vsndevts", ctx)
 end
 
 function visitor_r:GetIntrinsicModifierName()
@@ -18,16 +19,21 @@ function visitor_r:GetIntrinsicModifierName()
 end
 
 function visitor_r:GetManaCost(level)
-	return self:GetCaster():GetMaxMana() * self:GetSpecialValueFor("mana_perc_per_sec") * 0.01
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return 0 end
+	return caster:GetMaxMana() * self:GetSpecialValueFor("mana_perc_per_sec") * 0.01
 end
 
 function visitor_r:OnAbilityUpgrade( hAbility )
     if not IsServer() then return end
     local result = self.BaseClass.OnAbilityUpgrade( self, hAbility )
     if hAbility == self then
-        local ability = self:GetCaster():FindAbilityByName("visitor_d")
-        if ability then
-            ability:SetLevel(ability:GetLevel() + 1)
+        local caster = self:GetCaster()
+        if caster and not caster:IsNull() then
+            local ability = caster:FindAbilityByName("visitor_d")
+            if ability and not ability:IsNull() then
+                ability:SetLevel(math.min(ability:GetMaxLevel(), ability:GetLevel() + 1))
+            end
         end
     end
     return result
@@ -36,14 +42,19 @@ end
 function visitor_r:OnToggle()
 	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local toggle = self:GetToggleState()
 
 	if toggle then
 		self.modifier = caster:AddNewModifier(caster, self, "modifier_visitor_r", {})
 		self:EndCooldown()
 	else
-		if self.modifier and not self.modifier:IsNull() then
-			self.modifier:Destroy()
+		local mod = self.modifier
+		if not mod or mod:IsNull() then
+			mod = caster:FindModifierByName("modifier_visitor_r")
+		end
+		if mod and not mod:IsNull() then
+			mod:Destroy()
 		end
 		self.modifier = nil
 		self:UseResources(false, false, false, true)
@@ -59,11 +70,15 @@ function modifier_visitor_r:RemoveOnDeath() return true end
 function modifier_visitor_r:OnCreated()
 	self.parent = self:GetParent()
 	self.ability = self:GetAbility()
-    self.base_dmg = self.ability:GetSpecialValueFor("damage_base")
-    self.hp_dmg_pct = self.ability:GetSpecialValueFor("hp_damage_pct")
+	self.base_dmg = (self.ability and not self.ability:IsNull()) and self.ability:GetSpecialValueFor("damage_base") or 0
+	self.hp_dmg_pct = (self.ability and not self.ability:IsNull()) and self.ability:GetSpecialValueFor("hp_damage_pct") or 0
 
-    if not IsServer() then return end
-    self.aura = self.parent:AddNewModifier(self.parent, self.ability, "modifier_visitor_r_aura", {})
+	if not IsServer() then return end
+	if not self.parent or self.parent:IsNull() or not self.ability or self.ability:IsNull() then
+		self:Destroy()
+		return
+	end
+	self.aura = self.parent:AddNewModifier(self.parent, self.ability, "modifier_visitor_r_aura", {})
 	self.is_day = GameRules:IsDaytime()
 	if self.is_day then
 		EmitGlobalSound("visitor_day")
@@ -75,37 +90,55 @@ function modifier_visitor_r:OnCreated()
 	self:OnIntervalThink()
 end
 
+function modifier_visitor_r:OnRefresh()
+	self.ability = self:GetAbility()
+	if self.ability and not self.ability:IsNull() then
+		self.base_dmg = self.ability:GetSpecialValueFor("damage_base")
+		self.hp_dmg_pct = self.ability:GetSpecialValueFor("hp_damage_pct")
+	end
+	if not IsServer() then return end
+	if self.parent and not self.parent:IsNull() and self.ability and not self.ability:IsNull() then
+		if not self.aura or self.aura:IsNull() then
+			self.aura = self.parent:AddNewModifier(self.parent, self.ability, "modifier_visitor_r_aura", {})
+		end
+	end
+end
+
 function modifier_visitor_r:OnIntervalThink()
 	if not IsServer() then return end
 	local caster = self:GetParent()
-	if not caster or caster:IsNull() then
+	if not caster or caster:IsNull() or not caster:IsAlive() then
 		self:Destroy()
 		return
 	end
-	if not caster:IsAlive() then
+	if not self.ability or self.ability:IsNull() then
 		self:Destroy()
 		return
 	end
+
 	local mana_cost = caster:GetMaxMana() * self.ability:GetSpecialValueFor("mana_perc_per_sec") * 0.01
-	if caster:GetMana() < mana_cost then
-		self.ability:ToggleAbility()
-		return
-	end
 	if not self.first then
+		if caster:GetMana() < mana_cost then
+			if self.ability:GetToggleState() then
+				self.ability:ToggleAbility()
+			end
+			if not self:IsNull() then
+				self:Destroy()
+			end
+			return
+		end
 		caster:Script_ReduceMana(mana_cost, self.ability)
 	end
+
+	self.base_dmg = self.ability:GetSpecialValueFor("damage_base")
+	self.hp_dmg_pct = self.ability:GetSpecialValueFor("hp_damage_pct")
+
 	local is_day = GameRules:IsDaytime()
 	if is_day ~= self.is_day then
 		self.is_day = is_day
 	end
 
 	if is_day then
-		local enable_bonus = self.ability:GetSpecialValueFor("kill_bonuses_enable")
-		local burn_enemy_hp   = self.ability:GetSpecialValueFor("bonus_hp_regen_enemy")
-		local burn_enemy_mana = self.ability:GetSpecialValueFor("bonus_mana_regen_enemy")
-		local burn_ally_hp    = self.ability:GetSpecialValueFor("penalty_hp_regen_ally")
-		local burn_ally_mana  = self.ability:GetSpecialValueFor("penalty_mana_regen_ally")
-
 		local units = FindUnitsInRadius(
 			caster:GetTeamNumber(),
 			caster:GetAbsOrigin(),
@@ -165,7 +198,7 @@ function modifier_visitor_r_permanent:RemoveOnDeath() return false end
 
 function modifier_visitor_r_permanent:IsHidden()
     local ability = self:GetAbility()
-    if not ability then return true end
+    if not ability or ability:IsNull() then return true end
     return ability:GetSpecialValueFor("kill_bonuses_enable") == 0
 end
 
@@ -189,6 +222,7 @@ function modifier_visitor_r_permanent:AddCustomTransmitterData()
 end
 
 function modifier_visitor_r_permanent:HandleCustomTransmitterData(data)
+    if not data then return end
     self.hp_regen_bonus = data.hp or 0
     self.mana_regen_bonus = data.mana or 0
 end
@@ -211,7 +245,7 @@ end
 
 function modifier_visitor_r_permanent:OnDeath(params)
     if not IsServer() then return end
-    if not self.ability then return end
+    if not self.ability or self.ability:IsNull() then return end
     if self.ability:GetSpecialValueFor("kill_bonuses_enable") <= 0 then return end
 
     if not params.unit or params.unit:IsNull() then return end
@@ -248,9 +282,12 @@ function modifier_visitor_burn:IsHidden() return true end
 
 function modifier_visitor_burn:OnCreated()
 	if not IsServer() then return end
-	local p = ParticleManager:CreateParticle("particles/units/heroes/hero_phoenix/phoenix_supernova_radiance.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-	ParticleManager:SetParticleControl(p, 0, self:GetParent():GetAbsOrigin())
-	ParticleManager:SetParticleControl(p, 1, self:GetCaster():GetAbsOrigin())
+	local parent = self:GetParent()
+	local caster = self:GetCaster()
+	if not parent or parent:IsNull() or not caster or caster:IsNull() then return end
+	local p = ParticleManager:CreateParticle("particles/units/heroes/hero_phoenix/phoenix_supernova_radiance.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+	ParticleManager:SetParticleControl(p, 0, parent:GetAbsOrigin())
+	ParticleManager:SetParticleControl(p, 1, caster:GetAbsOrigin())
 	self:AddParticle(p, false, false, -1, false, false)
 end
 
@@ -265,7 +302,9 @@ function modifier_visitor_r_aura:GetAuraRadius()
     if GameRules:IsDaytime() then
         return 0
     end
-    return self:GetAbility():GetSpecialValueFor("radius")
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("radius")
 end
 
 function modifier_visitor_r_aura:GetAuraSearchTeam()
@@ -294,6 +333,14 @@ end
 
 modifier_visitor_r_night_buff = class({})
 
+function modifier_visitor_r_night_buff:IsDebuff()
+    local parent = self:GetParent()
+    local caster = self:GetCaster()
+    if parent and not parent:IsNull() and caster and not caster:IsNull() then
+        return parent:GetTeamNumber() ~= caster:GetTeamNumber()
+    end
+    return true
+end
 function modifier_visitor_r_night_buff:IsPurgable() return false end
 
 function modifier_visitor_r_night_buff:OnCreated()
@@ -301,15 +348,22 @@ function modifier_visitor_r_night_buff:OnCreated()
     self.caster  = self:GetCaster()
     self.parent  = self:GetParent()
 
-    if not self.ability then return end
+    self.vision_bonus   = 0
+    self.hp_regen_bonus = 0
+    self.ms_bonus       = 0
+    self.mult           = -1
+
+    if not self.ability or self.ability:IsNull() then return end
 
     self.vision_bonus   = self.ability:GetSpecialValueFor("vision_bonus")
     self.hp_regen_bonus = self.ability:GetSpecialValueFor("hp_regen_bonus")
     self.ms_bonus       = self.ability:GetSpecialValueFor("ms_bonus")
 
     self.mult = 1
-    if self.parent:GetTeamNumber() ~= self.caster:GetTeamNumber() then
-        self.mult = -1
+    if self.parent and not self.parent:IsNull() and self.caster and not self.caster:IsNull() then
+        if self.parent:GetTeamNumber() ~= self.caster:GetTeamNumber() then
+            self.mult = -1
+        end
     end
 end
 
@@ -326,19 +380,19 @@ function modifier_visitor_r_night_buff:DeclareFunctions()
 end
 
 function modifier_visitor_r_night_buff:GetBonusNightVision()
-    return self.vision_bonus * self.mult
+    return (self.vision_bonus or 0) * (self.mult or 0)
 end
 
 function modifier_visitor_r_night_buff:GetModifierHPRegenAmplify_Percentage()
-    return self.hp_regen_bonus * self.mult
+    return (self.hp_regen_bonus or 0) * (self.mult or 0)
 end
 
 function modifier_visitor_r_night_buff:GetModifierMoveSpeedBonus_Percentage()
-    return self.ms_bonus * self.mult
+    return (self.ms_bonus or 0) * (self.mult or 0)
 end
 
 function modifier_visitor_r_night_buff:GetEffectName()
-	if self.mult < 0 then
+	if (self.mult or -1) < 0 then
 		return "particles/econ/items/batrider/crownfall_immortal/batrider_crownfall_immortal_stickynapalm_debuff.vpcf"
 	end
     return "particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_time_dialate_debuff.vpcf"

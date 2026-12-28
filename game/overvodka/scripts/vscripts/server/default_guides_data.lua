@@ -95,7 +95,6 @@ return {
                     { item_name = "item_sigma_staff", note = "" },
                     { item_name = "item_oboyudno", note = "" },
                     { item_name = "item_govno", note = "" },
-                    { item_name = "item_revenants_brooch", note = "" },
                     { item_name = "item_bloodstone_vodka", note = "" }
                 },
             }

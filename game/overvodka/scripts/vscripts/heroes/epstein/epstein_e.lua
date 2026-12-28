@@ -11,35 +11,55 @@ epstein_e_pantera = class(epstein_e)
 
 
 function epstein_e:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/epstein_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/heroes/epstein/epstein_e_dance_buff.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/events/fall_2021/radiance_owner_fall_2021.vpcf", ctx)
     PrecacheResource("particle", "particles/econ/events/fall_2021/radiance_fall_2021.vpcf", ctx)
 end
 
 function epstein_e:GetManaCost(lvl)
-    local m = self:GetCaster():GetMaxMana()
+    local caster = self:GetCaster()
+    if not IsValid(caster) then return 0 end
+    local m = caster:GetMaxMana()
     local mc = self:GetSpecialValueFor("mana_cost_per_second") * 0.01
     return math.ceil(m * mc)
 end
 
+function epstein_e:_CleanupToggle()
+    if self.modifier and not self.modifier:IsNull() then
+        self.modifier:Destroy()
+    end
+    self.modifier = nil
+    if self.dance and not self.dance:IsNull() then
+        self.dance:Destroy()
+    end
+    self.dance = nil
+end
+
+function epstein_e:OnUnStolen()
+    if not IsServer() then return end
+    self:_CleanupToggle()
+end
+
+function epstein_e:OnOwnerDied()
+    if not IsServer() then return end
+    self:_CleanupToggle()
+end
+
 function epstein_e:OnToggle()
+    if not IsServer() then return end
     local caster = self:GetCaster()
+    if not IsValid(caster) then return end
     local toggle = self:GetToggleState()
 
     if toggle then
+        self:_CleanupToggle()
         local modifierName = self:GetAbilityName() == "epstein_e_pantera" and "modifier_pantera_e_active" or "modifier_epstein_e_active"
         self.modifier = caster:AddNewModifier(caster, self, modifierName, {})
         self.dance = caster:AddNewModifier(caster, self, "modifier_epstein_e_dance", {})
         self:EndCooldown()
     else
-        if self.modifier and not self.modifier:IsNull() then
-            self.modifier:Destroy()
-        end
-        self.modifier = nil
-        if self.dance and not self.dance:IsNull() then
-            self.dance:Destroy()
-        end
-        self.dance = nil
+        self:_CleanupToggle()
         self:UseResources(false, false, false, true)
     end
 end
@@ -82,13 +102,9 @@ function modifier_epstein_e_active:IsHidden() return false end
 function modifier_epstein_e_active:IsDebuff() return false end
 function modifier_epstein_e_active:IsPurgable() return false end
 
-function modifier_epstein_e_active:OnCreated()
+function modifier_epstein_e_active:_ReadSpecials()
     local ability = self:GetAbility()
-    if not ability then
-        self:Destroy()
-        return
-    end
-
+    if not IsValid(ability) then return false end
     self.move_speed_bonus_pct = ability:GetSpecialValueFor("move_speed_bonus_pct")
     self.damage_per_sec       = ability:GetSpecialValueFor("damage_per_sec")
     self.max_bonus_damage     = ability:GetSpecialValueFor("max_bonus_damage")
@@ -101,6 +117,15 @@ function modifier_epstein_e_active:OnCreated()
     self.shard_dps_gain = ability:GetSpecialValueFor("shard_dps_gain")
     self.shard_dps_decay= ability:GetSpecialValueFor("shard_dps_decay")
     self.shard_dps_cap  = ability:GetSpecialValueFor("shard_dps_cap")
+    return true
+end
+
+function modifier_epstein_e_active:OnCreated()
+    if not self:_ReadSpecials() then
+        if IsServer() then self:Destroy() end
+        return
+    end
+    local ability = self:GetAbility()
 
     if not IsServer() then return end
     self:SetStackCount(0)
@@ -110,18 +135,24 @@ function modifier_epstein_e_active:OnCreated()
     self:StartIntervalThink(self._tick)
     self:OnIntervalThink()
 
-    if not self:GetParent():HasModifier("modifier_epstein_island_caster_buff") and not self:GetParent():HasModifier("modifier_pantera_island_caster_buff") and not global_sounds_muted then
+    local parent = self:GetParent()
+    if not IsValid(parent) then return end
+    if not parent:HasModifier("modifier_epstein_island_caster_buff") and not parent:HasModifier("modifier_pantera_island_caster_buff") and not global_sounds_muted then
         self._dance_sound_name = ability:GetAbilityName() == "epstein_e_pantera" and "pantera_dance" or "epstein_dance"
-        self:GetParent():EmitSound(self._dance_sound_name)
+        parent:EmitSound(self._dance_sound_name)
     end
 
-    local p2 = ParticleManager:CreateParticle("particles/heroes/epstein/epstein_e_dance_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local p2 = ParticleManager:CreateParticle("particles/heroes/epstein/epstein_e_dance_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     self:AddParticle(p2, false, false, -1, false, false)
 
-    if self:GetParent():HasShard() then
-        local p = ParticleManager:CreateParticle("particles/econ/events/fall_2021/radiance_owner_fall_2021.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    if parent:HasShard() then
+        local p = ParticleManager:CreateParticle("particles/econ/events/fall_2021/radiance_owner_fall_2021.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
         self:AddParticle(p, false, false, -1, false, false)
     end
+end
+
+function modifier_epstein_e_active:OnRefresh()
+    self:_ReadSpecials()
 end
 
 function modifier_epstein_e_active:OnIntervalThink()
@@ -129,8 +160,7 @@ function modifier_epstein_e_active:OnIntervalThink()
 
     local parent = self:GetParent()
     local ability = self:GetAbility()
-    if not parent or parent:IsNull() or not IsValidEntity(parent) then self:Destroy(); return end
-    if not ability then self:Destroy(); return end
+    if not IsValid(parent, ability) or not parent:IsAlive() then self:Destroy(); return end
 
     local add = self.damage_per_sec or 0
     local cap = self.max_bonus_damage or 0
@@ -142,6 +172,9 @@ function modifier_epstein_e_active:OnIntervalThink()
         if mana < spend then
             if ability:GetToggleState() then
                 ability:ToggleAbility()
+            end
+            if self and not self:IsNull() then
+                self:Destroy()
             end
             return
         end
@@ -212,7 +245,6 @@ end
 function modifier_epstein_e_active:DeclareFunctions()
     return {
         MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE,
-        MODIFIER_PROPERTY_OVERRIDE_ANIMATION,
         MODIFIER_PROPERTY_PREATTACK_BONUS_DAMAGE,
         MODIFIER_PROPERTY_HEALTH_REGEN_PERCENTAGE
     }
@@ -240,12 +272,12 @@ function modifier_epstein_e_active:OnDestroy()
     if not IsServer() then return end
 
     local parent = self:GetParent()
-    local ability = self:GetAbility()
-    if not parent or parent:IsNull() or not IsValidEntity(parent) then return end
-    if not ability then return end
-    --parent:RemoveGesture(ACT_DOTA_TAUNT)
+    if not IsValid(parent) then return end
     parent:StopSound(self._dance_sound_name or "epstein_dance")
+    parent:RemoveModifierByName("modifier_epstein_e_dance")
 
+    local ability = self:GetAbility()
+    if not IsValid(ability) then return end
     if not parent:IsAlive() then return end
 
     local stacks = self:GetStackCount()
@@ -291,8 +323,14 @@ function modifier_epstein_e_enemy:IsPurgable() return false end
 
 function modifier_epstein_e_enemy:OnCreated()
     if not IsServer() then return end
-    self.p = ParticleManager:CreateParticle("particles/econ/events/fall_2021/radiance_fall_2021.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControlEnt(self.p, 1, self:GetCaster(), PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
+    local parent = self:GetParent()
+    local caster = self:GetCaster()
+    if not IsValid(parent, caster) then
+        self:Destroy()
+        return
+    end
+    self.p = ParticleManager:CreateParticle("particles/econ/events/fall_2021/radiance_fall_2021.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControlEnt(self.p, 1, caster, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
     self:AddParticle(self.p, false, false, -1, false, false)
 end
 

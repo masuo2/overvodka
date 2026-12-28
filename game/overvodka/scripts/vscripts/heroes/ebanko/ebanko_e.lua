@@ -4,6 +4,7 @@ LinkLuaModifier( "modifier_ebanko_e_smoke_buff", "heroes/ebanko/ebanko_e", LUA_M
 ebanko_e = class({})
 
 function ebanko_e:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/ebanko_sounds.vsndevts", context)
     PrecacheResource("particle", "particles/heroes/ebanko/ebanko_e_smoke.vpcf", context)
 end
 
@@ -26,9 +27,11 @@ end
 function ebanko_e:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local point = self:GetCursorPosition()
     local duration = self:GetSpecialValueFor("duration")
-    local thinker = CreateModifierThinker(caster, self, "modifier_ebanko_e_smoke", {duration = duration, target_point_x = point.x , target_point_y = point.y}, point, caster:GetTeamNumber(), false)
+    if duration <= 0 then return end
+    CreateModifierThinker(caster, self, "modifier_ebanko_e_smoke", {duration = duration, target_point_x = point.x , target_point_y = point.y}, point, caster:GetTeamNumber(), false)
     caster:EmitSound("kakao")
 end
 
@@ -39,10 +42,16 @@ function modifier_ebanko_e_smoke:IsHidden() return true end
 function modifier_ebanko_e_smoke:IsAura() return true end
 
 function modifier_ebanko_e_smoke:OnCreated()
+    local ability = self:GetAbility()
+    self.radius = (ability and not ability:IsNull()) and ability:GetSpecialValueFor("radius") or 0
     if not IsServer() then return end
-    self.radius = self:GetAbility():GetSpecialValueFor("radius")
-    local particle = ParticleManager:CreateParticle("particles/heroes/ebanko/ebanko_e_smoke.vpcf", PATTACH_WORLDORIGIN, self:GetParent())
-    ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
+    local particle = ParticleManager:CreateParticle("particles/heroes/ebanko/ebanko_e_smoke.vpcf", PATTACH_WORLDORIGIN, parent)
+    ParticleManager:SetParticleControl(particle, 0, parent:GetAbsOrigin())
     ParticleManager:SetParticleControl(particle, 1, Vector(self.radius, self.radius, self.radius))  
     self:AddParticle(particle, false, false, -1, false, false)  
 end
@@ -60,12 +69,27 @@ function modifier_ebanko_e_smoke:GetModifierAura()
 end
 
 function modifier_ebanko_e_smoke:GetAuraRadius()
-    return self.radius
+    return self.radius or 0
 end
 
 modifier_ebanko_e_smoke_buff = class({})
 
 function modifier_ebanko_e_smoke_buff:IsPurgable() return false end
+
+function modifier_ebanko_e_smoke_buff:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.heal = ability:GetSpecialValueFor("heal")
+        self.evasion = ability:GetSpecialValueFor("evasion")
+    else
+        self.heal = self.heal or 0
+        self.evasion = self.evasion or 0
+    end
+end
+
+function modifier_ebanko_e_smoke_buff:OnRefresh()
+    self:OnCreated()
+end
 
 function modifier_ebanko_e_smoke_buff:DeclareFunctions()
     local funcs = 
@@ -91,11 +115,19 @@ function modifier_ebanko_e_smoke_buff:GetModifierInvisibilityLevel()
 end
 
 function modifier_ebanko_e_smoke_buff:GetModifierHealthRegenPercentage()
-    return self:GetAbility():GetSpecialValueFor("heal")
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.heal = ability:GetSpecialValueFor("heal")
+    end
+    return self.heal or 0
 end
 
 function modifier_ebanko_e_smoke_buff:GetModifierEvasion_Constant()
-    return self:GetAbility():GetSpecialValueFor("evasion")
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.evasion = ability:GetSpecialValueFor("evasion")
+    end
+    return self.evasion or 0
 end
 
 function modifier_ebanko_e_smoke_buff:GetOverrideAnimation()

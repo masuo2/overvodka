@@ -28,27 +28,38 @@ function royale_q:OnAbilityPhaseInterrupted()
 end
 
 function royale_q:GetAbilityTextureName()
-	if self:GetCaster():HasModifier("modifier_royale_q") then
+	local caster = self:GetCaster()
+	if caster and not caster:IsNull() and caster:HasModifier("modifier_royale_q") then
 		return "royale_q_2"
 	end
 	return "royale_q"
 end
 
+function royale_q:OnUnStolen()
+    if not IsServer() then return end
+    local caster = self:GetCaster()
+    if IsValid(caster) then
+        caster:RemoveModifierByName("modifier_royale_q")
+    end
+end
+
 function royale_q:OnSpellStart()
     if not IsServer() then return end
-	local caster = self:GetCaster()
+    local caster = self:GetCaster()
     local point = self:GetCursorPosition()
-    self._cast_dir = (point - caster:GetAbsOrigin()):Normalized()
-    if point == caster:GetAbsOrigin() then
-        self._cast_dir = caster:GetForwardVector()
+    local delta = point - caster:GetAbsOrigin()
+    delta.z = 0
+    local cast_dir
+    if delta:Length2D() > 1 then
+        cast_dir = delta:Normalized()
+    else
+        cast_dir = caster:GetForwardVector()
+        cast_dir.z = 0
+        cast_dir = cast_dir:Length2D() > 0.01 and cast_dir:Normalized() or Vector(1, 0, 0)
     end
-    self._cast_dir.z = 0
-    self._rolled = false
     local radius = self:GetSpecialValueFor("radius")
-    if self:GetCaster():HasModifier("modifier_royale_q") then
-        local travel_distance   = (point - caster:GetAbsOrigin()):Length2D()
-        local direction = (point - caster:GetAbsOrigin()):Normalized()
-        direction.z = 0
+    if caster:HasModifier("modifier_royale_q") then
+        local travel_distance = math.max(delta:Length2D(), 1)
         local info = {
             Source              = caster,
             Ability             = self,
@@ -56,10 +67,11 @@ function royale_q:OnSpellStart()
             bProvidesVision     = true,
             iVisionRadius       = 300,
             iVisionTeamNumber   = caster:GetTeamNumber(),
-            vVelocity           = direction * 1200,
+            vVelocity           = cast_dir * 1200,
             fDistance           = travel_distance,
             vSpawnOrigin        = caster:GetAbsOrigin(),
-            EffectName         = "particles/royale_snowball.vpcf",
+            EffectName          = "particles/royale_snowball.vpcf",
+            ExtraData           = { dir_x = cast_dir.x, dir_y = cast_dir.y, is_roll = 0 },
         }
         ProjectileManager:CreateLinearProjectile(info)
         EmitSoundOn("Royale.Snowball.Throw", caster)
@@ -68,6 +80,9 @@ function royale_q:OnSpellStart()
         self:ZapEnemies(point, radius)
         if caster:HasTalent("special_bonus_unique_royale_6") then
             Timers:CreateTimer(1, function()
+                if not self or self:IsNull() then return end
+                local c = self:GetCaster()
+                if not IsValid(c) then return end
                 self:ZapEnemies(point, radius)
             end)
         end
@@ -78,14 +93,17 @@ end
 function royale_q:ZapEnemies(point, radius)
     if not IsServer() then return end
     local caster = self:GetCaster()
+    if not IsValid(caster) then return end
     local damage = self:GetSpecialValueFor("damage")
     local stun_duration = self:GetSpecialValueFor("stun_duration")
     local damageTable = { attacker = caster, damage = damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = self}
     local units = FindUnitsInRadius(caster:GetTeamNumber(), point, nil, radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, 0, 0, false)
     for _,unit in pairs(units) do
-        damageTable.victim = unit
-        unit:AddNewModifier(caster, self, "modifier_royale_q_stun", {duration = stun_duration * (1 - unit:GetStatusResistance())})
-        ApplyDamage(damageTable)
+        if IsValid(unit) and unit:IsAlive() then
+            damageTable.victim = unit
+            unit:AddNewModifier(caster, self, "modifier_royale_q_stun", {duration = stun_duration * (1 - unit:GetStatusResistance())})
+            ApplyDamage(damageTable)
+        end
     end
     local sound = "Royale.Zap"
     local particle = "particles/royale_zap.vpcf"
@@ -100,9 +118,20 @@ function royale_q:ZapEnemies(point, radius)
     ParticleManager:ReleaseParticleIndex(p)
 end
 
-function royale_q:OnProjectileHit(target, location)
+function royale_q:OnProjectileHit_ExtraData(target, location, extraData)
+    if not IsServer() then return end
+    if extraData and extraData.is_roll == 1 then return end
     if not location then return end
     local caster = self:GetCaster()
+    if not IsValid(caster) then return end
+    local cast_dir = Vector(extraData and extraData.dir_x or 1, extraData and extraData.dir_y or 0, 0)
+    if cast_dir:Length2D() < 0.01 then
+        cast_dir = caster:GetForwardVector()
+        cast_dir.z = 0
+        cast_dir = cast_dir:Length2D() > 0.01 and cast_dir:Normalized() or Vector(1, 0, 0)
+    else
+        cast_dir = cast_dir:Normalized()
+    end
     local radius = self:GetSpecialValueFor("radius")
     local dmg    = self:GetSpecialValueFor("damage")
     local knock  = self:GetSpecialValueFor("knockback_distance")
@@ -120,45 +149,48 @@ function royale_q:OnProjectileHit(target, location)
 
     if not caster:HasTalent("special_bonus_unique_royale_6") then
         for _,unit in pairs(enemies) do
-            damage_table.victim = unit
-            ApplyDamage(damage_table)
-            if unit and not unit:IsNull() then
-                unit:AddNewModifier(caster, self, "modifier_royale_q_snowball_slow", {
-                    duration = slowD * (1 - unit:GetStatusResistance())
-                })
-                local dir = (unit:GetAbsOrigin() - location):Normalized()
-                unit:AddNewModifier(caster, self, "modifier_generic_knockback_lua", {
-                    duration = 0.4, distance=knock, height=0,
-                    direction_x=dir.x, direction_y=dir.y
-                })
+            if IsValid(unit) and unit:IsAlive() then
+                damage_table.victim = unit
+                ApplyDamage(damage_table)
+                if IsValid(unit) and unit:IsAlive() then
+                    unit:AddNewModifier(caster, self, "modifier_royale_q_snowball_slow", {
+                        duration = slowD * (1 - unit:GetStatusResistance())
+                    })
+                    local delta = unit:GetAbsOrigin() - location
+                    delta.z = 0
+                    local dir = delta:Length2D() > 1 and delta:Normalized() or cast_dir
+                    unit:AddNewModifier(caster, self, "modifier_generic_knockback_lua", {
+                        duration = 0.4, distance=knock, height=0,
+                        direction_x=dir.x, direction_y=dir.y
+                    })
+                end
             end
         end
-    end
-    if caster:HasTalent("special_bonus_unique_royale_6") and not self._rolled and #enemies > 0 then
-        self._rolled = true
-        local roll_distance = self:GetSpecialValueFor("evo_roll_distance")
-        local roll_duration = self:GetSpecialValueFor("evo_roll_duration")
+    elseif #enemies > 0 then
+        local roll_distance = math.max(self:GetSpecialValueFor("evo_roll_distance"), 1)
+        local roll_duration = math.max(self:GetSpecialValueFor("evo_roll_duration"), 0.05)
         ProjectileManager:CreateLinearProjectile({
-            Ability       = self,
-            EffectName    = "particles/royale_snowball.vpcf",
-            vSpawnOrigin  = location,
-            fDistance     = roll_distance,
-            fStartRadius  = radius,
-            fEndRadius    = radius,
-            Source        = caster,
-            vVelocity     = self._cast_dir * 600,
-            iUnitTargetTeam  = DOTA_UNIT_TARGET_TEAM_ENEMY,
-            iUnitTargetType  = DOTA_UNIT_TARGET_BASIC + DOTA_UNIT_TARGET_HERO,
-            bProvidesVision  = false,
+            Ability         = self,
+            EffectName      = "particles/royale_snowball.vpcf",
+            vSpawnOrigin    = location,
+            fDistance       = roll_distance,
+            fStartRadius    = radius,
+            fEndRadius      = radius,
+            Source          = caster,
+            vVelocity       = cast_dir * 600,
+            bProvidesVision = false,
+            ExtraData       = { is_roll = 1 },
         })
         for _,unit in pairs(enemies) do
-            unit:AddNewModifier(caster, self, "modifier_royale_q_snowball_roll", {
-                dir_x = self._cast_dir.x,
-                dir_y = self._cast_dir.y,
-                dist  = roll_distance,
-                dur   = roll_duration,
-                duration = roll_duration
-            })
+            if IsValid(unit) and unit:IsAlive() then
+                unit:AddNewModifier(caster, self, "modifier_royale_q_snowball_roll", {
+                    dir_x = cast_dir.x,
+                    dir_y = cast_dir.y,
+                    dist  = roll_distance,
+                    dur   = roll_duration,
+                    duration = roll_duration
+                })
+            end
         end
     end
 
@@ -187,41 +219,79 @@ end
 
 function modifier_royale_q_snowball_roll:OnCreated(kv)
     if not IsServer() then return end
-    local parent  = self:GetParent()
-    parent:AddEffects( EF_NODRAW )
-    parent:AddNoDraw()
-    self.dir     = Vector(kv.dir_x, kv.dir_y, 0)
-    self.dist    = kv.dist
-    self.dur     = kv.dur
+    local parent = self:GetParent()
+    if not IsValid(parent) then
+        self:Destroy()
+        return
+    end
+    self.dir = Vector(kv.dir_x or 1, kv.dir_y or 0, 0)
+    if self.dir:Length2D() < 0.01 then
+        self.dir = Vector(1, 0, 0)
+    else
+        self.dir = self.dir:Normalized()
+    end
+    self.dist = math.max(kv.dist or 0, 0)
+    self.dur = math.max(kv.dur or 0, 0.05)
     self.location = parent:GetAbsOrigin()
     self.elapsed = 0
+    self.motion_applied = false
     if not self:ApplyHorizontalMotionController() then
+        self:Destroy()
+        return
+    end
+    self.motion_applied = true
+    parent:AddEffects( EF_NODRAW )
+    parent:AddNoDraw()
+end
+
+function modifier_royale_q_snowball_roll:UpdateHorizontalMotion(parent, dt)
+    if not IsServer() then return end
+    if not IsValid(parent) or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
+    self.elapsed = self.elapsed + dt
+    local prog = math.min(self.elapsed / self.dur, 1)
+    local nextPos = parent:GetAbsOrigin() + self.dir * (self.dist * dt / self.dur)
+    parent:SetAbsOrigin(GetGroundPosition(nextPos, parent))
+    if prog >= 1 then
         self:Destroy()
     end
 end
 
-function modifier_royale_q_snowball_roll:UpdateHorizontalMotion(parent, dt)
-    self.elapsed = self.elapsed + dt
-    local prog = math.min(self.elapsed / self.dur, 1)
-    local move = self.dir * (self.dist * dt / self.dur)
-    parent:SetAbsOrigin(parent:GetAbsOrigin() + move)
-    if prog >= 1 then
-        parent:InterruptMotionControllers(true)
+function modifier_royale_q_snowball_roll:OnHorizontalMotionInterrupted()
+    if IsServer() then
         self:Destroy()
     end
 end
 
 function modifier_royale_q_snowball_roll:OnDestroy()
     if not IsServer() then return end
+    if self._destroyed then return end
+    self._destroyed = true
     local parent = self:GetParent()
-    parent:RemoveEffects( EF_NODRAW )
-    parent:RemoveNoDraw()
-    ApplyDamage({victim=parent, attacker=self:GetCaster(), damage=self:GetAbility():GetSpecialValueFor("damage"), damage_type=DAMAGE_TYPE_MAGICAL, ability=self:GetAbility()})
-    if parent and not parent:IsNull() then
-        parent:AddNewModifier(self:GetCaster(), self:GetAbility(), "modifier_royale_q_snowball_slow", {duration = self:GetAbility():GetSpecialValueFor("slow_duration") * (1 - parent:GetStatusResistance())})
-        local dir = (parent:GetAbsOrigin() - self.location):Normalized()
-        parent:AddNewModifier(self:GetCaster(), self:GetAbility(), "modifier_generic_knockback_lua", {duration = 0.4, distance=175, height=0, direction_x=dir.x, direction_y=dir.y})
+    if not IsValid(parent) then return end
+    if self.motion_applied then
+        parent:RemoveEffects( EF_NODRAW )
+        parent:RemoveNoDraw()
         parent:RemoveHorizontalMotionController(self)
+        if parent:IsAlive() then
+            FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
+        end
+    else
+        return
+    end
+
+    local caster = self:GetCaster()
+    local ability = self:GetAbility()
+    if not parent:IsAlive() or not IsValid(caster, ability) then return end
+    ApplyDamage({victim=parent, attacker=caster, damage=ability:GetSpecialValueFor("damage"), damage_type=DAMAGE_TYPE_MAGICAL, ability=ability})
+    if IsValid(parent) and parent:IsAlive() then
+        parent:AddNewModifier(caster, ability, "modifier_royale_q_snowball_slow", {duration = ability:GetSpecialValueFor("slow_duration") * (1 - parent:GetStatusResistance())})
+        local delta = parent:GetAbsOrigin() - self.location
+        delta.z = 0
+        local dir = delta:Length2D() > 1 and delta:Normalized() or self.dir
+        parent:AddNewModifier(caster, ability, "modifier_generic_knockback_lua", {duration = 0.4, distance=175, height=0, direction_x=dir.x, direction_y=dir.y})
     end
 end
 
@@ -253,16 +323,28 @@ function modifier_royale_q_snowball_slow:IsHidden() return false end
 function modifier_royale_q_snowball_slow:IsDebuff() return true end
 function modifier_royale_q_snowball_slow:IsPurgable() return true end
 
+function modifier_royale_q_snowball_slow:OnCreated()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.slow = ability:GetSpecialValueFor("slow")
+        self.slow_as = ability:GetSpecialValueFor("slow_as")
+    end
+end
+
+function modifier_royale_q_snowball_slow:OnRefresh()
+    self:OnCreated()
+end
+
 function modifier_royale_q_snowball_slow:DeclareFunctions()
     return { MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE, MODIFIER_PROPERTY_ATTACKSPEED_BONUS_CONSTANT }
 end
 
 function modifier_royale_q_snowball_slow:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor("slow")
+    return self.slow or 0
 end
 
 function modifier_royale_q_snowball_slow:GetModifierAttackSpeedBonus_Constant()
-    return self:GetAbility():GetSpecialValueFor("slow_as")
+    return self.slow_as or 0
 end
 
 function modifier_royale_q_snowball_slow:GetEffectName()

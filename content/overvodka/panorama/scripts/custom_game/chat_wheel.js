@@ -396,49 +396,24 @@ function angle(cx, cy, ex, ey) {
 }
 
 function OnCaseOpened(event) {
-    if (IsPlayerMuted && IsPlayerMuted(event.player_id)) {
+    if (IsPlayerMuted(event.player_id)) {
         return;
     }
 
     var playerId = event.player_id;
-    var Info = Game.GetPlayerInfo(playerId);
-    if (!Info) return;
-
-    var HeroName = Info.player_selected_hero;
-    var playerColor = GetHEXPlayerColor(playerId);
-    var OvervodkaName = GetOvervodkaHeroName(HeroName);
+    if (!Game.GetPlayerInfo(playerId)) return;
 
     var caseName = EscapeCustomChatHtml($.Localize(event.case_name || "") || (event.case_name || ""));
     var dropName = EscapeCustomChatHtml($.Localize(event.drop_item_name || "") || (event.drop_item_name || ""));
-    var playerName = EscapeCustomChatHtml(Info.player_name);
 
-    var Text = "<font color='" + playerColor + "'>" + playerName + "</font> " +
-               $.Localize("#Store_Chat_CaseOpened_Opened") + " " +
+    var Text = $.Localize("#Store_Chat_CaseOpened_Opened") + " " +
                caseName + " " +
                $.Localize("#Store_Chat_CaseOpened_AndGot") + " " +
                dropName +"!";
 
     $.Schedule(3.0, function () {
-        var ChatLines = DotaHUD.FindChildTraverse("ChatLinesPanel");
-        if (!ChatLines) return;
-
-        var msgPanel = $.CreatePanel("Panel", ChatLines, "", { class: "OvervodkaChatLine" });
-        msgPanel.BLoadLayout("file://{resources}/layout/custom_game/custom_chat_line.xml", false, false);
-        msgPanel.hittest = false;
-        msgPanel.hittestchildren = false;
-
-        var HeroImage = msgPanel.FindChildTraverse("HeroImage");
-        if (HeroImage) {
-            HeroImage.SetImage("file://{images}/heroes/" + OvervodkaName + ".png");
-        }
-
-        msgPanel.SetDialogVariable("text", Text);
-
-        $.Schedule(10, function () {
-            if (!msgPanel || !msgPanel.IsValid()) return;
-            msgPanel.AddClass("ExpireThisAfter");
-            msgPanel.DeleteAsync(0.35);
-        });
+        if (IsPlayerMuted(playerId)) return;
+        $.DispatchEvent("DOTAChatMessagePrintf", Text, playerId, 2);
     });
 }
 

@@ -26,21 +26,24 @@ function modifier_misolo_e:IsPurgable() return false end
 function modifier_misolo_e:RemoveOnDeath() return false end
 
 function modifier_misolo_e:OnCreated()
-    self.scan_interval = self:GetAbility():GetSpecialValueFor("scan_interval")
+    local ability = self:GetAbility()
+    self.scan_interval = IsValid(ability) and math.max(ability:GetSpecialValueFor("scan_interval"), 0.05) or 0.15
     self.next_scan_time = 0
     self.dodge_queue = {}
     self.dodge_lock = 0
+    self.current_think_interval = self.scan_interval
 
     if not IsServer() then return end
     if self:GetParent():IsIllusion() then return end
 
     self.filter = FilterManager:AddTrackingProjectileFilter(self.ProjectileFilter, self)
-    self:StartIntervalThink(0.03)
+    self:StartIntervalThink(self.current_think_interval)
 end
 
 function modifier_misolo_e:OnRefresh()
-    if not IsValid(self:GetAbility()) then return end
-    self.scan_interval = self:GetAbility():GetSpecialValueFor("scan_interval")
+    local ability = self:GetAbility()
+    if not IsValid(ability) then return end
+    self.scan_interval = math.max(ability:GetSpecialValueFor("scan_interval"), 0.05)
 end
 
 function modifier_misolo_e:OnDestroy()
@@ -63,37 +66,45 @@ function modifier_misolo_e:OnIntervalThink()
     end
 
     if game_time >= self.next_scan_time then
-        self.next_scan_time = game_time + math.max(self.scan_interval, 0.03)
+        self.next_scan_time = game_time + math.max(self.scan_interval, 0.05)
 
-        local can_auto_silence = ability:GetLevel() > 0 and not parent:IsIllusion() and parent:IsAlive() and not parent:PassivesDisabled() and not ability:GetToggleState()
-        local enemies = FindUnitsInRadius(
-            parent:GetTeamNumber(),
-            parent:GetAbsOrigin(),
-            nil,
-            ability:GetSpecialValueFor("trigger_radius"),
-            DOTA_UNIT_TARGET_TEAM_ENEMY,
-            DOTA_UNIT_TARGET_HERO,
-            DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE,
-            FIND_CLOSEST,
-            false
-        )
+        local can_auto_silence = ability:GetLevel() > 0 and not parent:IsIllusion() and parent:IsAlive() and not parent:PassivesDisabled() and not ability:GetToggleState() and ability:IsCooldownReady()
+        if can_auto_silence then
+            local enemies = FindUnitsInRadius(
+                parent:GetTeamNumber(),
+                parent:GetAbsOrigin(),
+                nil,
+                ability:GetSpecialValueFor("trigger_radius"),
+                DOTA_UNIT_TARGET_TEAM_ENEMY,
+                DOTA_UNIT_TARGET_HERO,
+                DOTA_UNIT_TARGET_FLAG_FOW_VISIBLE,
+                FIND_CLOSEST,
+                false
+            )
 
-        local auto_silence_duration = ability:GetSpecialValueFor("auto_silence_duration")
-        for _, enemy in ipairs(enemies) do
-            if can_auto_silence and ability:IsCooldownReady() and enemy:IsRealHero() and not enemy:IsIllusion() and not enemy:IsInvulnerable() and not enemy:IsOutOfGame() and not enemy:IsMagicImmune() and not enemy:IsDebuffImmune() then
-                enemy:AddNewModifier(parent, ability, "modifier_generic_silenced_lua", {
-                    duration = auto_silence_duration,
-                    particle = "particles/items2_fx/orchid.vpcf",
-                })
+            local auto_silence_duration = ability:GetSpecialValueFor("auto_silence_duration")
+            for _, enemy in ipairs(enemies) do
+                if enemy:IsRealHero() and not enemy:IsIllusion() and not enemy:IsInvulnerable() and not enemy:IsOutOfGame() and not enemy:IsMagicImmune() and not enemy:IsDebuffImmune() then
+                    enemy:AddNewModifier(parent, ability, "modifier_generic_silenced_lua", {
+                        duration = auto_silence_duration,
+                        particle = "particles/items2_fx/orchid.vpcf",
+                    })
 
-                EmitSoundOn("DOTA_Item.Orchid.Activate", enemy)
-                ability:StartCooldown(ability:GetCooldown(ability:GetLevel() - 1))
-                break
+                    EmitSoundOn("DOTA_Item.Orchid.Activate", enemy)
+                    ability:StartCooldown(ability:GetCooldown(ability:GetLevel() - 1))
+                    break
+                end
             end
         end
     end
 
-    if #self.dodge_queue == 0 then return end
+    if #self.dodge_queue == 0 then
+        if self.current_think_interval ~= self.scan_interval then
+            self.current_think_interval = self.scan_interval
+            self:StartIntervalThink(self.current_think_interval)
+        end
+        return
+    end
 
     for i = #self.dodge_queue, 1, -1 do
         local dodge = self.dodge_queue[i]
@@ -105,30 +116,32 @@ function modifier_misolo_e:OnIntervalThink()
                 parent:AddNewModifier(parent, ability, "modifier_misolo_e_manta_frame", {duration = ability:GetSpecialValueFor("manta_invuln_duration")})
                 parent:Purge(false, true, false, false, false)
 
-                for _, illusion in ipairs(ability.manta_illusions or {}) do
-                    if IsValid(illusion) then
-                        illusion:AddNoDraw()
-                        illusion:ForceKill(false)
+                if parent:IsRealHero() then
+                    for _, illusion in ipairs(ability.manta_illusions or {}) do
+                        if IsValid(illusion) and illusion:IsAlive() then
+                            illusion:AddNoDraw()
+                            illusion:ForceKill(false)
+                        end
                     end
-                end
 
-                ability.manta_illusions = {}
+                    ability.manta_illusions = {}
 
-                local outgoing = ability:GetSpecialValueFor("illusion_outgoing_damage") - 100
-                local incoming = ability:GetSpecialValueFor("illusion_incoming_damage") - 100
-                local illusions = OvervodkaCreateIllusions(parent, parent, {
-                    outgoing_damage = outgoing,
-                    incoming_damage = incoming,
-                    duration = ability:GetSpecialValueFor("illusion_duration"),
-                }, 2, 108, false, true)
+                    local outgoing = ability:GetSpecialValueFor("illusion_outgoing_damage") - 100
+                    local incoming = ability:GetSpecialValueFor("illusion_incoming_damage") - 100
+                    local illusions = OvervodkaCreateIllusions(parent, parent, {
+                        outgoing_damage = outgoing,
+                        incoming_damage = incoming,
+                        duration = ability:GetSpecialValueFor("illusion_duration"),
+                    }, 2, 108, false, true)
 
-                for _, illusion in ipairs(illusions or {}) do
-                    if IsValid(illusion) then
-                        illusion:SetOwner(parent)
-                        illusion:SetControllableByPlayer(parent:GetPlayerOwnerID(), true)
-                        illusion:AddNewModifier(parent, ability, "modifier_phased", {duration = 0.1})
-                        FindClearSpaceForUnit(illusion, parent:GetAbsOrigin() + RandomVector(RandomInt(80, 140)), true)
-                        table.insert(ability.manta_illusions, illusion)
+                    for _, illusion in ipairs(illusions or {}) do
+                        if IsValid(illusion) then
+                            illusion:SetOwner(parent)
+                            illusion:SetControllableByPlayer(parent:GetPlayerOwnerID(), true)
+                            illusion:AddNewModifier(parent, ability, "modifier_phased", {duration = 0.1})
+                            FindClearSpaceForUnit(illusion, parent:GetAbsOrigin() + RandomVector(RandomInt(80, 140)), true)
+                            table.insert(ability.manta_illusions, illusion)
+                        end
                     end
                 end
 
@@ -139,9 +152,15 @@ function modifier_misolo_e:OnIntervalThink()
             table.remove(self.dodge_queue, i)
         end
     end
+
+    if #self.dodge_queue == 0 and self.current_think_interval ~= self.scan_interval then
+        self.current_think_interval = self.scan_interval
+        self:StartIntervalThink(self.current_think_interval)
+    end
 end
 
 function modifier_misolo_e:ProjectileFilter(data)
+    if not IsValid(self) then return true end
     local parent = self:GetParent()
     local ability = self:GetAbility()
     if not IsValid(parent, ability) or ability:GetLevel() <= 0 then return true end
@@ -157,6 +176,7 @@ function modifier_misolo_e:ProjectileFilter(data)
     local source = EntIndexToHScript(tonumber(data.entindex_source_const) or data.entindex_source_const)
     local projectile_ability = EntIndexToHScript(tonumber(data.entindex_ability_const) or data.entindex_ability_const)
     if not IsValid(source, projectile_ability) or source:GetTeamNumber() == parent:GetTeamNumber() then return true end
+    if not projectile_ability.GetBehaviorInt then return true end
 
     local behavior = projectile_ability:GetBehaviorInt()
     if bit.band(behavior, DOTA_ABILITY_BEHAVIOR_UNIT_TARGET) == 0 then return true end
@@ -169,6 +189,10 @@ function modifier_misolo_e:ProjectileFilter(data)
     end
 
     self.dodge_queue[#self.dodge_queue + 1] = {time = GameRules:GetGameTime() + delay}
+    if self.current_think_interval ~= 0.03 then
+        self.current_think_interval = 0.03
+        self:StartIntervalThink(0.03)
+    end
 
     return true
 end

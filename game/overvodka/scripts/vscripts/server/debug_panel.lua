@@ -20,9 +20,13 @@ function DebugPanel:Init()
 end
 
 function DebugPanel:RegisterPanoramaListeners()
-	CustomGameEventManager:RegisterListener('debug_panel_set_hero', Dynamic_Wrap(DebugPanel, 'OnSetHeroRequest'))
+	CustomGameEventManager:RegisterListener('debug_panel_set_hero', function(_, event)
+		DebugPanel:OnSetHeroRequest(event)
+	end)
 	CustomGameEventManager:RegisterListener('debug_panel_set_bot', Dynamic_Wrap(DebugPanel, 'OnSetBotRequest'))
-	CustomGameEventManager:RegisterListener('debug_panel_create_bot', Dynamic_Wrap(DebugPanel, 'OnCreateBotRequest'))
+	CustomGameEventManager:RegisterListener('debug_panel_create_bot', function(_, event)
+		DebugPanel:OnCreateBotRequest(event)
+	end)
 	CustomGameEventManager:RegisterListener('debug_panel_create_dummy', Dynamic_Wrap(DebugPanel, 'OnCreateDummyRequest'))
 	CustomGameEventManager:RegisterListener('debug_panel_destroy_dummy', Dynamic_Wrap(DebugPanel, 'OnDestroyDummyRequest'))
 	CustomGameEventManager:RegisterListener('debug_panel_adjust_hero_level', Dynamic_Wrap(DebugPanel, 'OnHeroAdjustLevelRequest'))
@@ -131,6 +135,21 @@ function DebugPanel:SendSetBotResponse(playerID, id)
 	})
 end
 
+function DebugPanel:ResolveSpawnFacet(kv, heroName, action)
+	local definition = OvervodkaFacets and OvervodkaFacets.definitions[heroName]
+	if not definition then return true end
+	if type(kv.facet_name) == "string" and definition.byName[kv.facet_name] then
+		return true, kv.facet_name
+	end
+	CustomGameEventManager:Send_ServerToPlayer(PlayerResource:GetPlayer(kv.PlayerID), "debug_panel_choose_facet", {
+		hero_id = DOTAGameManager:GetHeroIDByName(heroName),
+		hero_name = heroName,
+		action = action,
+		team = kv.team,
+	})
+	return false
+end
+
 function DebugPanel:OnSetHeroRequest(kv)
 	local playerID = kv.PlayerID
 	if not DebugPanel:IsPlayerAllowedToExecuteCommand(playerID) then return end
@@ -141,7 +160,22 @@ function DebugPanel:OnSetHeroRequest(kv)
 		return
 	end
 
-	PlayerResource:ReplacePlayerHero(playerID, hero, false, false, true)
+	local ready, facetName = DebugPanel:ResolveSpawnFacet(kv, hero, "hero")
+	if not ready then return end
+	local previousSelection = OvervodkaFacets and OvervodkaFacets.playerSelections[playerID]
+	if facetName then
+		OvervodkaFacets.playerSelections[playerID] = {heroName = hero, facetName = facetName}
+	end
+	local unit = PlayerResource:ReplacePlayerHero(playerID, hero, false, false, true)
+	if OvervodkaFacets then
+		if IsValid(unit) and unit:GetUnitName() == hero then
+			OvervodkaFacets:EnsurePlayerSelection(playerID, hero)
+			OvervodkaFacets:ApplyToHero(unit, facetName)
+		else
+			OvervodkaFacets.playerSelections[playerID] = previousSelection
+		end
+		OvervodkaFacets:PublishPlayerState(playerID)
+	end
 	DebugPanel:SendSetHeroResponse(playerID, kv.id)
 end
 
@@ -302,21 +336,33 @@ function DebugPanel:OnCreateBotRequest(kv)
 
 	if not DebugPanel:IsPlayerAllowedToExecuteCommand(playerID) then return end
 	
-	local Team = kv.team
+	local Team = tonumber(kv.team)
+	if not Team or Team ~= math.floor(Team) or Team < 2 or Team > 13 or Team == 5 then return end
+	local heroName = kv.id and DOTAGameManager:GetHeroUnitNameByID(kv.id) or DebugPanel.SelectedBot[playerID]
 
-	if DebugPanel.SelectedBot[playerID] == nil then 
+	if heroName == nil then
 		SendErrorToPlayer(playerID, "Выберите героя", "UUI_SOUNDS.NoGold")
 		return 
 	end
 
-	print("2", playerID, Team, DebugPanel.SelectedBot[playerID])
+	local ready, facetName = DebugPanel:ResolveSpawnFacet(kv, heroName, "bot")
+	if not ready then return end
 
 	local playerHero = PlayerResource:GetSelectedHeroEntity(playerID)
 	if playerHero then
-		DebugCreateHeroWithVariant( playerHero:GetPlayerOwner(), DebugPanel.SelectedBot[playerID], 1, Team, false, function (bot) 
+		local position = playerHero:GetAbsOrigin()
+		DebugCreateHeroWithVariant( playerHero:GetPlayerOwner(), heroName, 1, Team, false, function (bot)
+			if not IsValid(bot) then return end
+			if facetName then
+				bot._overvodkaDebugFacet = facetName
+				if not OvervodkaFacets:ApplyToHero(bot, facetName) then
+					UTIL_Remove(bot)
+					return
+				end
+			end
 			bot:SetControllableByPlayer( playerID, false )
-			bot:SetRespawnPosition( playerHero:GetAbsOrigin() )
-			FindClearSpaceForUnit( bot, playerHero:GetAbsOrigin(), false )
+			bot:SetRespawnPosition( position )
+			FindClearSpaceForUnit( bot, position, false )
 			bot:Hold()
 			bot:SetIdleAcquire( false )
 			bot:SetAcquisitionRange( 0 )

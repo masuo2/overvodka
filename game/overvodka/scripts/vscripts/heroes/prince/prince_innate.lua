@@ -19,6 +19,7 @@ function prince_innate:OnSpellStart()
     ParticleManager:SetParticleControl(p, 0, caster_origin)
     ParticleManager:SetParticleControl(p, 2, caster_origin)
     ParticleManager:SetParticleControl(p, 7, Vector(radius, 0, 0))
+    ParticleManager:ReleaseParticleIndex(p)
     EmitSoundOn("prince_innate", caster)
     local enemies = FindUnitsInRadius(
         caster:GetTeamNumber(),
@@ -108,7 +109,7 @@ end
 
 function modifier_prince_innate:_HideWeapon()
     if not IsServer() then return end
-    if self.parent.weapon then
+    if self.parent and not self.parent:IsNull() and self.parent.weapon and IsValidEntity(self.parent.weapon) and not self.parent.weapon:IsNull() then
         self.parent.weapon:SetModelScale(0)
         self.parent.weapon:SetParent(self.parent, "attach_hitloc")
     end
@@ -116,7 +117,7 @@ end
 
 function modifier_prince_innate:_ShowWeapon()
     if not IsServer() then return end
-    if self.parent.weapon then
+    if self.parent and not self.parent:IsNull() and self.parent.weapon and IsValidEntity(self.parent.weapon) and not self.parent.weapon:IsNull() then
         self.parent.weapon:SetModelScale(1)
         self.parent.weapon:SetParent(self.parent, "attach_sword")
         self.parent.weapon:SetLocalOrigin(Vector(0, 0, 0))
@@ -133,8 +134,10 @@ function modifier_prince_innate:OnIntervalThink()
     local is_original = self:_IsOriginalModelNow()
 
     if not is_original then
-        self._was_not_original_model = true
-        self:_HideWeapon()
+        if not self._was_not_original_model then
+            self._was_not_original_model = true
+            self:_HideWeapon()
+        end
         return
     end
 
@@ -151,7 +154,7 @@ function modifier_prince_innate:OnAttackLanded(params)
     local ability = self:GetAbility()
     if not ability or ability:IsNull() then return end
     if not parent or parent:IsNull() then return end
-    if parent:PassivesDisabled() or not parent:IsAlive() or not ability:IsCooldownReady() then return end
+    if parent:IsIllusion() or parent:PassivesDisabled() or not parent:IsAlive() or not ability:IsCooldownReady() then return end
 
     if params.target ~= parent then return end
     local attacker = params.attacker
@@ -180,6 +183,7 @@ function modifier_prince_innate:OnAttackLanded(params)
         ParticleManager:SetParticleControl(p, 0, parent_origin)
         ParticleManager:SetParticleControl(p, 2, parent_origin)
         ParticleManager:SetParticleControl(p, 7, Vector(radius, 0, 0))
+        ParticleManager:ReleaseParticleIndex(p)
         local enemies = FindUnitsInRadius(
             parent:GetTeamNumber(),
             parent_origin,

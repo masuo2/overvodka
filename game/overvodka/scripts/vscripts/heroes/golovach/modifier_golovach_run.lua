@@ -1,46 +1,90 @@
 modifier_golovach_run = class({})
 function modifier_golovach_run:IsPurgable() return false end
-function modifier_golovach_run:OnCreated(params)
-    if not IsServer() then return end
-    self.radius = self:GetAbility():GetSpecialValueFor("radius")
-    self.target = EntIndexToHScript(params.target)
-    self.damage = self:GetAbility():GetSpecialValueFor("damage")
-    self.debuff_immune = self:GetAbility():GetSpecialValueFor("debuff_immune")
-    self.talent = false
-    if self.debuff_immune == 1 then
-        self.talent = true
+
+function modifier_golovach_run:UpdateValues()
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.speed = ability:GetSpecialValueFor("speed")
+        self.radius = ability:GetSpecialValueFor("radius")
+        self.damage = ability:GetSpecialValueFor("damage")
+        self.debuff_immune = ability:GetSpecialValueFor("debuff_immune")
+    else
+        self.speed = self.speed or 700
+        self.radius = self.radius or 0
+        self.damage = self.damage or 0
+        self.debuff_immune = self.debuff_immune or 0
+    end
+    self.talent = (self.debuff_immune == 1)
+end
+
+function modifier_golovach_run:StartChase(params)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then
+        self:Destroy()
+        return false
+    end
+    self.target = params and params.target and EntIndexToHScript(params.target) or nil
+    if not self.target or self.target:IsNull() or not self.target:IsAlive() then
+        self:Destroy()
+        return false
     end
     self.targets_table = {}
-    self:PlayEffects1()
     local order =
     {
-        UnitIndex = self:GetParent():entindex(),
+        UnitIndex = parent:entindex(),
         OrderType = DOTA_UNIT_ORDER_ATTACK_MOVE,
         TargetIndex = self.target:entindex()
     }
     ExecuteOrderFromTable(order)
-    self:GetParent():SetForceAttackTarget(self.target)
-    self:GetParent():MoveToTargetToAttack(self.target)
-    self:StartIntervalThink(0.05)
+    parent:SetForceAttackTarget(self.target)
+    parent:MoveToTargetToAttack(self.target)
+    return true
+end
+
+function modifier_golovach_run:OnCreated(params)
+    self:UpdateValues()
+    if not IsServer() then return end
+    if not self:StartChase(params) then return end
+    self:PlayEffects1()
+    self:StartIntervalThink(0.1)
+end
+
+function modifier_golovach_run:OnRefresh(params)
+    self:UpdateValues()
+    if not IsServer() then return end
+    self:StartChase(params)
 end
 
 function modifier_golovach_run:OnDestroy()
     if not IsServer() then return end
-    self:GetParent():Interrupt()
-    self:GetParent():SetForceAttackTarget(nil)
-    self:GetParent():SetForceAttackTargetAlly(nil)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    parent:SetForceAttackTarget(nil)
+    parent:SetForceAttackTargetAlly(nil)
+    if not parent:IsAlive() then return end
+    parent:Interrupt()
     if self.target and not self.target:IsNull() and self.target:IsAlive() then
-        self:GetParent():MoveToTargetToAttack(self.target)
+        parent:MoveToTargetToAttack(self.target)
     else
-        self:GetParent():Stop()
+        parent:Stop()
     end
 end
 
 function modifier_golovach_run:OnIntervalThink()
     if not IsServer() then return end
     local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then
+        caster = parent
+    end
     local ability = self:GetAbility()
+    if ability and ability:IsNull() then
+        ability = nil
+    end
     local parent_origin = parent:GetAbsOrigin()
     if self.target == nil or self.target:IsNull() then
         self:Destroy()
@@ -51,13 +95,13 @@ function modifier_golovach_run:OnIntervalThink()
     if not self.target:IsAlive() or ( self.target:IsInvisible() and not parent:CanEntityBeSeenByMyTeam(self.target) ) or distance > 3000 then
         if not self:IsNull() then
             self:Destroy()
-            return
         end
+        return
     else
-        AddFOWViewer(caster:GetTeamNumber(), target_origin, 100, 0.1, true)
+        AddFOWViewer(caster:GetTeamNumber(), target_origin, 100, 0.2, true)
         parent:MoveToTargetToAttack(self.target)
     end
-    if self.radius > 0 and self.damage > 0 then
+    if (self.radius or 0) > 0 and (self.damage or 0) > 0 then
         local units = FindUnitsInRadius(caster:GetTeamNumber(), parent_origin, nil, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_NONE, FIND_ANY_ORDER, false)
         local damage_table = {
             attacker = caster,
@@ -76,15 +120,19 @@ function modifier_golovach_run:OnIntervalThink()
             knockback_height = 50
         }
         for _, unit in pairs(units) do
-            if unit ~= self.target then
-                if not self.targets_table[unit:entindex()] then
-                    self.targets_table[unit:entindex()] = true
+            if unit and not unit:IsNull() and unit:IsAlive() and unit ~= self.target then
+                local idx = unit:entindex()
+                if not self.targets_table[idx] then
+                    self.targets_table[idx] = true
                     damage_table.victim = unit
                     ApplyDamage(damage_table)
-                    if unit and not unit:IsNull() then
+                    if self:IsNull() or not parent or parent:IsNull() or not parent:IsAlive() then
+                        return
+                    end
+                    if unit and not unit:IsNull() and unit:IsAlive() then
                         unit:AddNewModifier(
                             caster,
-                            self,
+                            ability,
                             "modifier_knockback",
                             knockback_properties
                         )
@@ -103,7 +151,7 @@ function modifier_golovach_run:CheckState()
     {
         [MODIFIER_STATE_FLYING_FOR_PATHING_PURPOSES_ONLY] = true,
         [MODIFIER_STATE_UNSLOWABLE] = true,
-        [MODIFIER_STATE_DEBUFF_IMMUNE] = self.talent,
+        [MODIFIER_STATE_DEBUFF_IMMUNE] = self.talent or false,
     }
 end
 
@@ -114,15 +162,22 @@ function modifier_golovach_run:DeclareFunctions()
     }
 end
 
-
-
 function modifier_golovach_run:GetModifierMoveSpeed_Absolute()
-    return self:GetAbility():GetSpecialValueFor("speed")
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        return ability:GetSpecialValueFor("speed")
+    end
+    return self.speed or 700
 end
+
 function modifier_golovach_run:PlayEffects1()
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local player = parent:GetPlayerOwner()
+    if not player or player:IsNull() then return end
     local particle_cast = "particles/heroes/golovach/golovach_e_screen_overlay.vpcf"
 
-    local effect_cast = ParticleManager:CreateParticleForPlayer( particle_cast, PATTACH_ABSORIGIN_FOLLOW, self:GetParent(), self:GetParent():GetPlayerOwner() )
+    local effect_cast = ParticleManager:CreateParticleForPlayer( particle_cast, PATTACH_ABSORIGIN_FOLLOW, parent, player )
     ParticleManager:SetParticleControl( effect_cast, 1, Vector(1,0,0) )
 
     self:AddParticle(

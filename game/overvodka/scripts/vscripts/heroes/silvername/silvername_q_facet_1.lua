@@ -89,6 +89,8 @@ end
 
 function silvername_q_facet_1:OnProjectileHit_ExtraData(hTarget, vLocation, kv)
     if not IsServer() then return end
+    local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     if not hTarget or hTarget:IsNull() then return end
     if hTarget:IsInvulnerable() then return end
     if hTarget:TriggerSpellAbsorb(self) then return end
@@ -103,7 +105,7 @@ function silvername_q_facet_1:OnProjectileHit_ExtraData(hTarget, vLocation, kv)
     local stun_act   = self:Expand(1 - rand,  stun_min,   stun_max)
 
     hTarget:AddNewModifier(
-        self:GetCaster(),
+        caster,
         self,
         "modifier_generic_stunned_lua",
         { duration = stun_act }
@@ -113,7 +115,7 @@ function silvername_q_facet_1:OnProjectileHit_ExtraData(hTarget, vLocation, kv)
 
     local damage = {
         victim = hTarget,
-        attacker = self:GetCaster(),
+        attacker = caster,
         damage = damage_act,
         damage_type = DAMAGE_TYPE_MAGICAL,
         ability = self
@@ -122,7 +124,7 @@ function silvername_q_facet_1:OnProjectileHit_ExtraData(hTarget, vLocation, kv)
 
     self:ApplyRandomCooldownReduction()
 
-    if self:GetCaster():HasShard() and hTarget and not hTarget:IsNull() then
+    if not caster:IsNull() and caster:HasShard() and hTarget and not hTarget:IsNull() then
 		if hTarget:IsRealHero() and hTarget:IsAlive() then
         	self:SpawnShardSoldier(hTarget)
 		end
@@ -174,7 +176,6 @@ function silvername_q_facet_1:SpawnShardSoldier(target)
 
     soldier:SetOwner(caster)
     soldier:SetControllableByPlayer(caster:GetPlayerOwnerID(), false)
-    soldier:SetHasInventory(false)
     soldier:RemoveModifierByName("modifier_fountain_invulnerability")
     soldier:SetCanSellItems(false)
     soldier:SetAttackCapability(DOTA_UNIT_CAP_MELEE_ATTACK)
@@ -189,8 +190,9 @@ function silvername_q_facet_1:SpawnShardSoldier(target)
     soldier:SetBaseDamageMax(damage_max)
 
     self:CopyAttackItemsForShard(caster, soldier)
+    soldier:SetHasInventory(false)
 
-    soldier:AddNewModifier(caster, self, "modifier_silvername_r_facet_1_soldier", {
+    soldier:AddNewModifier(caster, r_ability, "modifier_silvername_r_facet_1_soldier", {
         duration               = shard_duration,
         radius                 = 80,
         angle                  = RandomFloat(0, 360),
@@ -203,22 +205,32 @@ end
 function silvername_q_facet_1:CopyAttackItemsForShard(fromHero, toHero)
     if not fromHero or fromHero:IsNull() or not toHero or toHero:IsNull() then return end
 
-    for itemSlot = 0,16 do
+    for itemSlot = 0, 5 do
         local itemName = fromHero:GetItemInSlot(itemSlot)
-        if itemName then 
-            if itemName:GetName() ~= "item_rapier" and itemName:GetName() ~= "item_ward_dispenser" and itemName:GetName() ~= "item_gem" and itemName:GetName() ~= "item_refresher" and itemName:GetName() ~= "item_lesh" and itemName:GetName() ~= "item_moon_shard" and itemName:GetName() ~= "item_hand_of_midas" and itemName:GetName() ~= "item_bablokrad" and itemName:IsPermanent() then
-                local newItem = CreateItem(itemName:GetName(), nil, nil)
-                toHero:AddItem(newItem)
-                if itemName and itemName:GetCurrentCharges() > 0 and newItem and not newItem:IsNull() then
-                    newItem:SetCurrentCharges(itemName:GetCurrentCharges())
-                end
+        if itemName and not itemName:IsNull() then
+            local name = itemName:GetName()
+            if name ~= "item_rapier" and name ~= "item_ward_dispenser" and name ~= "item_gem" and name ~= "item_refresher" and name ~= "item_lesh" and name ~= "item_moon_shard" and name ~= "item_hand_of_midas" and name ~= "item_bablokrad" and itemName:IsPermanent() then
+                local newItem = CreateItem(name, nil, nil)
                 if newItem and not newItem:IsNull() then
-                    toHero:SwapItems(newItem:GetItemSlot(), itemSlot)
+                    local added = toHero:AddItem(newItem)
+                    if not added or added:IsNull() or added:GetParent() ~= toHero then
+                        if not newItem:IsNull() then
+                            UTIL_Remove(newItem)
+                        end
+                    else
+                        if itemName:GetCurrentCharges() > 0 then
+                            added:SetCurrentCharges(itemName:GetCurrentCharges())
+                        end
+                        local addedSlot = added:GetItemSlot()
+                        if addedSlot and addedSlot >= 0 and addedSlot ~= itemSlot then
+                            toHero:SwapItems(addedSlot, itemSlot)
+                        end
+                        added:SetSellable(false)
+                        added:SetDroppable(false)
+                        added:SetShareability(ITEM_FULLY_SHAREABLE)
+                        added:SetPurchaser(nil)
+                    end
                 end
-                newItem:SetSellable(false)
-                newItem:SetDroppable(false)
-                newItem:SetShareability( ITEM_FULLY_SHAREABLE )
-                newItem:SetPurchaser( nil )
             end
         end
     end
@@ -239,15 +251,16 @@ function silvername_q_facet_1:Expand( value, min, max )
 end
 
 function silvername_q_facet_1:PlayEffect2( target, stun, damage )
+	local dmg_int = math.floor((damage or 0) + 0.5)
 	local digit = 4
-	if damage < 100 then digit = 3 end
-	local digit1 = damage%10
-	local digit2 = math.floor((damage%100)/10)
-	local digit3 = math.floor((damage%1000)/100)
+	if dmg_int < 100 then digit = 3 end
+	local digit1 = dmg_int % 10
+	local digit2 = math.floor((dmg_int % 100) / 10)
+	local digit3 = math.floor((dmg_int % 1000) / 100)
 	local number = digit3*100 + digit2*10 + digit1
 
 	local nFXIndex = ParticleManager:CreateParticle( "particles/units/heroes/hero_chaos_knight/chaos_knight_bolt_msg.vpcf", PATTACH_OVERHEAD_FOLLOW, target )
-	ParticleManager:SetParticleControl( nFXIndex, 0, target:GetOrigin() )
+	ParticleManager:SetParticleControl( nFXIndex, 0, target:GetAbsOrigin() )
 	ParticleManager:SetParticleControl( nFXIndex, 1, Vector( 0, number, 3 ) )
 	ParticleManager:SetParticleControl( nFXIndex, 2, Vector( 2, digit, 0 ) )
 	ParticleManager:SetParticleControl( nFXIndex, 3, Vector( 0,	stun, 4 ) )

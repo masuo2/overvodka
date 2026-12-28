@@ -1,9 +1,11 @@
 <root>
     <scripts>
         <include src="file://{resources}/scripts/custom_game/utils.js" />
+        <include src="file://{resources}/scripts/custom_game/overvodka_facet_buttons.js" />
         <include src="file://{resources}/scripts/custom_game/hero_skin_switcher.js" />
     </scripts>
     <styles>
+        <include src="file://{resources}/styles/custom_game/overvodka_facet_buttons.css" />
         <include src="file://{resources}/styles/custom_game/multiteam_hero_select_overlay.css" />
     </styles>
 
@@ -24,6 +26,9 @@
                     </Button>
                     <Button id="HeroSkinSpecialButton" hittest="true">
                         <Label id="HeroSkinSpecialButtonLabel" />
+                    </Button>
+                    <Button id="HeroSkinExtraButton" hittest="true">
+                        <Label id="HeroSkinExtraButtonLabel" />
                     </Button>
                 </Panel>
                 <Panel id="HeroSkinSubscribeButton" hittest="true">

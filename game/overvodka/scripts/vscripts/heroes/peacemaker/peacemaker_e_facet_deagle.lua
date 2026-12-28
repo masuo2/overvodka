@@ -5,7 +5,7 @@ peacemaker_e_facet_deagle = class({})
 
 function peacemaker_e_facet_deagle:Precache(ctx)
     PrecacheResource( "particle", "particles/heroes/peacemaker/peacemaker_e_facet_deagle_impact.vpcf", ctx )
-    PrecacheResource( "particle", "particles/bloodseeker_rupture_new.vpcf", ctx )
+    PrecacheResource( "particle", "particles/common/debuffs/rupture/rupture_debuff.vpcf", ctx )
 end
 
 function peacemaker_e_facet_deagle:GetIntrinsicModifierName()
@@ -203,7 +203,7 @@ function modifier_peacemaker_e_facet_deagle_bleed:IsDebuff()   return true end
 function modifier_peacemaker_e_facet_deagle_bleed:IsBuff()     return false end
 
 function modifier_peacemaker_e_facet_deagle_bleed:GetEffectName()
-    return "particles/bloodseeker_rupture_new.vpcf"
+    return "particles/common/debuffs/rupture/rupture_debuff.vpcf"
 end
 
 function modifier_peacemaker_e_facet_deagle_bleed:GetEffectAttachType()

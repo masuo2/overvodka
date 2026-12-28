@@ -9,7 +9,7 @@ end
 function peterka_w:Precache(context)
     PrecacheResource("particle", "particles/heroes/5opka/peterka_w_ring.vpcf", context)
     PrecacheResource("particle", "particles/heroes/5opka/peterka_w_impact.vpcf", context)
-    PrecacheResource("particle", "particles/heroes/5opka/peterka_w_coins.vpcf", content)
+    PrecacheResource("particle", "particles/heroes/5opka/peterka_w_coins.vpcf", context)
     PrecacheResource("particle", "particles/items3_fx/fish_bones_active.vpcf", context)
 end
 
@@ -31,14 +31,17 @@ end
 
 function modifier_peterka_w:OnRefresh()
     if not IsServer() then return end
-    self.ability = self:GetAbility()
-    self.radius = self.ability:GetSpecialValueFor("radius")
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        self.ability = ability
+        self.radius = ability:GetSpecialValueFor("radius")
+    end
 end
 
 function modifier_peterka_w:OnIntervalThink()
     if not IsServer() then return end
     if GetMapName() == "overvodka_5x5" then return end
-    if not self.parent:IsAlive() then return end
+    if not IsValid(self.parent, self.ability) or not self.parent:IsAlive() then return end
     local ability = self.ability
     if ability:GetCooldownTimeRemaining() ~= 0 then return end
     if self.parent:PassivesDisabled() then return end
@@ -49,7 +52,7 @@ function modifier_peterka_w:OnIntervalThink()
     for _, item_entity in pairs(items) do
         if item_entity and item_entity:IsNull() == false then
             local item = item_entity:GetContainedItem()
-            if item and item:GetName() == "item_bag_of_gold" then
+            if item and not item:IsNull() and item:GetName() == "item_bag_of_gold" then
                 local gold_mult = ability:GetSpecialValueFor("gold_mult")
                 local damage_pct = ability:GetSpecialValueFor("damage")
                 local heal_pct = ability:GetSpecialValueFor("heal")
@@ -71,19 +74,22 @@ function modifier_peterka_w:OnIntervalThink()
 							FIND_ANY_ORDER,
 							false )
 			        for i = 1, #heroes do
-                    if heroes[i]:GetUnitName() ~= parent:GetUnitName() then
+                    if IsValid(heroes[i]) and heroes[i] ~= parent and heroes[i]:IsRealHero() then
 				            playerID = heroes[i]:GetPlayerID()
-				            r = 300
-				            if heroes[i]:GetUnitName() == "npc_dota_hero_skeleton_king" and heroes[i]:IsTempestDouble() then
-					        r = 0
-			            end
-			            Team = PlayerResource:GetTeam(playerID)
-			            newR2 = ChangeValueByTeamPlace(r, Team)
-			            PlayerResource:ModifyGold( playerID, newR2, false, 0 )
-			            SendOverheadEventMessage( heroes[i], OVERHEAD_ALERT_GOLD, heroes[i], newR2, nil )
+				            if playerID >= 0 then
+				                r = 300
+				                if heroes[i]:GetUnitName() == "npc_dota_hero_skeleton_king" and heroes[i]:IsTempestDouble() then
+					                r = 0
+				                end
+				                Team = PlayerResource:GetTeam(playerID)
+				                newR2 = ChangeValueByTeamPlace(r, Team)
+				                PlayerResource:ModifyGold( playerID, newR2, false, 0 )
+				                SendOverheadEventMessage( heroes[i], OVERHEAD_ALERT_GOLD, heroes[i], newR2, nil )
+				            end
                     end
 			        end
-                item_entity:RemoveSelf()
+                UTIL_Remove(item)
+                UTIL_Remove(item_entity)
                 local enemies = FindUnitsInRadius(parent:GetTeamNumber(), parent_origin, nil, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO, DOTA_UNIT_TARGET_FLAG_NONE, FIND_ANY_ORDER, false)
                 local damage = newR * damage_pct * 0.01
                 local damage_table = {
@@ -93,11 +99,13 @@ function modifier_peterka_w:OnIntervalThink()
                     ability = ability
                 }
                 for _, enemy in pairs(enemies) do
-                    local d = ParticleManager:CreateParticle("particles/heroes/5opka/peterka_w_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy)
-                    ParticleManager:SetParticleControlEnt(d, 0, enemy, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
-                    ParticleManager:ReleaseParticleIndex(d)
-                    damage_table.victim = enemy
-                    ApplyDamage(damage_table)
+                    if IsValid(enemy) and enemy:IsAlive() then
+                        local d = ParticleManager:CreateParticle("particles/heroes/5opka/peterka_w_impact.vpcf", PATTACH_ABSORIGIN_FOLLOW, enemy)
+                        ParticleManager:SetParticleControlEnt(d, 0, enemy, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
+                        ParticleManager:ReleaseParticleIndex(d)
+                        damage_table.victim = enemy
+                        ApplyDamage(damage_table)
+                    end
                 end
                 local h = newR * heal_pct * 0.01
                 if h > 0 then
@@ -113,6 +121,7 @@ function modifier_peterka_w:OnIntervalThink()
                 local c = ParticleManager:CreateParticle("particles/heroes/5opka/peterka_w_coins.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
                 ParticleManager:ReleaseParticleIndex(c)
                 EmitSoundOn("peterka_w", parent)
+                break
             end
         end
     end

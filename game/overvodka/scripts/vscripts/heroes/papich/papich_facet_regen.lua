@@ -18,28 +18,44 @@ function modifier_papich_facet_regen_no_enemies:RemoveOnDeath() return false end
 
 function modifier_papich_facet_regen_no_enemies:OnCreated()
     if not IsServer() then return end
-    self.radius = self:GetAbility():GetSpecialValueFor("radius")
-    self.regen = self:GetAbility():GetSpecialValueFor("regen")
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if not IsValid(parent, ability) or parent:IsIllusion() then return end
+    self.radius = ability:GetSpecialValueFor("radius")
+    self.regen = ability:GetSpecialValueFor("regen")
     self:StartIntervalThink(0.2)
 end
 
-function modifier_papich_facet_regen_no_enemies:OnIntervalThink()
+function modifier_papich_facet_regen_no_enemies:OnRefresh()
+    if not IsServer() then return end
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        self.radius = ability:GetSpecialValueFor("radius")
+        self.regen = ability:GetSpecialValueFor("regen")
+    end
+end
 
+function modifier_papich_facet_regen_no_enemies:OnIntervalThink()
+    if not IsServer() then return end
     local parent = self:GetParent()
+    if not IsValid(parent) or parent:IsIllusion() then return end
+    if not parent:IsAlive() then
+        if self:GetStackCount() ~= 0 then self:SetStackCount(0) end
+        return
+    end
     local enemies = FindUnitsInRadius(
         parent:GetTeamNumber(),
         parent:GetAbsOrigin(),
-        nil, self.radius,
+        nil, self.radius or 0,
         DOTA_UNIT_TARGET_TEAM_ENEMY,
         DOTA_UNIT_TARGET_HERO,
         DOTA_UNIT_TARGET_FLAG_NONE,
         FIND_CLOSEST, false
     )
 
-    if #enemies == 0 then
-        self:SetStackCount(self.regen)
-    else
-        self:SetStackCount(0)
+    local newVal = (#enemies == 0) and (self.regen or 0) or 0
+    if self:GetStackCount() ~= newVal then
+        self:SetStackCount(newVal)
     end
 end
 

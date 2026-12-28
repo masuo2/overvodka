@@ -697,6 +697,15 @@ const HERO_SKIN_PICK_CONFIG = {
         specialLabel: "#Store_Item_sans_arcana",
         pickSoundBase: "sans_start",
         pickSoundSpecial: "sans_arcana_start",
+        extraSkin: {
+            itemId: "skin_15",
+            accessType: "owned",
+            specialPortrait: "file://{images}/heroes/npc_dota_hero_error_sans.png",
+            previewUnit: "sans_error_loadout_picks",
+            specialLabel: "#Store_Item_skin_15_name",
+            pickSoundSpecial: "sans_error_start",
+            price: 450,
+        },
     },
     "npc_dota_hero_void_spirit": {
         itemId: "invincible_arcana",
@@ -838,12 +847,26 @@ function GetEquippedSkinForPlayer(PlayerID) {
 }
 
 function GetEffectiveHeroSkinForPlayer(PlayerID, heroName) {
-    const localOverrides = GetLocalHeroSkinSelectionOverrides();
-    if (String(PlayerID) === String(GetOvervodkaLocalPlayerID()) && Object.prototype.hasOwnProperty.call(localOverrides, heroName)) {
-        return localOverrides[heroName];
+    if (String(PlayerID) === String(GetOvervodkaLocalPlayerID())) {
+        const state = GetOvervodkaUiSharedState();
+        const pending = state.heroSkinSelectionPending;
+        if (pending && pending.heroName === heroName) return pending.itemId;
+        if (Object.prototype.hasOwnProperty.call(state.localHeroSkinSelectionOverrides, heroName)) {
+            return state.localHeroSkinSelectionOverrides[heroName];
+        }
     }
-
     return GetEquippedSkinForPlayer(PlayerID);
+}
+
+function GetHeroSkinOption(heroName, itemId) {
+    const config = GetHeroSkinConfig(heroName);
+    if (!config || !itemId) return null;
+    if (config.itemId === itemId) return config;
+    return config.extraSkin && config.extraSkin.itemId === itemId ? config.extraSkin : null;
+}
+
+function GetActiveHeroSkinOption(heroName, playerId) {
+    return GetHeroSkinOption(heroName, GetEffectiveHeroSkinForPlayer(playerId, heroName));
 }
 
 function IsSpecialHeroSkinEquippedForPlayer(PlayerID, heroName) {
@@ -868,13 +891,25 @@ function CanUseSpecialHeroSkin(PlayerID, heroName) {
     return HasAccessToSpecialHeroSkin(PlayerID, heroName);
 }
 
-function HasAccessToSpecialHeroSkin(PlayerID, heroName) {
-    const config = GetHeroSkinConfig(heroName);
+function IsToolsSansSkin(PlayerID, itemId) {
+    if (itemId !== "sans_arcana" && itemId !== "skin_15") {
+        return false;
+    }
+    const playerData = GetPlayerStoreData(PlayerID);
+    return !!playerData && Number(playerData.tools_sans_skins) === 1;
+}
+
+function HasAccessToSpecialHeroSkin(PlayerID, heroName, itemId) {
+    const config = itemId ? GetHeroSkinOption(heroName, itemId) : GetHeroSkinConfig(heroName);
     if (!config) {
         return false;
     }
 
     if (GetEquippedSkinForPlayer(PlayerID) === config.itemId) {
+        return true;
+    }
+
+    if (IsToolsSansSkin(PlayerID, config.itemId)) {
         return true;
     }
 
@@ -890,8 +925,8 @@ function HasAccessToSpecialHeroSkin(PlayerID, heroName) {
 }
 
 function GetHeroPickPortraitImage(heroName, playerId, defaultImage) {
-    const config = GetHeroSkinConfig(heroName);
-    if (config && config.specialPortrait && IsSpecialHeroSkinEquippedForPlayer(playerId, heroName)) {
+    const config = GetActiveHeroSkinOption(heroName, playerId);
+    if (config && config.specialPortrait) {
         return config.specialPortrait;
     }
 
@@ -936,8 +971,14 @@ function RefreshSelectedHeroSkinName() {
     }
 }
 
+let HeroSkinNameRefreshScheduled = false;
 function ScheduleHeroSkinNameRefresh() {
-    $.Schedule(0.03, RefreshSelectedHeroSkinName);
+    if (HeroSkinNameRefreshScheduled) return;
+    HeroSkinNameRefreshScheduled = true;
+    $.Schedule(0.03, () => {
+        HeroSkinNameRefreshScheduled = false;
+        RefreshSelectedHeroSkinName();
+    });
 }
 
 function SetLocalHeroSkinSelectionOverride(heroName, equippedSkinId) {
@@ -958,8 +999,9 @@ function GetSansPickMusicSoundName(heroName, playerId) {
         return null;
     }
 
-    if (config.pickSoundSpecial && IsSpecialHeroSkinEquippedForPlayer(playerId, heroName)) {
-        return config.pickSoundSpecial;
+    const active = GetActiveHeroSkinOption(heroName, playerId);
+    if (active && active.pickSoundSpecial) {
+        return active.pickSoundSpecial;
     }
 
     return config.pickSoundBase;
@@ -1259,6 +1301,10 @@ function GetMisoloRPriorityUnit() {
 }
 
 function TrySelectMisoloRUnits(data, attempt = 0) {
+    if (!MisoloRSplitState || !data) {
+        return;
+    }
+
     const unitIds = [];
 
     ["beast", "visage", "arc"].forEach((key) => {
@@ -1282,6 +1328,7 @@ function TrySelectMisoloRUnits(data, attempt = 0) {
 }
 
 function OnMisoloRSelectSplitUnits(data) {
+    if (!data) return;
     MisoloRSplitState = {
         caster: Number(data.caster || -1),
         beast: Number(data.beast || -1),

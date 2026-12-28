@@ -14,22 +14,50 @@ end
 
 function modifier_kachok_trenbolone:OnCreated( kv )
     local ability = self:GetAbility()
-    self.bat = ability:GetSpecialValueFor("base_attack_time")
-    self.attack_speed = ability:GetSpecialValueFor("bonus_as")
-    self.range = ability:GetSpecialValueFor("bonus_range")
+    if ability and not ability:IsNull() then
+        self.bat = ability:GetSpecialValueFor("base_attack_time")
+        self.attack_speed = ability:GetSpecialValueFor("bonus_as")
+        self.range = ability:GetSpecialValueFor("bonus_range")
+    else
+        self.bat = self.bat or 1.4
+        self.attack_speed = self.attack_speed or 0
+        self.range = self.range or 0
+    end
 
     if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
 
     local transformParticle = ParticleManager:CreateParticle("particles/units/heroes/hero_terrorblade/terrorblade_metamorphosis_transform.vpcf", PATTACH_WORLDORIGIN, nil)
-    ParticleManager:SetParticleControl(transformParticle, 0, self:GetParent():GetAbsOrigin())
+    ParticleManager:SetParticleControl(transformParticle, 0, parent:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(transformParticle)
 
-    local p = ParticleManager:CreateParticle("particles/heroes/kachok/kachok_trenbolone_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    self:AddParticle(p, false, false, -1, false, false)
+    if not self.buff_particle then
+        local p = ParticleManager:CreateParticle("particles/heroes/kachok/kachok_trenbolone_buff.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+        self:AddParticle(p, false, false, -1, false, false)
+        self.buff_particle = p
+    end
 end
 
 function modifier_kachok_trenbolone:OnRefresh( kv )
-    self:OnCreated( kv )
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.bat = ability:GetSpecialValueFor("base_attack_time")
+        self.attack_speed = ability:GetSpecialValueFor("bonus_as")
+        self.range = ability:GetSpecialValueFor("bonus_range")
+    end
+
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+
+    local transformParticle = ParticleManager:CreateParticle("particles/units/heroes/hero_terrorblade/terrorblade_metamorphosis_transform.vpcf", PATTACH_WORLDORIGIN, nil)
+    ParticleManager:SetParticleControl(transformParticle, 0, parent:GetAbsOrigin())
+    ParticleManager:ReleaseParticleIndex(transformParticle)
+end
+
+function modifier_kachok_trenbolone:OnDestroy()
+    if not IsServer() then return end
 end
 
 function modifier_kachok_trenbolone:DeclareFunctions()

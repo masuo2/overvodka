@@ -385,11 +385,15 @@ function OvervodkaGameMode:InitGameMode()
 end
 
 function OvervodkaGameMode:event_update_loud_server(data)
+    if not data or data.PlayerID == nil then return end
+    local voiceLevel = tonumber(data.voice_level)
+    if not voiceLevel then return end
     local hHero = PlayerResource:GetSelectedHeroEntity(data.PlayerID)
-    if not hHero or not hHero:GetUnitName() == "npc_dota_hero_abaddon" then
+    if not hHero or hHero:IsNull() or hHero:GetUnitName() ~= "npc_dota_hero_abaddon" then
         return
     end
-    hHero.voice_level = max(0.01, 1 - math.abs(((data.voice_level + _G.ambient_noice_correction) / 60)))
+    local correction = tonumber(_G.ambient_noice_correction) or 0
+    hHero.voice_level = math.max(0.01, math.min(1, 1 - math.abs(((voiceLevel + correction) / 60))))
 end
 
 function OvervodkaGameMode:OnChat(keys)
@@ -1043,7 +1047,9 @@ function OvervodkaGameMode:ExecuteOrderFilter( filterTable )
 		end
 		if pickedItem:GetAbilityName() == "item_treasure_chest" then
 			local player = PlayerResource:GetPlayer(filterTable["issuer_player_id_const"])
+			if not player or player:IsNull() then return true end
 			local hero = player:GetAssignedHero()
+			if not hero or hero:IsNull() then return true end
 
 			-- determine if we can scoop the neutral or not
 			-- we need either a free backpack slot or a free neutral item slot

@@ -94,7 +94,7 @@ function ApplySkinRarityStrip(ownerPanel, itemInfo, stripId, contextClass) {
         "skin_14",
         "skin_10",
         "sans_arcana",
-        //"skin_15",
+        "skin_15",
         "skin_11",
         "skin_12",
         "invincible_arcana",
@@ -148,10 +148,14 @@ function ApplySkinRarityStrip(ownerPanel, itemInfo, stripId, contextClass) {
         isInitialized = true;
     };
 
-    function hasPrime() {
+    function canUsePrimeItem(itemId) {
+        const playerID = Players.GetLocalPlayer();
+        if (IsToolsSansSkin(playerID, itemId)) {
+            return true;
+        }
         try {
             if (typeof IsPlayerSubscribed === "function") {
-                return !!IsPlayerSubscribed(Players.GetLocalPlayer());
+                return !!IsPlayerSubscribed(playerID);
             }
         } catch (e) {
             $.Msg("IsPlayerSubscribed error:", e);
@@ -185,7 +189,8 @@ function ApplySkinRarityStrip(ownerPanel, itemInfo, stripId, contextClass) {
     }
 
     function GetSortedStoreItems() {
-        return Object.values(allItems).sort((a, b) => {
+        // Temporarily hide Error Sans while the skin is being finished.
+        return Object.values(allItems).filter(item => item.id !== "skin_15").sort((a, b) => {
             const aOrder = Object.prototype.hasOwnProperty.call(STORE_ITEM_ORDER_INDEX, a.id)
                 ? STORE_ITEM_ORDER_INDEX[a.id]
                 : Number.MAX_SAFE_INTEGER;
@@ -266,9 +271,7 @@ function ApplySkinRarityStrip(ownerPanel, itemInfo, stripId, contextClass) {
         button.enabled = true;
 
         if (itemData.prime_only) {
-            const hasPrimeSub = hasPrime();
-
-            if (!hasPrimeSub) {
+            if (!canUsePrimeItem(itemData.id)) {
                 button.enabled = true;
                 label.text = $.Localize("#Store_Need_Prime_Button");
                 return;
@@ -351,9 +354,7 @@ function ApplySkinRarityStrip(ownerPanel, itemInfo, stripId, contextClass) {
         if (!item) return;
 
         if (item.prime_only) {
-            const hasPrimeSub = hasPrime();
-
-            if (!hasPrimeSub) {
+            if (!canUsePrimeItem(itemId)) {
                 Menu.SwitchTab('Prime');
                 return;
             }

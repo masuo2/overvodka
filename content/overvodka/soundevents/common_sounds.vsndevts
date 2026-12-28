@@ -506,23 +506,6 @@
 			limiter_on = 1.0
 			vsnd_files = "sounds/ui/power_up_04.vsnd"
 		}
-	"ErrorSans.Attack" =
-	{
-			type = "dota_src1_3d"
-			vsnd_files =
-			[
-				"sounds/abilities/error_sans_attack_1.vsnd",
-				"sounds/abilities/error_sans_attack_2.vsnd",
-			]
-			volume = "1.000000"
-			pitch_rand_min = "-0.050000"
-			pitch_rand_max = "0.050000"
-			pitch = "1.000000"
-			soundlevel = "75.000000"
-			distance_max = "1600.000000"
-			event_type = "1.000000"
-			vsnd_duration = 1.515102
-		}
 	"golden_rain" =
 	{
 			type = "dota_src1_3d"

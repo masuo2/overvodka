@@ -18,10 +18,11 @@ end
 function stint_q:OnSpellStart()
     if not IsServer() then return end
     local caster   = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local duration = self:GetSpecialValueFor("duration")
 
     local shieldMod = caster:FindModifierByName("modifier_stint_q_barrier")
-    if shieldMod then shieldMod:Destroy() end
+    if shieldMod and not shieldMod:IsNull() then shieldMod:Destroy() end
     caster:AddNewModifier(caster, self, "modifier_stint_q_barrier", {duration = duration})
     local fv = RandomVector(150)
     local nelya = CreateUnitByName(
@@ -32,9 +33,17 @@ function stint_q:OnSpellStart()
         caster:GetOwner(),
         caster:GetTeamNumber()
     )
-    nelya:SetControllableByPlayer(caster:GetPlayerID(), false)
+    if not nelya or nelya:IsNull() then
+        EmitSoundOn("stint_q", caster)
+        return
+    end
+    local playerID = caster:GetPlayerOwnerID()
+    if playerID and playerID >= 0 then
+        nelya:SetControllableByPlayer(playerID, false)
+    end
     nelya:SetOwner(caster)
     nelya:AddNewModifier(caster, self, "modifier_stint_q_trigger", {duration = duration})
+    nelya:AddNewModifier(caster, self, "modifier_kill", {duration = duration + 0.5})
     local p = ParticleManager:CreateParticle("particles/econ/items/faceless_void/faceless_void_arcana/faceless_void_arcana_game_spawn_v2.vpcf", PATTACH_ABSORIGIN_FOLLOW, nelya)
     ParticleManager:SetParticleControl(p, 0, nelya:GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(p)
@@ -47,19 +56,25 @@ function modifier_stint_q_barrier:IsPurgable() return true end
 
 function modifier_stint_q_barrier:OnCreated()
     if not IsServer() then return end
-    self.dispel = self:GetAbility():GetSpecialValueFor("dispel")
+    local ab = self:GetAbility()
+    local parent = self:GetParent()
+    if not ab or ab:IsNull() or not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
+    self.barrier_max = ab:GetSpecialValueFor("shield") * parent:GetMaxHealth() / 100
+    self.barrier_block = self.barrier_max
+    self:SetHasCustomTransmitterData( true )
+    self:SendBuffRefreshToClients()
+    local effect = ParticleManager:CreateParticle("particles/econ/items/crystal_maiden/ti9_immortal_staff/cm_ti9_golden_staff_lvlup_globe_spawn.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControlEnt(effect, 1, parent, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
+    ParticleManager:SetParticleControl(effect, 5, Vector(1, 1, 1))
+    ParticleManager:ReleaseParticleIndex(effect)
+    self.dispel = ab:GetSpecialValueFor("dispel")
     if self.dispel > 0 then
         self:StartIntervalThink(self.dispel)
         self:OnIntervalThink()
     end
-    local effect = ParticleManager:CreateParticle("particles/econ/items/crystal_maiden/ti9_immortal_staff/cm_ti9_golden_staff_lvlup_globe_spawn.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
-    ParticleManager:SetParticleControlEnt(effect, 1, self:GetParent(), PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true)
-    ParticleManager:SetParticleControl(effect, 5, Vector(1, 1, 1))
-    ParticleManager:ReleaseParticleIndex(effect)
-    self.barrier_max = self:GetAbility():GetSpecialValueFor("shield") * self:GetParent():GetMaxHealth() / 100
-    self.barrier_block = self:GetAbility():GetSpecialValueFor("shield") * self:GetParent():GetMaxHealth() / 100
-    self:SetHasCustomTransmitterData( true )
-    self:SendBuffRefreshToClients()
 end
 
 function modifier_stint_q_barrier:AddCustomTransmitterData()
@@ -79,7 +94,13 @@ function modifier_stint_q_barrier:GetAttributes()
 end
 
 function modifier_stint_q_barrier:OnIntervalThink()
-    self:GetParent():Purge(false, true, false, true, false)
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() or not parent:IsAlive() then
+        self:Destroy()
+        return
+    end
+    parent:Purge(false, true, false, true, false)
 end
 
 
@@ -89,19 +110,27 @@ end
 
 function modifier_stint_q_barrier:GetModifierIncomingDamageConstant(params)
     if IsClient() then
-		if params.report_max then
-			return self.barrier_max
+		if params and params.report_max then
+			return self.barrier_max or 0
 		else
-			return self.barrier_block
+			return self.barrier_block or 0
 		end
 	end
+    if not params or not params.damage or params.damage <= 0 then
+        return 0
+    end
+    if not self.barrier_block or self.barrier_block <= 0 then
+        return 0
+    end
     if params.damage >= self.barrier_block then
+        local block = self.barrier_block
+        self.barrier_block = 0
 		self:Destroy()
-        return self.barrier_block * (-1)
+        return -block
 	else
 		self.barrier_block = self.barrier_block - params.damage
         self:SendBuffRefreshToClients()
-		return params.damage * (-1)
+		return -params.damage
 	end
 end
 
@@ -121,9 +150,15 @@ function modifier_stint_q_trigger:IsPurgable()  return false end
 function modifier_stint_q_trigger:OnCreated()
     if not IsServer() then return end
     local ab = self:GetAbility()
+    local caster = self:GetCaster()
+    local parent = self:GetParent()
+    if not ab or ab:IsNull() or not caster or caster:IsNull() or not parent or parent:IsNull() then
+        self:Destroy()
+        return
+    end
     self.radius    = ab:GetSpecialValueFor("radius")
     self.cd_single = ab:GetSpecialValueFor("cooldown_single")
-    self.hits      = ab:GetSpecialValueFor("hits")
+    self.hits      = math.max(1, ab:GetSpecialValueFor("hits"))
     self.speed     = 1000
     self.busy      = false
     self.hitCount  = 0
@@ -131,16 +166,17 @@ function modifier_stint_q_trigger:OnCreated()
     self.currentTarget = nil
     self.base_damage = ab:GetSpecialValueFor("base_damage")
     self.level_damage = ab:GetSpecialValueFor("level_damage")
-    self.damage = self.base_damage + self.level_damage * self:GetCaster():GetLevel()
+    self.damage = self.base_damage + self.level_damage * caster:GetLevel()
     self.attack_rate = 0.9 / self.hits
     self:StartIntervalThink(0.1)
 end
 
 function modifier_stint_q_trigger:GetModifierPreAttack_BonusDamage()
-    return self.damage
+    return self.damage or 0
 end
 
 function modifier_stint_q_trigger:GetModifierFixedAttackRate()
+    if not IsServer() then return end
     return self.attack_rate
 end
 
@@ -154,33 +190,36 @@ end
 
 function modifier_stint_q_trigger:OnIntervalThink()
     if not IsServer() then return end
-    if not self:GetAbility() then
+    local ab     = self:GetAbility()
+    local nelya  = self:GetParent()
+    local caster = self:GetCaster()
+    if not ab or ab:IsNull() or not nelya or nelya:IsNull() or not nelya:IsAlive() or not caster or caster:IsNull() then
         self:Destroy()
         return
     end
-    local nelya  = self:GetParent()
-    local caster = self:GetCaster()
     local now = GameRules:GetGameTime()
-    if not self.busy and (nelya:GetAbsOrigin() - caster:GetAbsOrigin()):Length2D() >= 2000 then
-        FindClearSpaceForUnit( nelya, caster:GetAbsOrigin() + RandomVector(150), false )
+    local casterPos = caster:GetAbsOrigin()
+    local dist = (nelya:GetAbsOrigin() - casterPos):Length2D()
+    if not self.busy and dist >= 2000 then
+        FindClearSpaceForUnit( nelya, casterPos + RandomVector(150), false )
+    elseif not self.busy and dist >= 200 then
+        nelya:MoveToPosition(casterPos + RandomVector(150))
     end
-    if not self.busy and (nelya:GetAbsOrigin() - caster:GetAbsOrigin()):Length2D() >= 200 then
-        nelya:MoveToPosition(caster:GetAbsOrigin() + RandomVector(150))
+    if self.busy then
+        if not self.currentTarget or self.currentTarget:IsNull()
+        or (not self.currentTarget:IsAlive())
+        or not caster:CanEntityBeSeenByMyTeam( self.currentTarget ) or self.currentTarget:IsAttackImmune()
+        or not self.currentTarget:IsPositionInRange(casterPos, self.radius + 500) then
+            self.hitCount = 0
+            self:FinishRun()
+            return
+        end
     end
-    if self.busy and self.currentTarget and not self.currentTarget:IsNull() then
-         if (not self.currentTarget:IsAlive())
-         or not caster:CanEntityBeSeenByMyTeam( self.currentTarget ) or self.currentTarget:IsAttackImmune()
-         or not self.currentTarget:IsPositionInRange(caster:GetAbsOrigin(), self.radius + 500) then
-             self.hitCount = 0
-             self:FinishRun()
-             return
-         end
-     end
     if self.busy or now < self.nextScan then
         return
     end
     local enemies = FindUnitsInRadius(
-        caster:GetTeamNumber(), caster:GetAbsOrigin(), nil,
+        caster:GetTeamNumber(), casterPos, nil,
         self.radius,
         DOTA_UNIT_TARGET_TEAM_ENEMY,
         DOTA_UNIT_TARGET_HERO,
@@ -191,7 +230,7 @@ function modifier_stint_q_trigger:OnIntervalThink()
     local target = enemies[1]
     if not target then
         local creeps = FindUnitsInRadius(
-            caster:GetTeamNumber(), caster:GetAbsOrigin(), nil,
+            caster:GetTeamNumber(), casterPos, nil,
             self.radius,
             DOTA_UNIT_TARGET_TEAM_ENEMY,
             DOTA_UNIT_TARGET_BASIC,
@@ -207,7 +246,7 @@ function modifier_stint_q_trigger:OnIntervalThink()
     self.busy = true
     self.hitCount = self.hits
     self.currentTarget = target
-    nelya:AddNewModifier(caster, self:GetAbility(), "modifier_stint_q_nelya", {duration = 1.0})
+    nelya:AddNewModifier(caster, ab, "modifier_stint_q_nelya", {duration = 1.0})
     nelya:MoveToTargetToAttack(target)
     local effect_cast = ParticleManager:CreateParticle( "particles/units/heroes/hero_marci/marci_unleash_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, nelya)
     ParticleManager:ReleaseParticleIndex( effect_cast )
@@ -218,17 +257,24 @@ function modifier_stint_q_trigger:FinishRun()
     if not IsServer() then return end
     local nelya  = self:GetParent()
     local caster = self:GetCaster()
+    local ab     = self:GetAbility()
     self.busy        = false
     self.currentTarget = nil
-    self.nextScan    = GameRules:GetGameTime() + self.cd_single
+    self.nextScan    = GameRules:GetGameTime() + (self.cd_single or 1)
+    if not nelya or nelya:IsNull() or not nelya:IsAlive() then return end
     nelya:Stop()
-    nelya:MoveToPosition(caster:GetAbsOrigin())
-    nelya:AddNewModifier(caster, self:GetAbility(), "modifier_stint_q_nelya", {duration = 0.5})
+    if caster and not caster:IsNull() then
+        nelya:MoveToPosition(caster:GetAbsOrigin())
+        if ab and not ab:IsNull() then
+            nelya:AddNewModifier(caster, ab, "modifier_stint_q_nelya", {duration = 0.5})
+        end
+    end
 end
 
 function modifier_stint_q_trigger:OnAttackLanded(params)
     if not IsServer() then return end
     if params.attacker ~= self:GetParent() then return end
+    if not self.busy then return end
     self.hitCount = self.hitCount - 1
     if self.hitCount <= 0 then
         self:FinishRun()
@@ -238,15 +284,23 @@ end
 function modifier_stint_q_trigger:OnDestroy()
     if not IsServer() then return end
     self:StartIntervalThink(-1)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    local pos = parent:GetAbsOrigin()
     local effect_cast = ParticleManager:CreateParticle(
         "particles/econ/items/drow/drow_arcana/drow_arcana_shard_hypothermia_death_v2.vpcf",
-        PATTACH_ABSORIGIN_FOLLOW,
-        self:GetParent()
+        PATTACH_WORLDORIGIN,
+        nil
     )
-    ParticleManager:SetParticleControl(effect_cast, 0, self:GetParent():GetAbsOrigin())
-    ParticleManager:SetParticleControl(effect_cast, 3, self:GetParent():GetAbsOrigin())
+    ParticleManager:SetParticleControl(effect_cast, 0, pos)
+    ParticleManager:SetParticleControl(effect_cast, 3, pos)
     ParticleManager:ReleaseParticleIndex(effect_cast)
-    UTIL_Remove(self:GetParent())
+    parent:AddNoDraw()
+    Timers:CreateTimer(FrameTime(), function()
+        if parent and not parent:IsNull() then
+            UTIL_Remove(parent)
+        end
+    end)
 end
 
 function modifier_stint_q_trigger:CheckState()

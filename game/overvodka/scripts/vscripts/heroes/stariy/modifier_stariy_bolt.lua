@@ -1,5 +1,5 @@
 modifier_stariy_bolt = class({})
-peterka = 0
+
 function modifier_stariy_bolt:IsHidden()
 	return true
 end
@@ -14,109 +14,143 @@ end
 
 function modifier_stariy_bolt:OnCreated( kv )
 	if not IsServer() then return end
-	self.duration = self:GetAbility():GetSpecialValueFor( "duration" )
-	self.interval = self:GetAbility():GetSpecialValueFor( "interval" )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	self.damage = self:GetAbility():GetSpecialValueFor( "damage" )
-	self.ms = self:GetAbility():GetSpecialValueFor( "ms" )
-	self.microstun = self:GetAbility():GetSpecialValueFor( "microstun" )
-	self.int_damage = self:GetAbility():GetSpecialValueFor( "int_damage" )
-	self.percent = self:GetAbility():GetSpecialValueFor( "damage_percent" )
-	self.cooldown = self:GetAbility():GetCooldown(1)
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not parent or parent:IsNull() or not ability or ability:IsNull() then return end
+	if parent:IsIllusion() then return end
+	self.peterka = 0
+	self:UpdateValues( ability )
 	self:StartIntervalThink( self.interval )
 	self:OnIntervalThink()
 end
 
 function modifier_stariy_bolt:OnRefresh( kv )
 	if not IsServer() then return end
-	self.duration = self:GetAbility():GetSpecialValueFor( "duration" )
-	self.interval = self:GetAbility():GetSpecialValueFor( "interval" )
-	self.radius = self:GetAbility():GetSpecialValueFor( "radius" )
-	self.damage = self:GetAbility():GetSpecialValueFor( "damage" )
-	self.ms = self:GetAbility():GetSpecialValueFor( "ms" )
-	self.percent = self:GetAbility():GetSpecialValueFor( "damage_percent" )
-	self.microstun = self:GetAbility():GetSpecialValueFor( "microstun" )
-	self.int_damage = self:GetAbility():GetSpecialValueFor( "int_damage" )
-	self.cooldown = self:GetAbility():GetCooldown(1)
+	local ability = self:GetAbility()
+	if not ability or ability:IsNull() then return end
+	self:UpdateValues( ability )
+end
+
+function modifier_stariy_bolt:UpdateValues( ability )
+	self.duration = ability:GetSpecialValueFor( "duration" )
+	self.interval = math.max( ability:GetSpecialValueFor( "interval" ), 0.1 )
+	self.radius = ability:GetSpecialValueFor( "radius" )
+	self.damage = ability:GetSpecialValueFor( "damage" )
+	self.ms = ability:GetSpecialValueFor( "ms" )
+	self.microstun = ability:GetSpecialValueFor( "microstun" )
+	self.int_damage = ability:GetSpecialValueFor( "int_damage" )
+	self.percent = ability:GetSpecialValueFor( "damage_percent" )
 end
 
 function modifier_stariy_bolt:OnDestroy( kv )
-
 end
 
 function modifier_stariy_bolt:OnIntervalThink()
 	if not IsServer() then return end
-	if not self:GetAbility() or not self:GetParent() then return end
-	if self:GetParent():IsIllusion() then return end
-	if self:GetAbility():GetCooldownTimeRemaining() ~= 0 then return end
-	if not self:GetParent():IsAlive() then return end
-	if self:GetParent():PassivesDisabled() then return end
 	local parent = self:GetParent()
 	local ability = self:GetAbility()
+	if not parent or parent:IsNull() or not ability or ability:IsNull() then return end
+	if parent:IsIllusion() then return end
+	if not ability:IsCooldownReady() then return end
+	if not parent:IsAlive() then return end
+	if parent:PassivesDisabled() then return end
+
+	local radius = ability:GetSpecialValueFor( "radius" )
 	local enemies = FindUnitsInRadius(
 		parent:GetTeamNumber(),
 		parent:GetOrigin(),
 		nil,
-		self.radius,
+		radius,
 		DOTA_UNIT_TARGET_TEAM_ENEMY,
 		DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
 		0,
 		0,
 		false
 	)
+	if #enemies == 0 then return end
+
 	local has_scepter = parent:HasScepter()
 	local linger_duration = has_scepter and ability:GetSpecialValueFor( "linger_time" ) or 0
-	local creep_mult = ability:GetSpecialValueFor("creep_mult")
-	local intellect_damage = parent:GetIntellect(false) * self.int_damage * 0.01
+	local creep_mult = ability:GetSpecialValueFor( "creep_mult" )
+	local intellect = parent.GetIntellect and parent:GetIntellect( false ) or 0
+	local intellect_damage = intellect * (self.int_damage or 0) * 0.01
 	local damage_table = {
 		attacker = parent,
 		damage_type = DAMAGE_TYPE_MAGICAL,
 		ability = ability
 	}
-	for _,enemy in pairs(enemies) do
-		local debuff = enemy:AddNewModifier(
-			parent,
-			ability,
-			"modifier_stariy_bolt_debuff",
-			{
-				duration = self.duration,
-			}
-		)
-		self:PlayEffectsNew( parent )
-		self:PlayEffects( enemy )
-		if has_scepter then
-			CreateModifierThinker( parent, ability, "modifier_stariy_lasers_linger_thinker", { duration = linger_duration }, enemy:GetAbsOrigin(), parent:GetTeamNumber(), false )
-		end
-		local dmg = self.damage + self.percent * enemy:GetMaxHealth() * 0.01 + intellect_damage
-		if enemy:GetUnitName() == "npc_dota_hero_necrolyte" then
-			if peterka == 0 then
-				EmitSoundOn( "stariy_peterka", parent )
+
+	self:PlayEffectsNew( parent )
+	ability:UseResources( false, false, false, true )
+
+	local creep_sound_played = false
+	local creep_linger_sound_played = false
+	for _, enemy in pairs( enemies ) do
+		if not parent or parent:IsNull() or not ability or ability:IsNull() then break end
+		if enemy and not enemy:IsNull() and enemy:IsAlive() then
+			local is_creep = enemy:IsCreep()
+			enemy:AddNewModifier(
+				parent,
+				ability,
+				"modifier_stariy_bolt_debuff",
+				{
+					duration = self.duration,
+				}
+			)
+			local play_bolt_sound = (not is_creep) or (not creep_sound_played)
+			if is_creep then creep_sound_played = true end
+			self:PlayEffects( enemy, play_bolt_sound )
+
+			if has_scepter and linger_duration > 0 then
+				local no_sound = 0
+				if is_creep then
+					if creep_linger_sound_played then
+						no_sound = 1
+					else
+						creep_linger_sound_played = true
+					end
+				end
+				CreateModifierThinker(
+					parent,
+					ability,
+					"modifier_stariy_lasers_linger_thinker",
+					{ duration = linger_duration, no_sound = no_sound },
+					enemy:GetAbsOrigin(),
+					parent:GetTeamNumber(),
+					false
+				)
 			end
-			peterka = peterka + 1
-			if peterka == 10 then
-				peterka = 0
+
+			local dmg = (self.damage or 0) + (self.percent or 0) * enemy:GetMaxHealth() * 0.01 + intellect_damage
+			if enemy:GetUnitName() == "npc_dota_hero_necrolyte" then
+				if self.peterka == 0 then
+					EmitSoundOn( "stariy_peterka", parent )
+				end
+				self.peterka = (self.peterka + 1) % 10
 			end
+			if is_creep then
+				dmg = dmg * creep_mult
+			end
+			damage_table.victim = enemy
+			damage_table.damage = dmg
+			ApplyDamage( damage_table )
 		end
-		if enemy:IsCreep() then
-			dmg = dmg * creep_mult
-		end
-		damage_table.victim = enemy
-		damage_table.damage = dmg
-		ApplyDamage(damage_table)
-		ability:UseResources(false, false, false, true)
 	end
 end
 
-function modifier_stariy_bolt:PlayEffects( target )
+function modifier_stariy_bolt:PlayEffects( target, bPlaySound )
+	if not target or target:IsNull() then return end
 	local particle_cast = "particles/heroes/stariy/stariy_bolt_impact.vpcf"
-	if not target then return end
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
-	EmitSoundOn( "Hero_Zuus.LightningBolt", target )	
+	if bPlaySound ~= false then
+		EmitSoundOn( "Hero_Zuus.LightningBolt", target )
+	end
 	ParticleManager:SetParticleControl( effect_cast, 1, target:GetOrigin() + Vector( 0, 0, 64 ) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
 end
 
 function modifier_stariy_bolt:PlayEffectsNew( target )
+	if not target or target:IsNull() then return end
 	local particle_cast = "particles/heroes/stariy/stariy_bolt_impact_clouds.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, target )
 	EmitSoundOn( "yo", target )

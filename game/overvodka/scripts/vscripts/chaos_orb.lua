@@ -722,7 +722,7 @@ function ChaosOrb:OnHeroKilled(killedHero, attacker)
 
     local origin = killedHero:GetAbsOrigin()
 
-    local impactFx = ParticleManager:CreateParticle("particles/alchemist_smooth_criminal_unstable_concoction_explosion_fire_dark_new.vpcf", PATTACH_WORLDORIGIN, nil)
+    local impactFx = ParticleManager:CreateParticle("particles/common/impacts/dark_fire_impact.vpcf", PATTACH_WORLDORIGIN, nil)
     ParticleManager:SetParticleControl(impactFx, 3, origin)
     ParticleManager:ReleaseParticleIndex(impactFx)
 

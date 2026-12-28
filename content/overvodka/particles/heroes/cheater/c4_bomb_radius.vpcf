@@ -696,22 +696,22 @@
 	m_Children = 
 	[
 		{
-			m_ChildRef = resource:"particles/doom_bringer_doom_ring_b_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/doom/doom_ring_b.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/doom_bringer_doom_ring_c_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/doom/doom_ring_c.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/doom_bringer_doom_sigil_c_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/doom/doom_sigil.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/doom_bringer_doom_ring_d_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/doom/doom_ring_d.vpcf"
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/doom_bringer_doom_ring_e_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/doom/doom_ring_e.vpcf"
 			m_bDisableChild = true
 		},
 	]

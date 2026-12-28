@@ -36,7 +36,8 @@ end
 
 function modifier_pantera_arcana:_SetEpsteinFolderVisible(visible)
 	local parent = self:GetParent()
-	local folder = parent and parent.weapon
+	if not parent or parent:IsNull() then return end
+	local folder = parent.weapon
 	if not IsValidPanteraProp(folder) then return end
 
 	folder:SetModelScale(visible and 0.5 or 0)

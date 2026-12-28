@@ -8,45 +8,40 @@ function visitor_d:GetIntrinsicModifierName()
     return "modifier_visitor_d"
 end
 
-local function CountTrueSeers(parent, radius)
-    local origin    = parent:GetAbsOrigin()
-
-    local enemies = FindUnitsInRadius(
-        parent:GetTeamNumber(),
-        origin, nil, radius,
-        DOTA_UNIT_TARGET_TEAM_ENEMY,
-        DOTA_UNIT_TARGET_HERO,
-        DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES + DOTA_UNIT_TARGET_FLAG_NOT_ILLUSIONS,
-        FIND_ANY_ORDER, false
-    )
+local function CountTrueSeers(parent, radius, enemies, checkWardsWhenSeen)
+    local origin = parent:GetAbsOrigin()
 
     local seers = 0
-    for _,e in ipairs(enemies) do
-        if e:IsRealHero() and e:IsAlive() then
+    local liveEnemies = 0
+    for _, e in ipairs(enemies) do
+        if e and not e:IsNull() and e:IsRealHero() and e:IsAlive() then
+            liveEnemies = liveEnemies + 1
             if e:CanEntityBeSeenByMyTeam(parent) then
                 seers = seers + 1
             end
         end
     end
 
-    local others = FindUnitsInRadius(
-        parent:GetTeamNumber(),
-        origin, nil, radius,
-        DOTA_UNIT_TARGET_TEAM_ENEMY,
-        DOTA_UNIT_TARGET_OTHER,
-        DOTA_UNIT_TARGET_FLAG_INVULNERABLE,
-        FIND_ANY_ORDER, false
-    )
-    for _,u in ipairs(others) do
-        if u and not u:IsNull() then
-            local n = u:GetUnitName() or ""
-            if (n=="npc_dota_observer_wards" or n=="npc_dota_sentry_wards") and u:CanEntityBeSeenByMyTeam(parent) then
-                seers = seers + 1
+    if seers == 0 or checkWardsWhenSeen then
+        local others = FindUnitsInRadius(
+            parent:GetTeamNumber(),
+            origin, nil, radius,
+            DOTA_UNIT_TARGET_TEAM_ENEMY,
+            DOTA_UNIT_TARGET_OTHER,
+            DOTA_UNIT_TARGET_FLAG_INVULNERABLE,
+            FIND_ANY_ORDER, false
+        )
+        for _, u in ipairs(others) do
+            if u and not u:IsNull() then
+                local n = u:GetUnitName() or ""
+                if (n == "npc_dota_observer_wards" or n == "npc_dota_sentry_wards") and u:CanEntityBeSeenByMyTeam(parent) then
+                    seers = seers + 1
+                end
             end
         end
     end
 
-    return seers
+    return seers, liveEnemies
 end
 
 
@@ -55,19 +50,19 @@ modifier_visitor_d = class({})
 function modifier_visitor_d:IsHidden() return self:GetStackCount() <= 0 end
 function modifier_visitor_d:IsPurgable() return false end
 
-function modifier_visitor_d:OnCreated()
-    self.ability = self:GetAbility()
-    self.parent  = self:GetParent()
-    self.team    = self.parent:GetTeamNumber()
-
-    if not self.ability then return end
-
+function modifier_visitor_d:UpdateValues()
+    if not self.ability or self.ability:IsNull() then return end
     self.gain_time_per_enemy = self.ability:GetSpecialValueFor("gain_time_per_enemy")
     self.loss_time_base      = self.ability:GetSpecialValueFor("loss_time_base")
     self.loss_speed_extra    = self.ability:GetSpecialValueFor("loss_speed_extra")
     self.heal_amp_pct        = self.ability:GetSpecialValueFor("heal_amp_pct")
     self.radius              = self.ability:GetSpecialValueFor("vision_radius")
     self.max_per_enemy       = self.ability:GetSpecialValueFor("max_stacks_per_enemy")
+end
+
+function modifier_visitor_d:OnCreated()
+    self.ability = self:GetAbility()
+    self.parent  = self:GetParent()
 
     -- per_enemy[entindex] = { stacks = current_stacks_from_this_enemy }
     self.per_enemy   = {}
@@ -77,33 +72,35 @@ function modifier_visitor_d:OnCreated()
     self.start_stacks_on_loss = 0
     self._loss_acc   = 0.0
 
+    if not self.parent or self.parent:IsNull() then return end
+    self.team = self.parent:GetTeamNumber()
+
+    self:UpdateValues()
+
     if not IsServer() then return end
+    if self.parent:IsIllusion() then return end
     self:StartIntervalThink(0.1)
 end
 
 function modifier_visitor_d:OnRefresh()
-    if not self.ability then return end
-
-    self.gain_time_per_enemy = self.ability:GetSpecialValueFor("gain_time_per_enemy")
-    self.loss_time_base      = self.ability:GetSpecialValueFor("loss_time_base")
-    self.loss_speed_extra    = self.ability:GetSpecialValueFor("loss_speed_extra")
-    self.heal_amp_pct        = self.ability:GetSpecialValueFor("heal_amp_pct")
-    self.radius              = self.ability:GetSpecialValueFor("vision_radius")
-    self.max_per_enemy       = self.ability:GetSpecialValueFor("max_stacks_per_enemy")
+    self.ability = self:GetAbility()
+    self:UpdateValues()
 end
 
 function modifier_visitor_d:OnIntervalThink()
     if not IsServer() then return end
+    if not self.parent or self.parent:IsNull() or not self.ability or self.ability:IsNull() then return end
     if not self.parent:IsAlive() then return end
     if self.parent:PassivesDisabled() then return end
-    
+
+    self:UpdateValues()
+
     local dt     = 0.1
-    local radius = self.radius
+    local radius = self.radius or 0
+    if radius <= 0 then return end
 
-    local seers = CountTrueSeers(self.parent, radius)
-    self._seen = (seers > 0)
+    local prev_stacks = self:GetStackCount()
 
-    local liveEnemies = 0
     local allEnemies = FindUnitsInRadius(
         self.parent:GetTeamNumber(),
         self.parent:GetAbsOrigin(),
@@ -113,11 +110,9 @@ function modifier_visitor_d:OnIntervalThink()
         DOTA_UNIT_TARGET_FLAG_NOT_ILLUSIONS + DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES,
         FIND_ANY_ORDER, false
     )
-    for _,h in ipairs(allEnemies) do
-        if h:IsRealHero() and h:IsAlive() then
-            liveEnemies = liveEnemies + 1
-        end
-    end
+
+    local seers, liveEnemies = CountTrueSeers(self.parent, radius, allEnemies, prev_stacks > 0)
+    self._seen = (seers > 0)
 
     if self._seen then
         if not self._was_seen then
@@ -153,7 +148,10 @@ function modifier_visitor_d:OnIntervalThink()
         else
             self._loss_acc            = 0
             self.start_stacks_on_loss = 0
-            self:SetStackCount(0)
+            self.per_enemy            = {}
+            if self:GetStackCount() ~= 0 then
+                self:SetStackCount(0)
+            end
         end
 
         self._acc_gain = 0
@@ -164,7 +162,7 @@ function modifier_visitor_d:OnIntervalThink()
             self.start_stacks_on_loss = 0
         end
 
-        if liveEnemies <= 0 or self.max_per_enemy <= 0 then
+        if liveEnemies <= 0 or (self.max_per_enemy or 0) <= 0 then
             self._acc_gain = 0
         else
             local gain_t = math.max(0.05, (self.gain_time_per_enemy or 2.0) / liveEnemies)
@@ -178,7 +176,9 @@ function modifier_visitor_d:OnIntervalThink()
     end
 
     self._was_seen = self._seen
-    self.parent:CalculateStatBonus(true)
+    if self:GetStackCount() ~= prev_stacks then
+        self.parent:CalculateStatBonus(true)
+    end
 end
 
 function modifier_visitor_d:AddOneStackFromEnemies(enemies)

@@ -5,14 +5,20 @@ function silvername_q_facet_3:Precache(context)
 end
 
 function silvername_q_facet_3:OnAbilityPhaseStart()
-    if not IsServer() then return end
-    self:GetCaster():EmitSound( "silvername_q_facet_3" )
+    if not IsServer() then return true end
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        caster:EmitSound( "silvername_q_facet_3" )
+    end
     return true
 end
 
 function silvername_q_facet_3:OnAbilityPhaseInterrupted()
     if not IsServer() then return end
-    self:GetCaster():StopSound( "silvername_q_facet_3" )
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        caster:StopSound( "silvername_q_facet_3" )
+    end
 end
 
 function silvername_q_facet_3:OnSpellStart()
@@ -30,6 +36,7 @@ function silvername_q_facet_3:OnSpellStart()
     ParticleManager:SetParticleControlEnt( p, 0, caster, PATTACH_POINT_FOLLOW, "attach_attack1", caster:GetAbsOrigin(), false )
     ParticleManager:SetParticleControlEnt( p, 1, primary, PATTACH_POINT_FOLLOW, "attach_hitloc", primary:GetAbsOrigin(), false )
     ParticleManager:SetParticleControl( p, 2, Vector(800) )
+    ParticleManager:ReleaseParticleIndex( p )
 
     primary:AddNewModifier( caster, self, "modifier_generic_stunned_lua", { duration = duration } )
     ApplyDamage( { victim = primary, attacker = caster, damage = damage, damage_type = DAMAGE_TYPE_MAGICAL, ability = self } )

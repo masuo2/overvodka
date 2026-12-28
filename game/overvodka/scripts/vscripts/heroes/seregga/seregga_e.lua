@@ -4,52 +4,73 @@ function seregga_e:Precache(ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_brewmaster/brewmaster_thunder_clap.vpcf", ctx)
     PrecacheResource("particle", "particles/ui_mouseactions/range_finder_tower_aoe.vpcf", ctx)
     PrecacheResource("soundfile", "soundevents/game_sounds_heroes/game_sounds_brewmaster.vsndevts", ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/seregga_sounds.vsndevts", ctx)
 end
 
 function seregga_e:GetBehavior()
 	local additive = self:GetSpecialValueFor("has_facet") == 1 and 1099511627776 or 0
     local behavior = self.BaseClass.GetBehavior(self)
-    return tonumber(tostring(behavior)) + additive
+    return (tonumber(tostring(behavior)) or 0) + additive
+end
+
+function seregga_e:_CleanupWarningPfx()
+    if self.warning_pfx then
+        ParticleManager:DestroyParticle(self.warning_pfx, false)
+        ParticleManager:ReleaseParticleIndex(self.warning_pfx)
+        self.warning_pfx = nil
+    end
 end
 
 function seregga_e:OnAbilityPhaseStart()
     if not IsServer() then return true end
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return false end
+
+    self:_CleanupWarningPfx()
+
     local radius = self:GetSpecialValueFor("radius")
     EmitSoundOn("seregga_e_cast", caster)
     self.warning_pfx = ParticleManager:CreateParticle("particles/ui_mouseactions/range_finder_tower_aoe.vpcf", PATTACH_WORLDORIGIN, caster)
     ParticleManager:SetParticleControl(self.warning_pfx, 0, caster:GetAbsOrigin())
     ParticleManager:SetParticleControl(self.warning_pfx, 1, Vector(radius, 0, 0))
     ParticleManager:SetParticleControl(self.warning_pfx, 2, Vector(1, 0, 0))
+
+    self._warning_seq = (self._warning_seq or 0) + 1
+    local seq = self._warning_seq
+    local safety_delay = math.max(1.0, (self:GetCastPoint() or 0.5) + 0.5)
+    Timers:CreateTimer(safety_delay, function()
+        if self and not self:IsNull() and self._warning_seq == seq and self.warning_pfx then
+            self:_CleanupWarningPfx()
+        end
+    end)
     return true
 end
 
 function seregga_e:OnAbilityPhaseInterrupted()
     if not IsServer() then return end
     local caster = self:GetCaster()
-    StopSoundOn("seregga_e_cast", caster)
-    if self.warning_pfx then
-        ParticleManager:DestroyParticle(self.warning_pfx, false)
-        ParticleManager:ReleaseParticleIndex(self.warning_pfx)
-        self.warning_pfx = nil
+    if caster and not caster:IsNull() then
+        StopSoundOn("seregga_e_cast", caster)
     end
+    self:_CleanupWarningPfx()
 end
 
 function seregga_e:OnSpellStart()
     if not IsServer() then return end
 
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then
+        self:_CleanupWarningPfx()
+        return
+    end
+
     local origin = caster:GetAbsOrigin()
     local radius = self:GetSpecialValueFor("radius")
     local damage = self:GetSpecialValueFor("damage")
     local push_distance = self:GetSpecialValueFor("push_distance")
     local push_duration = self:GetSpecialValueFor("push_duration")
 
-    if self.warning_pfx then
-        ParticleManager:DestroyParticle(self.warning_pfx, false)
-        ParticleManager:ReleaseParticleIndex(self.warning_pfx)
-        self.warning_pfx = nil
-    end
+    self:_CleanupWarningPfx()
 
     local pfx = ParticleManager:CreateParticle("particles/units/heroes/hero_brewmaster/brewmaster_thunder_clap.vpcf", PATTACH_ABSORIGIN_FOLLOW, caster)
     ParticleManager:ReleaseParticleIndex(pfx)
@@ -64,7 +85,8 @@ function seregga_e:OnSpellStart()
         if enemy and not enemy:IsNull() and enemy:IsAlive() then
             if pull_mode then
                 local enemy_pos = enemy:GetAbsOrigin()
-                local dir = (enemy_pos - origin)
+                local dir = enemy_pos - origin
+                dir.z = 0
                 local dist = dir:Length2D()
                 if dist > 0.01 then
                     dir = dir:Normalized()

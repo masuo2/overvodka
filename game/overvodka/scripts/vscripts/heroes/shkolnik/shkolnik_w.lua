@@ -4,11 +4,14 @@ LinkLuaModifier( "modifier_shkolnik_armor", "heroes/shkolnik/shkolnik_w", LUA_MO
 function shkolnik_w:Precache(context)
 	PrecacheResource( "particle", "particles/units/heroes/hero_ogre_magi/ogre_magi_fireblast.vpcf", context )
 	PrecacheResource( "particle", "particles/heroes/shkolnik/shkolnik_w_counter.vpcf", context )
+	PrecacheResource( "soundfile", "soundevents/heroes/shkolnik_sounds.vsndevts", context )
 end
 
 function shkolnik_w:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
 	local target = self:GetCursorTarget()
+	if not caster or caster:IsNull() or not target or target:IsNull() then return end
 	if target:TriggerSpellAbsorb( self ) then
 		return
 	end
@@ -22,13 +25,13 @@ function shkolnik_w:OnSpellStart()
 		ability = self,
 	}
 	target:AddNewModifier(
-		self:GetCaster(),
+		caster,
 		self, 
 		"modifier_generic_stunned_lua", 
 		{duration = duration}
 	)
 	target:AddNewModifier(
-		self:GetCaster(),
+		caster,
 		self, 
 		"modifier_shkolnik_armor", 
 		{duration = duration}
@@ -57,6 +60,7 @@ end
 function shkolnik_w:PlayEffects1( target )
 	local particle_cast = "particles/heroes/shkolnik/shkolnik_w_counter.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_OVERHEAD_FOLLOW, target )
+	ParticleManager:ReleaseParticleIndex( effect_cast )
 end
 
 modifier_shkolnik_armor = class({})
@@ -75,11 +79,19 @@ function modifier_shkolnik_armor:IsPurgable()
 end
 
 function modifier_shkolnik_armor:OnCreated()
-	self.armor = self:GetAbility():GetSpecialValueFor( "armor" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.armor = ability:GetSpecialValueFor( "armor" )
+	else
+		self.armor = 0
+	end
 end
 
 function modifier_shkolnik_armor:OnRefresh()
-	self.armor = self:GetAbility():GetSpecialValueFor( "armor" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.armor = ability:GetSpecialValueFor( "armor" )
+	end
 end
 
 function modifier_shkolnik_armor:OnRemoved()
@@ -95,5 +107,5 @@ function modifier_shkolnik_armor:DeclareFunctions()
 end
 
 function modifier_shkolnik_armor:GetModifierPhysicalArmorBonus()
-	return self.armor
+	return self.armor or 0
 end

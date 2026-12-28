@@ -13,14 +13,27 @@ end
 function modifier_golovach_r_fury:OnCreated( kv )
 	self.parent = self:GetParent()
 	self.ability = self:GetAbility()
-	self.bonus_as = self:GetAbility():GetSpecialValueFor( "flurry_bonus_attack_speed" )
-	self.recovery = self:GetAbility():GetSpecialValueFor( "time_between_flurries" )
-	self.charges = self:GetAbility():GetSpecialValueFor( "charges_per_flurry" )
-	self.timer = self:GetAbility():GetSpecialValueFor( "max_time_window_per_hit" )
-	self.radius = self:GetAbility():GetSpecialValueFor( "pulse_radius" )
-	self.damage = self:GetAbility():GetSpecialValueFor( "pulse_damage" )
-	self.duration = self:GetAbility():GetSpecialValueFor( "pulse_debuff_duration" )
+	if not self.ability or self.ability:IsNull() then
+		self.bonus_as = 0
+		if IsServer() then
+			self:Destroy()
+		end
+		return
+	end
+	self.bonus_as = self.ability:GetSpecialValueFor( "flurry_bonus_attack_speed" )
+	self.recovery = self.ability:GetSpecialValueFor( "time_between_flurries" )
+	self.charges = self.ability:GetSpecialValueFor( "charges_per_flurry" )
+	self.timer = self.ability:GetSpecialValueFor( "max_time_window_per_hit" )
+	self.radius = self.ability:GetSpecialValueFor( "pulse_radius" )
+	self.damage = self.ability:GetSpecialValueFor( "pulse_damage" )
+	self.duration = self.ability:GetSpecialValueFor( "pulse_debuff_duration" )
+	self.pulse_as_slow = -self.ability:GetSpecialValueFor( "pulse_attack_slow_pct" )
+	self.pulse_ms_slow = -self.ability:GetSpecialValueFor( "pulse_move_slow_pct" )
 	if not IsServer() then return end
+	if not self.parent or self.parent:IsNull() then
+		self:Destroy()
+		return
+	end
 	self.counter = self.charges
 	self:SetStackCount( self.counter )
 	self.success = 0
@@ -42,12 +55,14 @@ end
 
 function modifier_golovach_r_fury:OnDestroy()
 	if not IsServer() then return end
-	if not self.animation:IsNull() then
+	if self.animation and not self.animation:IsNull() then
 		self.animation:Destroy()
 	end
+	if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then return end
 	local main = self.parent:FindModifierByNameAndCaster( "modifier_golovach_r", self.parent )
-	if not main then return end
+	if not main or main:IsNull() then return end
 	if self.forced then return end
+	if not self.ability or self.ability:IsNull() then return end
 	self.parent:AddNewModifier(
 		self.parent,
 		self.ability,
@@ -57,7 +72,6 @@ function modifier_golovach_r_fury:OnDestroy()
 			success = self.success,
 		}
 	)
-	if self.success~=1 then return end
 end
 
 function modifier_golovach_r_fury:DeclareFunctions()
@@ -75,20 +89,25 @@ function modifier_golovach_r_fury:GetModifierAttackSpeed_Limit()
 end
 
 function modifier_golovach_r_fury:GetModifierProcAttack_Feedback( params )
+	if not IsServer() then return end
+	if not params or not params.target or params.target:IsNull() then return end
+	if not self.parent or self.parent:IsNull() then return end
 	self:StartIntervalThink( self.timer )
-	self.counter = self.counter - 1
+	self.counter = (self.counter or 1) - 1
 	self:SetStackCount( self.counter )
 	self:EditEffects2( self.counter )
 	self:PlayEffects3( self.parent, params.target )
-	if self.counter<=0 then
+	if self.counter <= 0 then
 		self.success = 1
 		self:Pulse( params.target:GetOrigin() )
-		self:Destroy()
+		if not self:IsNull() then
+			self:Destroy()
+		end
 	end
 end
 
 function modifier_golovach_r_fury:GetModifierAttackSpeedBonus_Constant()
-	return self.bonus_as
+	return self.bonus_as or 0
 end
 
 function modifier_golovach_r_fury:GetActivityTranslationModifiers()
@@ -104,10 +123,13 @@ function modifier_golovach_r_fury:GetActivityTranslationModifiers()
 end
 
 function modifier_golovach_r_fury:OnIntervalThink()
+	if not IsServer() then return end
 	self:Destroy()
 end
 
 function modifier_golovach_r_fury:Pulse( center )
+	if not self.parent or self.parent:IsNull() then return end
+	local ability = (self.ability and not self.ability:IsNull()) and self.ability or nil
 	local enemies = FindUnitsInRadius(
 		self.parent:GetTeamNumber(),
 		center,
@@ -123,25 +145,37 @@ function modifier_golovach_r_fury:Pulse( center )
 		attacker = self.parent,
 		damage = self.damage,
 		damage_type = DAMAGE_TYPE_MAGICAL,
-		ability = self.ability,
+		ability = ability,
 	}
 
-	for _,enemy in pairs(enemies) do
-		damageTable.victim = enemy
-		ApplyDamage(damageTable)
-		if enemy and not enemy:IsNull() then
-			local direction = enemy:GetOrigin()-self:GetParent():GetOrigin()
-			direction.z = 0
-			direction = direction:Normalized()
-			enemy:AddNewModifier(
-				self.parent,
-				self.ability,
-				"modifier_golovach_r_debuff",
-				{ duration = self.duration * (1 - enemy:GetStatusResistance()) }
-			)
-			enemy:AddNewModifier(
+	for _, enemy in pairs(enemies) do
+		if enemy and not enemy:IsNull() and enemy:IsAlive() then
+			damageTable.victim = enemy
+			ApplyDamage(damageTable)
+			if self:IsNull() or not self.parent or self.parent:IsNull() then
+				break
+			end
+			if enemy and not enemy:IsNull() and enemy:IsAlive() then
+				local direction = enemy:GetOrigin() - self.parent:GetOrigin()
+				direction.z = 0
+				if direction:Length2D() > 0.001 then
+					direction = direction:Normalized()
+				else
+					direction = Vector(1, 0, 0)
+				end
+				enemy:AddNewModifier(
 					self.parent,
-					self.ability,
+					ability,
+					"modifier_golovach_r_debuff",
+					{
+						duration = self.duration * (1 - enemy:GetStatusResistance()),
+						as_slow = self.pulse_as_slow,
+						ms_slow = self.pulse_ms_slow,
+					}
+				)
+				enemy:AddNewModifier(
+					self.parent,
+					ability,
 					"modifier_generic_arc_lua",
 					{
 						dir_x = direction.x,
@@ -153,8 +187,11 @@ function modifier_golovach_r_fury:Pulse( center )
 					}
 				)
 			end
+		end
 	end
-	self:PlayEffects4( center, self.radius )
+	if not self:IsNull() and self.parent and not self.parent:IsNull() then
+		self:PlayEffects4( center, self.radius )
+	end
 end
 
 function modifier_golovach_r_fury:ForceDestroy()
@@ -167,14 +204,16 @@ function modifier_golovach_r_fury:ShouldUseOverheadOffset()
 end
 
 function modifier_golovach_r_fury:PlayEffects1()
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
 	local particle_cast = "particles/units/heroes/hero_marci/marci_unleash_buff.vpcf"
 	local sound_cast = "Hero_Marci.Unleash.Charged"
 	local sound_cast2 = "Hero_Marci.Unleash.Charged.2D"
-	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_POINT_FOLLOW, self:GetParent() )
+	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_POINT_FOLLOW, parent )
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		1,
-		self:GetParent(),
+		parent,
 		PATTACH_POINT_FOLLOW,
 		"eye_l",
 		Vector(0,0,0),
@@ -183,7 +222,7 @@ function modifier_golovach_r_fury:PlayEffects1()
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		2,
-		self:GetParent(),
+		parent,
 		PATTACH_POINT_FOLLOW,
 		"eye_r",
 		Vector(0,0,0),
@@ -192,7 +231,7 @@ function modifier_golovach_r_fury:PlayEffects1()
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		3,
-		self:GetParent(),
+		parent,
 		PATTACH_POINT_FOLLOW,
 		"attach_attack1",
 		Vector(0,0,0),
@@ -201,7 +240,7 @@ function modifier_golovach_r_fury:PlayEffects1()
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		4,
-		self:GetParent(),
+		parent,
 		PATTACH_POINT_FOLLOW,
 		"attach_attack2",
 		Vector(0,0,0),
@@ -210,7 +249,7 @@ function modifier_golovach_r_fury:PlayEffects1()
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		5,
-		self:GetParent(),
+		parent,
 		PATTACH_POINT_FOLLOW,
 		"attach_attack1",
 		Vector(0,0,0),
@@ -219,7 +258,7 @@ function modifier_golovach_r_fury:PlayEffects1()
 	ParticleManager:SetParticleControlEnt(
 		effect_cast,
 		6,
-		self:GetParent(),
+		parent,
 		PATTACH_POINT_FOLLOW,
 		"attach_attack2",
 		Vector(0,0,0),
@@ -233,11 +272,15 @@ function modifier_golovach_r_fury:PlayEffects1()
 		false,
 		false
 	)
-	EmitSoundOn( sound_cast, self:GetParent() )
-	EmitSoundOnClient( sound_cast2, self:GetParent():GetPlayerOwner() )
+	EmitSoundOn( sound_cast, parent )
+	local player = parent:GetPlayerOwner()
+	if player and not player:IsNull() then
+		EmitSoundOnClient( sound_cast2, player )
+	end
 end
 
 function modifier_golovach_r_fury:PlayEffects2( caster, counter )
+	if not caster or caster:IsNull() then return end
 	local particle_cast = "particles/common/counters/unleash_stack.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_OVERHEAD_FOLLOW, caster )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector( 0, counter, 0 ) )
@@ -253,10 +296,13 @@ function modifier_golovach_r_fury:PlayEffects2( caster, counter )
 end
 
 function modifier_golovach_r_fury:EditEffects2( counter )
-	ParticleManager:SetParticleControl( self.effect_cast, 1, Vector( 0, counter, 0 ) )
+	if self.effect_cast then
+		ParticleManager:SetParticleControl( self.effect_cast, 1, Vector( 0, counter, 0 ) )
+	end
 end
 
 function modifier_golovach_r_fury:PlayEffects3( caster, target )
+	if not caster or caster:IsNull() or not target or target:IsNull() then return end
 	local particle_cast = "particles/units/heroes/hero_marci/marci_unleash_attack.vpcf"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_ABSORIGIN_FOLLOW, caster )
 	ParticleManager:SetParticleControlEnt(
@@ -272,11 +318,13 @@ function modifier_golovach_r_fury:PlayEffects3( caster, target )
 end
 
 function modifier_golovach_r_fury:PlayEffects4( point, radius )
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() then return end
 	local particle_cast = "particles/units/heroes/hero_marci/marci_unleash_pulse.vpcf"
 	local sound_cast = "golovach_r_hit"
 	local effect_cast = ParticleManager:CreateParticle( particle_cast, PATTACH_WORLDORIGIN, nil )
 	ParticleManager:SetParticleControl( effect_cast, 0, point )
 	ParticleManager:SetParticleControl( effect_cast, 1, Vector(radius,radius,radius) )
 	ParticleManager:ReleaseParticleIndex( effect_cast )
-	EmitSoundOnLocationWithCaster( point, sound_cast, self:GetParent() )
+	EmitSoundOnLocationWithCaster( point, sound_cast, parent )
 end

@@ -41,19 +41,24 @@ function modifier_shkolnik_innate:DeclareFunctions()
 end
 
 function modifier_shkolnik_innate:OnAttackStart( params )
-	if IsServer() then
-		if params.target~=self:GetParent() then return end
-		if params.attacker:IsMagicImmune() then return end
-		if params.attacker:IsDebuffImmune() then return end
-		if params.attacker:IsBuilding() then return end
-		if self:GetParent():PassivesDisabled() then return end
-		params.attacker:AddNewModifier(
-			self:GetParent(), 
-			self:GetAbility(),
-			"modifier_shkolnik_innate_debuff",
-			{}
-		)
-	end
+	if not IsServer() then return end
+	if not params then return end
+	local parent = self:GetParent()
+	local ability = self:GetAbility()
+	if not parent or parent:IsNull() or not ability or ability:IsNull() then return end
+	if params.target ~= parent then return end
+	local attacker = params.attacker
+	if not attacker or attacker:IsNull() then return end
+	if attacker:IsMagicImmune() then return end
+	if attacker:IsDebuffImmune() then return end
+	if attacker:IsBuilding() then return end
+	if parent:PassivesDisabled() then return end
+	attacker:AddNewModifier(
+		parent, 
+		ability,
+		"modifier_shkolnik_innate_debuff",
+		{}
+	)
 end
 
 modifier_shkolnik_innate_debuff = class({})
@@ -72,13 +77,23 @@ function modifier_shkolnik_innate_debuff:IsPurgable()
 end
 
 function modifier_shkolnik_innate_debuff:OnCreated( kv )
-	self.slow = self:GetAbility():GetSpecialValueFor( "slow_attack_speed" )
-	self.duration = self:GetAbility():GetSpecialValueFor( "slow_duration" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.slow = ability:GetSpecialValueFor( "slow_attack_speed" )
+		self.duration = ability:GetSpecialValueFor( "slow_duration" )
+	else
+		self.slow = 0
+		self.duration = 0
+	end
 end
 
 function modifier_shkolnik_innate_debuff:OnRefresh( kv )
-	self.slow = self:GetAbility():GetSpecialValueFor( "slow_attack_speed" )
-	self.duration = self:GetAbility():GetSpecialValueFor( "slow_duration" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.slow = ability:GetSpecialValueFor( "slow_attack_speed" )
+		self.duration = ability:GetSpecialValueFor( "slow_duration" )
+	end
+	self.attackOther = false
 end
 
 function modifier_shkolnik_innate_debuff:OnDestroy( kv )
@@ -89,6 +104,7 @@ function modifier_shkolnik_innate_debuff:DeclareFunctions()
 		MODIFIER_PROPERTY_PRE_ATTACK,
 		MODIFIER_EVENT_ON_ATTACK,
 		MODIFIER_EVENT_ON_ATTACK_FINISHED,
+		MODIFIER_EVENT_ON_ATTACK_CANCELLED,
 
 		MODIFIER_PROPERTY_ATTACKSPEED_BONUS_CONSTANT,
 	}
@@ -97,46 +113,71 @@ function modifier_shkolnik_innate_debuff:DeclareFunctions()
 end
 
 function modifier_shkolnik_innate_debuff:GetModifierPreAttack( params )
-	if IsServer() then
-		if not self.HasAttacked then
-			self.record = params.record
-		end
-		if params.target~=self:GetCaster() then
-			self.attackOther = true
-		end
+	if not IsServer() then return end
+	if not params then return end
+	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then
+		self.attackOther = true
+		return
+	end
+	if params.target == caster then
+		self.record = params.record
+		self.attackOther = false
+	else
+		self.attackOther = true
 	end
 end
 
 function modifier_shkolnik_innate_debuff:OnAttack( params )
-	if IsServer() then
-		if params.record~=self.record then return end
+	if not IsServer() then return end
+	if not params then return end
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or params.attacker ~= parent then return end
+	if not self.record or params.record ~= self.record then return end
+	if self.duration and self.duration > 0 then
 		self:SetDuration(self.duration, true)
 		self.HasAttacked = true
+	else
+		self:Destroy()
 	end
 end
 
 function modifier_shkolnik_innate_debuff:OnAttackFinished( params )
-	if IsServer() then
-		if params.attacker~=self:GetParent() then return end
-		if not self.HasAttacked then
-			self:Destroy()
-		end
-		if self.attackOther then
-			self:Destroy()
-		end
+	if not IsServer() then return end
+	if not params then return end
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or params.attacker ~= parent then return end
+	if not self.HasAttacked then
+		self:Destroy()
+		return
+	end
+	if self.attackOther then
+		self:Destroy()
+	end
+end
+
+function modifier_shkolnik_innate_debuff:OnAttackCancelled( params )
+	if not IsServer() then return end
+	if not params then return end
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or params.attacker ~= parent then return end
+	if not self.HasAttacked then
+		self:Destroy()
 	end
 end
 
 function modifier_shkolnik_innate_debuff:GetModifierAttackSpeedBonus_Constant()
 	if IsServer() then
-		if self:GetParent():GetAggroTarget()==self:GetCaster() then
-			return self.slow
+		local parent = self:GetParent()
+		local caster = self:GetCaster()
+		if parent and not parent:IsNull() and caster and not caster:IsNull() and parent:GetAggroTarget() == caster then
+			return self.slow or 0
 		else
 			return 0
 		end
 	end
 
-	return self.slow
+	return self.slow or 0
 end
 
 function modifier_shkolnik_innate_debuff:GetEffectName()

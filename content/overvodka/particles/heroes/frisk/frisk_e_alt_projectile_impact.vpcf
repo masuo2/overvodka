@@ -143,13 +143,13 @@
 			m_ChildRef = resource:"particles/heroes/frisk/frisk_e_alt_projectile_impact_e.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_explosion_light_new_frisk.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_impact_light.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/heroes/frisk/frisk_e_alt_projectile_impact_f.vpcf"
 		},
 		{
-			m_ChildRef = resource:"particles/skeletonking_hellfireblast_ember_new.vpcf"
+			m_ChildRef = resource:"particles/common/projectiles/hellfire/hellfire_ember.vpcf"
 		},
 	]
 }

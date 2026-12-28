@@ -7,22 +7,27 @@ function speed_bet:Precache(context)
     PrecacheResource("particle", "particles/heroes/speed/speed_bet_cast.vpcf", context)
     PrecacheResource("particle", "particles/heroes/speed/speed_bet_trail.vpcf", context)
     PrecacheResource("particle", "particles/heroes/speed/speed_bet_overhead.vpcf", context)
+    PrecacheResource("soundfile", "soundevents/heroes/speed_sounds.vsndevts", context)
 end
 
 
 
 function speed_bet:GetAbilityTextureName()
-    if self:GetCaster():HasModifier("modifier_overvodka_store_skin_5") then
+    local caster = self:GetCaster()
+    if IsValid(caster) and caster:HasModifier("modifier_overvodka_store_skin_5") then
         return "golbet_skin"
     end
     return "golbet"
 end
 
 function speed_bet:OnSpellStart()
+    if not IsServer() then return end
     local caster = self:GetCaster()
     local target = self:GetCursorTarget()
+    if not IsValid(caster, target) then return end
     if target:TriggerSpellAbsorb(self) then return end
-    target:AddNewModifier(caster, self, "modifier_speed_bet", { duration = self:GetSpecialValueFor("duration") * (1 - target:GetStatusResistance()) })
+    local duration = math.max(0.05, self:GetSpecialValueFor("duration") * (1 - target:GetStatusResistance()))
+    target:AddNewModifier(caster, self, "modifier_speed_bet", { duration = duration })
     target:AddNewModifier(caster, self, "modifier_speed_bet_reveal", { duration = 0.5 })
     local sound = "stavka"
     if caster:HasModifier("modifier_overvodka_store_skin_5") then
@@ -43,35 +48,66 @@ function modifier_speed_bet:IsDebuff() return true end
 function modifier_speed_bet:IsHidden() return false end
 function modifier_speed_bet:IsPurgable() return false end
 
+function modifier_speed_bet:_UpdateValues()
+    local ability = self:GetAbility()
+    if IsValid(ability) then
+        self.gold_self = ability:GetSpecialValueFor("bonus_gold_self")
+        self.gold_allies = ability:GetSpecialValueFor("bonus_gold")
+    else
+        self.gold_self = self.gold_self or 0
+        self.gold_allies = self.gold_allies or 0
+    end
+end
+
 function modifier_speed_bet:OnCreated()
     if not IsServer() then return end
+    self:_UpdateValues()
+    local parent = self:GetParent()
+    if not IsValid(parent) then return end
     self:StartIntervalThink(0.5)
-    local p1 = ParticleManager:CreateParticle("particles/heroes/speed/speed_bet_trail.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent())
+    local p1 = ParticleManager:CreateParticle("particles/heroes/speed/speed_bet_trail.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
     self:AddParticle(p1, false, false, -1, false, false)
-    local p2 = ParticleManager:CreateParticle("particles/heroes/speed/speed_bet_overhead.vpcf", PATTACH_OVERHEAD_FOLLOW, self:GetParent())
+    local p2 = ParticleManager:CreateParticle("particles/heroes/speed/speed_bet_overhead.vpcf", PATTACH_OVERHEAD_FOLLOW, parent)
     self:AddParticle(p2, false, false, -1, false, false)
 end
 
+function modifier_speed_bet:OnRefresh()
+    if not IsServer() then return end
+    self:_UpdateValues()
+end
+
 function modifier_speed_bet:OnIntervalThink()
+    if not IsServer() then return end
     local parent = self:GetParent()
+    if not IsValid(parent) or not parent:IsAlive() then
+        self:StartIntervalThink(-1)
+        return
+    end
+    local caster = self:GetCaster()
+    if not IsValid(caster) then return end
+    local ability = self:GetAbility()
     parent:RemoveModifierByName("modifier_speed_bet_reveal")
-    parent:AddNewModifier(self:GetCaster(), self:GetAbility(), "modifier_speed_bet_reveal", { duration = 0.5 })
+    parent:AddNewModifier(caster, IsValid(ability) and ability or nil, "modifier_speed_bet_reveal", { duration = 0.5 })
 end
 
 function modifier_speed_bet:OnDestroy()
     if not IsServer() then return end
-    local caster = self:GetCaster()
     local target = self:GetParent()
-    local ability = self:GetAbility()
-    local targetLocation = target:GetAbsOrigin()
-    local radius = ability:GetSpecialValueFor("bonus_gold_radius")
-    local gold_self = ability:GetSpecialValueFor("bonus_gold_self")
-    local gold_allies = ability:GetSpecialValueFor("bonus_gold")
+    if IsValid(target) then
+        target:RemoveModifierByName("modifier_speed_bet_reveal")
+    else
+        return
+    end
+    local caster = self:GetCaster()
+    if not IsValid(caster) then return end
+    self:_UpdateValues()
+    local gold_self = self.gold_self or 0
+    local gold_allies = self.gold_allies or 0
     local player_id = caster:GetPlayerOwnerID()
     if not target:IsAlive() then
         caster:ModifyGold(gold_self, true, 0)
         SendOverheadEventMessage(nil, OVERHEAD_ALERT_GOLD, caster, gold_allies, nil)
-    else
+    elseif player_id and player_id >= 0 then
         PlayerResource:SpendGold(player_id, gold_allies, DOTA_ModifyGold_Unspecified)
     end
 end

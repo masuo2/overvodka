@@ -15,7 +15,7 @@
 						[
 							{
 								from = "belibotinki.vmat"
-								to = "materials/dev/primary_white_additive.vmat"
+								to = "models/t2x2/t2x2_1.vmat"
 							},
 							{
 								from = "botinkiseri.vmat"

@@ -626,9 +626,12 @@ local function _PackKVFromHeroMod(hero, modName)
 end
 
 function OvervodkaCreateIllusions(v1, v2, v3, v4, v5, v6, v7)
+    if not IsValid(v1, v2) or not v2:IsHero() then return {} end
     local illusions = CreateIllusions(v1, v2, v3, v4, v5, v6, v7)
+    if type(illusions) ~= "table" then return {} end
 
     Timers:CreateTimer(FrameTime(), function()
+        if not IsValid(v2) then return end
         for _, illusion in pairs(illusions) do
             if illusion and (not illusion:IsNull()) and IsValidEntity(illusion) then
                 illusion.manta = nil

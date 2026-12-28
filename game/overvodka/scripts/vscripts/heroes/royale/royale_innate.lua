@@ -16,32 +16,48 @@ function modifier_royale_innate:IsPurgable() return false end
 
 function modifier_royale_innate:OnCreated()
     if not IsServer() then return end
+    local parent = self:GetParent()
+    if not IsValid(parent) or parent:IsIllusion() then return end
     self.evolved = false
     self:StartIntervalThink(1.0)
 end
 
 function modifier_royale_innate:OnIntervalThink()
     if not IsServer() then return end
+    local parent = self:GetParent()
+    if not IsValid(parent) or parent:IsIllusion() then
+        self:StartIntervalThink(-1)
+        return
+    end
+    if self.evolved then
+        self:StartIntervalThink(-1)
+        return
+    end
+    if not parent:IsAlive() then return end
     local time = 750
     if GetMapName() == "overvodka_5x5" then
         time = 1200
     end
-    if not self.evolved and GameRules:GetGameTime() >= time and not self:GetParent():HasModifier("modifier_rune_regen") and not self:GetParent():HasModifier("modifier_fountain_aura_effect_lua") then
+    if GameRules:GetGameTime() >= time and not parent:HasModifier("modifier_rune_regen") and not parent:HasModifier("modifier_fountain_aura_effect_lua") then
         self.evolved = true
-        self:GetParent():AddNewModifier(self:GetParent(), self:GetAbility(), "modifier_royale_innate_buff", {})
-        EmitSoundOn("Royale.DoubleElixir", self:GetParent())
+        parent:AddNewModifier(parent, self:GetAbility(), "modifier_royale_innate_buff", {})
+        EmitSoundOn("Royale.DoubleElixir", parent)
+        self:StartIntervalThink(-1)
     end
 end
 
 modifier_royale_innate_buff = class({})
 function modifier_royale_innate_buff:IsHidden() return false end
 function modifier_royale_innate_buff:IsPurgable() return false end
+function modifier_royale_innate_buff:RemoveOnDeath() return false end
 
 function modifier_royale_innate_buff:OnCreated()
-    if not IsServer() then return end
-    self.health_regen = self:GetParent():GetHealthRegen()
-    self.mana_regen = self:GetParent():GetManaRegen()
     self:SetHasCustomTransmitterData(true)
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if not IsValid(parent) then return end
+    self.health_regen = parent:GetHealthRegen()
+    self.mana_regen = parent:GetManaRegen()
     self:SendBuffRefreshToClients()
 end
 

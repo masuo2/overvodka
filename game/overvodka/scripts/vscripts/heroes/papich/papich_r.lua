@@ -55,7 +55,9 @@ local function ConfigurePapichCloneAbilities(clone, ability)
     for _, layoutInfo in pairs(papich_clone_abilities) do
         local cloneAbility = EnsureAbility(clone, layoutInfo.ability)
         if cloneAbility and not cloneAbility:IsNull() then
-            cloneAbility:SetLevel(ability:GetLevel())
+            local maxLvl = cloneAbility:GetMaxLevel()
+            local lvl = maxLvl and maxLvl > 0 and math.min(ability:GetLevel(), maxLvl) or ability:GetLevel()
+            cloneAbility:SetLevel(lvl)
         end
     end
 
@@ -66,77 +68,95 @@ local function ConfigurePapichCloneAbilities(clone, ability)
 end
 
 function papich_r:Precache(context)
+    PrecacheResource( "soundfile", "soundevents/heroes/papich_sounds.vsndevts", context )
+    PrecacheResource( "model", "models/arthas/papich_maniac.vmdl", context )
     PrecacheResource( "particle", "particles/econ/items/vengeful/vengeful_arcana/vengeful_arcana_nether_swap_v3_explosion.vpcf", context )
     PrecacheResource( "particle", "particles/econ/items/pudge/hungry_clown/hungry_clown_rot_dark.vpcf", context)
 end
 
 function papich_r:OnAbilityPhaseStart()
-    EmitSoundOn("papich_r_appear", self:GetCaster())
+    if IsServer() then
+        EmitSoundOn("papich_r_appear", self:GetCaster())
+    end
+    return true
 end
 function papich_r:OnAbilityPhaseInterrupted()
-    StopSoundOn("papich_r_appear", self:GetCaster())
+    if IsServer() then
+        StopSoundOn("papich_r_appear", self:GetCaster())
+    end
 end
 
 function papich_r:OnSpellStart()
     if not IsServer() then return end
     local caster = self:GetCaster()
-    if self.knight ~= nil then
+    if IsValid(self.knight) then
         self.knight:RemoveModifierByName("modifier_papich_r")
     end
-    if caster then
+    if IsValid(caster) then
         local spawn_point = self:GetCursorPosition()
-        local knight = CreateUnitByName( caster:GetUnitName(), spawn_point, true, self:GetCaster(), self:GetCaster(), self:GetCaster():GetTeamNumber()  )
-        if knight then
+        local knight = CreateUnitByName( caster:GetUnitName(), spawn_point, true, caster, caster, caster:GetTeamNumber() )
+        if IsValid(knight) then
             self.knight = knight
-            knight:AddNewModifier(self:GetCaster(), self, "modifier_papich_r", {duration = self:GetSpecialValueFor("duration")})
+            knight:AddNewModifier(caster, self, "modifier_papich_r", {duration = self:GetSpecialValueFor("duration")})
             knight:SetUnitCanRespawn(true)
             knight:SetRespawnsDisabled(true)
             knight:RemoveModifierByName("modifier_fountain_invulnerability")
             knight.IsRealHero = function() return true end
             knight.IsMainHero = function() return false end
             knight.IsTempestDouble = function() return true end
-            knight:SetControllableByPlayer(self:GetCaster():GetPlayerOwnerID(), true)
+            knight:SetControllableByPlayer(caster:GetPlayerOwnerID(), true)
             knight:SetRenderColor(85, 85, 85)
             knight:SetAbilityPoints(0)
             knight:SetAttackCapability( DOTA_UNIT_CAP_MELEE_ATTACK )
-            knight:SetPlayerID(self:GetCaster():GetPlayerOwnerID())
-            knight:SetHasInventory(false)
+            knight:SetPlayerID(caster:GetPlayerOwnerID())
             knight:SetCanSellItems(false)
             knight:StartGesture(ACT_DOTA_SPAWN)
             local particle = ParticleManager:CreateParticle( "particles/econ/items/vengeful/vengeful_arcana/vengeful_arcana_nether_swap_v3_explosion.vpcf", PATTACH_ABSORIGIN_FOLLOW, knight )
             ParticleManager:SetParticleControlEnt(particle, 0, knight, PATTACH_ABSORIGIN_FOLLOW, "attach_hitloc", knight:GetAbsOrigin(), true)
             ParticleManager:ReleaseParticleIndex(particle)
 
-            for itemSlot = 0,16 do
+            local copy_slots = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 16 }
+            for _, itemSlot in ipairs(copy_slots) do
                 local itemName = caster:GetItemInSlot(itemSlot)
-                if itemName then 
-                    if itemName:GetName() ~= "item_rapier" and itemName:GetName() ~= "item_ward_dispenser" and itemName:GetName() ~= "item_gem" and itemName:GetName() ~= "item_refresher" and itemName:GetName() ~= "item_lesh" and itemName:GetName() ~= "item_moon_shard" and itemName:GetName() ~= "item_hand_of_midas" and itemName:GetName() ~= "item_bablokrad" and itemName:IsPermanent() then
-                        local newItem = CreateItem(itemName:GetName(), nil, nil)
-                        knight:AddItem(newItem)
-                        if itemName and itemName:GetCurrentCharges() > 0 and newItem and not newItem:IsNull() then
-                            newItem:SetCurrentCharges(itemName:GetCurrentCharges())
+                if IsValid(itemName) then
+                    local name = itemName:GetName()
+                    if name ~= "item_tpscroll" and name ~= "item_rapier" and name ~= "item_ward_dispenser" and name ~= "item_gem" and name ~= "item_refresher" and name ~= "item_lesh" and name ~= "item_moon_shard" and name ~= "item_hand_of_midas" and name ~= "item_bablokrad" and itemName:IsPermanent() then
+                        local newItem = CreateItem(name, nil, nil)
+                        if IsValid(newItem) then
+                            local added = knight:AddItem(newItem)
+                            if IsValid(added) then
+                                if itemName:GetCurrentCharges() > 0 then
+                                    added:SetCurrentCharges(itemName:GetCurrentCharges())
+                                end
+                                if added:GetItemSlot() ~= itemSlot then
+                                    knight:SwapItems(added:GetItemSlot(), itemSlot)
+                                end
+                                added:SetSellable(false)
+                                added:SetDroppable(false)
+                                added:SetShareability( ITEM_FULLY_SHAREABLE )
+                                added:SetPurchaser( nil )
+                            elseif IsValid(newItem) then
+                                UTIL_Remove(newItem)
+                            end
                         end
-                        if newItem and not newItem:IsNull() then
-                            knight:SwapItems(newItem:GetItemSlot(), itemSlot)
-                        end
-                        newItem:SetSellable(false)
-                        newItem:SetDroppable(false)
-                        newItem:SetShareability( ITEM_FULLY_SHAREABLE )
-                        newItem:SetPurchaser( nil )
                     end
                 end
             end
+            knight:SetHasInventory(false)
             Timers:CreateTimer(FrameTime(), function()
-                for i = 0, DOTA_ITEM_MAX -1 do
+                if not IsValid(knight) then return end
+                for i = 0, DOTA_ITEM_MAX - 1 do
                     local item = knight:GetItemInSlot(i)
-                    if item and item:GetName() == "item_tpscroll" then
+                    if IsValid(item) and item:GetName() == "item_tpscroll" then
                         knight:RemoveItem(item)
                     end
                 end
             end)
             while knight:GetLevel() < caster:GetLevel() do
+                local prev = knight:GetLevel()
                 knight:HeroLevelUp( false )
                 knight:SetAbilityPoints(0)
+                if knight:GetLevel() <= prev then break end
             end
             ConfigurePapichCloneAbilities(knight, self)
             knight:CalculateStatBonus(true)
@@ -164,10 +184,16 @@ end
 
 function modifier_papich_r:OnIntervalThink()
     if not IsServer() then return end
-    local current_health = self:GetParent():GetHealth()
-    local max_health = self:GetParent():GetMaxHealth()
+    local parent = self:GetParent()
+    local caster = self:GetCaster()
+    if not IsValid(parent) or not IsValid(caster) then
+        self:Destroy()
+        return
+    end
+    local current_health = parent:GetHealth()
+    local max_health = parent:GetMaxHealth()
     local health_threshold = max_health * 0.01
-    if current_health <= health_threshold or not self:GetCaster() then
+    if current_health <= health_threshold then
         self:Destroy()
     end
 end
@@ -201,46 +227,70 @@ function modifier_papich_r:GetModifierAttackRangeBonus()
 end
 
 function modifier_papich_r:GetModifierIncomingDamage_Percentage()
-    if not self:GetAbility() then return 0 end
-    return self:GetAbility():GetSpecialValueFor("incoming_damage") - 100
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("incoming_damage") - 100
 end
 
 function modifier_papich_r:GetModifierTotalDamageOutgoing_Percentage()
-    if not self:GetAbility() then return 0 end
-    return self:GetAbility():GetSpecialValueFor("outgoing_damage") - 100
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor("outgoing_damage") - 100
 end
 
 function modifier_papich_r:GetUnitLifetimeFraction( params )
-	return ( ( self:GetDieTime() - GameRules:GetGameTime() ) / self:GetDuration() )
+	local dur = self:GetDuration()
+	if not dur or dur <= 0 then return 0 end
+	return math.max(0, ( self:GetDieTime() - GameRules:GetGameTime() ) / dur)
 end
 
 function modifier_papich_r:OnDestroy()
     if not IsServer() then return end
-    self:GetParent():EmitSound("papich_r_end")
+    local parent = self:GetParent()
+    local ability = self:GetAbility()
+    if IsValid(ability) and ability.knight == parent then
+        ability.knight = nil
+    end
+    if not IsValid(parent) then return end
+
+    local pos = parent:GetAbsOrigin()
+    EmitSoundOnLocationWithCaster(pos, "papich_r_end", IsValid(self:GetCaster()) and self:GetCaster() or parent)
     local particle_target = ParticleManager:CreateParticle( "particles/econ/items/vengeful/vengeful_arcana/vengeful_arcana_nether_swap_v3_explosion.vpcf", PATTACH_WORLDORIGIN, nil )
-    ParticleManager:SetParticleControl(particle_target, 0, self:GetParent():GetAbsOrigin())
+    ParticleManager:SetParticleControl(particle_target, 0, pos)
     ParticleManager:ReleaseParticleIndex(particle_target)
-    for _, mod in pairs(self:GetParent():FindAllModifiers()) do
-        if mod ~= self then
+
+    parent:Stop()
+    parent:AddNoDraw()
+
+    for _, mod in pairs(parent:FindAllModifiers()) do
+        if mod and not mod:IsNull() and mod ~= self then
             mod:Destroy()
         end
     end
-    local units = FindUnitsInRadius( self:GetParent():GetTeamNumber(), self:GetParent():GetAbsOrigin(), nil, -1, DOTA_UNIT_TARGET_TEAM_BOTH, DOTA_UNIT_TARGET_HERO, DOTA_UNIT_TARGET_FLAG_INVULNERABLE + DOTA_UNIT_TARGET_FLAG_OUT_OF_WORLD + DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES, 0, false )
+
+    local units = FindUnitsInRadius( parent:GetTeamNumber(), pos, nil, -1, DOTA_UNIT_TARGET_TEAM_BOTH, DOTA_UNIT_TARGET_HERO, DOTA_UNIT_TARGET_FLAG_INVULNERABLE + DOTA_UNIT_TARGET_FLAG_OUT_OF_WORLD + DOTA_UNIT_TARGET_FLAG_MAGIC_IMMUNE_ENEMIES, 0, false )
     for _, unit in pairs(units) do
-        if unit ~= self:GetParent() then
-            if unit:IsRealHero() and not unit:IsTempestDouble() then
-                for _, mod in pairs(unit:FindAllModifiers()) do
-                    if mod and mod:GetCaster() == self:GetParent() then
-                        mod:Destroy()
-                    end
+        if IsValid(unit) and unit ~= parent and unit:IsRealHero() and not unit:IsTempestDouble() then
+            for _, mod in pairs(unit:FindAllModifiers()) do
+                if mod and not mod:IsNull() and mod:GetCaster() == parent then
+                    mod:Destroy()
                 end
             end
         end
     end
-    if self:GetAbility() then
-        self:GetAbility().knight = nil
+
+    for i = 0, DOTA_ITEM_MAX - 1 do
+        local item = parent:GetItemInSlot(i)
+        if IsValid(item) then
+            parent:RemoveItem(item)
+        end
     end
-    UTIL_Remove(self:GetParent())
+
+    Timers:CreateTimer(FrameTime(), function()
+        if IsValid(parent) then
+            UTIL_Remove(parent)
+        end
+    end)
 end
 
 function modifier_papich_r:GetMinHealth()

@@ -42,8 +42,6 @@ end
 
 function mazellov_r:OnSpellStart()
     if not IsServer() then return end
-    local silvename_abilities_facet_1 = {"silvername_q_facet_1", "silvername_w_facet_1", "silvername_e_facet_1", "silvername_r_facet_1"}
-    local silvename_abilities_facet_2 = {"silvername_q_facet_2", "silvername_w_facet_2", "silvername_e_facet_2", "silvername_r_facet_2"}
 
 	local caster = self:GetCaster()
 	local target = self:GetCursorTarget()
@@ -55,27 +53,10 @@ function mazellov_r:OnSpellStart()
     if IsValid(clone) then
         self.clone = clone
 
-        if target:GetUnitName() == "npc_dota_hero_phoenix" then
-            local list = nil
-            if target:HasAbility("silvername_q_facet_1") then
-                list = silvename_abilities_facet_1
-            else
-                list = silvename_abilities_facet_2
-            end
-            for _, ability_name in ipairs(list) do
-                if ability_name and ability_name ~= "" then
-                    local src_ability = target:FindAbilityByName(ability_name)
-                    if IsValid(src_ability) then
-                        local clone_ability = clone:AddAbility(ability_name)
-                        if IsValid(clone_ability) then
-                            clone_ability:SetLevel(src_ability:GetLevel())
-                        end
-                    end
-                end
-            end
-        end
-
-        clone:AddNewModifier(self:GetCaster(), self, "modifier_mazellov_r", {duration = self:GetSpecialValueFor("duration") * (1 - target:GetStatusResistance())})
+        clone:AddNewModifier(self:GetCaster(), self, "modifier_mazellov_r", {
+            duration = self:GetSpecialValueFor("duration") * (1 - target:GetStatusResistance()),
+            facet_id = target:GetHeroFacetID(),
+        })
         clone:SetUnitCanRespawn(true)
         clone:SetRespawnsDisabled(true)
         clone:SetForwardVector(target:GetForwardVector())
@@ -113,6 +94,9 @@ function mazellov_r:OnSpellStart()
                         newItem:SetPurchaser( nil )
                         clone:AddItem(newItem)
                         clone:SwapItems(newItem:GetItemSlot(), itemSlot)
+                        if itemName:GetName() == "item_silvername_chair" then
+                            clone._overvodkaFacetChair = newItem
+                        end
                     else
                         print("[mazellov_r] Failed to create item: " .. itemName:GetName())
                     end
@@ -123,9 +107,37 @@ function mazellov_r:OnSpellStart()
             clone:HeroLevelUp( false )
             clone:SetAbilityPoints(0)
         end
-        for i = 0, 24 do
+        for i = 0, target:GetAbilityCount() - 1 do
             local ability = target:GetAbilityByIndex(i)
-            if IsValid(ability) then
+            if IsValid(ability) and ability:GetAbilityName():find("special_bonus_", 1, true) == 1 then
+                local clone_ability = clone:FindAbilityByName(ability:GetAbilityName())
+                if not IsValid(clone_ability) then
+                    clone_ability = clone:AddAbility(ability:GetAbilityName())
+                end
+                if IsValid(clone_ability) then
+                    -- Register talent choices with the hero, not just their ability levels.
+                    clone_ability:SetLevel(0)
+                    for level = 1, ability:GetLevel() do
+                        clone:SetAbilityPoints(1)
+                        clone:UpgradeAbility(clone_ability)
+                    end
+                end
+            end
+        end
+        clone:SetAbilityPoints(0)
+        if OvervodkaFacets then
+            local facet = OvervodkaFacets:GetSelectedFacetForHero(target)
+            if facet and facet ~= "" then
+                clone._overvodkaFacetOverride = facet
+                if not OvervodkaFacets:ApplyToHero(clone, facet) then
+                    clone:RemoveModifierByName("modifier_mazellov_r")
+                    return
+                end
+            end
+        end
+        for i = 0, target:GetAbilityCount() - 1 do
+            local ability = target:GetAbilityByIndex(i)
+            if IsValid(ability) and ability:GetAbilityName():find("special_bonus_", 1, true) ~= 1 then
                 local clone_ability = clone:FindAbilityByName(ability:GetAbilityName())
                 if i == 5 then
                     if not self:GetCaster():HasScepter() and IsValid(clone_ability) then
@@ -179,7 +191,7 @@ function modifier_mazellov_r:GetModifierMagicalResistanceBonus()
 end
 
 function modifier_mazellov_r:GetModifierHeroFacetOverride()
-    return 1
+    return self:GetStackCount()
 end
 
 function modifier_mazellov_r:CheckState()
@@ -188,8 +200,9 @@ function modifier_mazellov_r:CheckState()
 	}
 end
 
-function modifier_mazellov_r:OnCreated()
+function modifier_mazellov_r:OnCreated(kv)
     if not IsServer() then return end
+    self:SetStackCount(tonumber(kv.facet_id) or 1)
     self.caster = self:GetCaster()
     self.talent = self.caster:HasTalent("special_bonus_unique_mazellov_7")
     if self.talent then

@@ -104,7 +104,7 @@ function silvername_w_facet_2:OnSpellStart()
     )
 
     for _,unit in ipairs(allies) do
-        if unit and not unit:IsNull() then
+        if unit and not unit:IsNull() and unit:IsAlive() and not unit:IsInvulnerable() then
             if (unit == caster or unit:GetPlayerOwnerID() == playerID) and not unit:HasModifier("modifier_silvername_w_facet_2_target") then
                 unit:AddNewModifier(
                     caster,
@@ -128,7 +128,7 @@ function silvername_w_facet_2:OnSpellStart()
     )
 
     for _,unit in ipairs(enemies) do
-        if unit and not unit:IsNull() and not unit:HasModifier("modifier_silvername_w_facet_2_target") then
+        if unit and not unit:IsNull() and unit:IsAlive() and not unit:IsInvulnerable() and not unit:HasModifier("modifier_silvername_w_facet_2_target") then
             if not unit:IsDebuffImmune() or caster:HasTalent("special_bonus_unique_silvername_8") then
                 unit:AddNewModifier(
                     caster,
@@ -164,6 +164,7 @@ function modifier_silvername_w_facet_2_target:GetEffectAttachType()
 end
 
 function modifier_silvername_w_facet_2_target:OnCreated(kv)
+    kv = kv or {}
     self.parent  = self:GetParent()
     self.caster  = self:GetCaster()
     self.ability = self:GetAbility()
@@ -175,14 +176,32 @@ function modifier_silvername_w_facet_2_target:OnCreated(kv)
     if IsServer() then
         self.end_time = GameRules:GetGameTime() + (self:GetDuration() or 0)
         self:SetStackCount(0)
-        CustomGameEventManager:Send_ServerToAllClients(
-            "silvername_w_facet_2_target_start",
-            { entindex = self.parent:entindex() }
-        )
-        local p = ParticleManager:CreateParticle("particles/common/auras/crimson_aura_smoke.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
-        ParticleManager:SetParticleControl(p, 0, self.parent:GetAbsOrigin())
-        ParticleManager:SetParticleControl(p, 1, self.parent:GetAbsOrigin())
-        self:AddParticle(p, false, false, -1, false, false)
+        if self.parent and not self.parent:IsNull() then
+            self.parent_entindex = self.parent:entindex()
+            CustomGameEventManager:Send_ServerToAllClients(
+                "silvername_w_facet_2_target_start",
+                { entindex = self.parent_entindex }
+            )
+            local p = ParticleManager:CreateParticle("particles/common/auras/crimson_aura_smoke.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
+            ParticleManager:SetParticleControl(p, 0, self.parent:GetAbsOrigin())
+            ParticleManager:SetParticleControl(p, 1, self.parent:GetAbsOrigin())
+            self:AddParticle(p, false, false, -1, false, false)
+        end
+    end
+end
+
+function modifier_silvername_w_facet_2_target:OnRefresh(kv)
+    kv = kv or {}
+    self.caster  = self:GetCaster()
+    self.ability = self:GetAbility()
+    if kv.reflect_radius then
+        self.reflect_radius = tonumber(kv.reflect_radius) or self.reflect_radius
+    end
+    if kv.reflect_pct then
+        self.reflect_pct = tonumber(kv.reflect_pct) or self.reflect_pct
+    end
+    if IsServer() then
+        self.end_time = GameRules:GetGameTime() + (self:GetDuration() or 0)
     end
 end
 
@@ -225,10 +244,17 @@ end
 
 function modifier_silvername_w_facet_2_target:OnDestroy()
     if not IsServer() then return end
-    CustomGameEventManager:Send_ServerToAllClients(
-        "silvername_w_facet_2_target_end",
-        { entindex = self.parent:entindex() }
-    )
+    local entindex = self.parent_entindex
+    if not entindex and self.parent and not self.parent:IsNull() then
+        entindex = self.parent:entindex()
+    end
+    if entindex then
+        CustomGameEventManager:Send_ServerToAllClients(
+            "silvername_w_facet_2_target_end",
+            { entindex = entindex }
+        )
+    end
+    if not self.parent or self.parent:IsNull() then return end
     if not self.ability or self.ability:IsNull() then return end
     if not self.caster or self.caster:IsNull() then return end
     local p = ParticleManager:CreateParticle("particles/silvername_w_facet_2_exp.vpcf", PATTACH_ABSORIGIN_FOLLOW, self.parent)
@@ -309,7 +335,7 @@ end
 
 function modifier_silvername_w_facet_2_forced:OnIntervalThink()
     if not IsServer() then return end
-    if not self.parent or self.parent:IsNull() then
+    if not self.parent or self.parent:IsNull() or not self.parent:IsAlive() then
         self:Destroy()
         return
     end
@@ -319,7 +345,8 @@ function modifier_silvername_w_facet_2_forced:OnIntervalThink()
         return
     end
 
-    if self.parent:IsDebuffImmune() and not self.caster:HasTalent("special_bonus_unique_silvername_8") then
+    local has_talent = self.caster and not self.caster:IsNull() and self.caster:HasTalent("special_bonus_unique_silvername_8")
+    if self.parent:IsDebuffImmune() and not has_talent then
         self:Destroy()
         return
     end

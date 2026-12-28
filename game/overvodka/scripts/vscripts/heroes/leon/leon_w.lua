@@ -4,7 +4,9 @@ LinkLuaModifier("modifier_leon_w_facet",        "heroes/leon/leon_w", LUA_MODIFI
 
 leon_w = class({})
 
-
+function leon_w:Precache(context)
+    PrecacheResource("soundfile", "soundevents/heroes/leon_sounds.vsndevts", context)
+end
 
 function leon_w:GetIntrinsicModifierName()
     return "modifier_leon_w_facet"
@@ -22,15 +24,18 @@ end
 
 function modifier_leon_w_facet:OnAbilityExecuted(params)
     if not IsServer() then return end
-    if self:GetAbility():GetSpecialValueFor("facet_enabled") == 0 then return end
+    if not params then return end
+    local w_ab = self:GetAbility()
+    if not w_ab or w_ab:IsNull() or w_ab:GetLevel() <= 0 then return end
+    if w_ab:GetSpecialValueFor("facet_enabled") == 0 then return end
     local parent = self:GetParent()
-    if not parent or parent:IsNull() then return end
+    if not parent or parent:IsNull() or parent:IsIllusion() then return end
     if params.unit ~= parent then return end
     local ability = params.ability
     if not ability or ability:IsNull() then return end
 
     if ability:GetName() == "leon_r" then
-        self:GetAbility():MakeClones(1)
+        w_ab:MakeClones(1)
     end
 end
 
@@ -50,7 +55,9 @@ function leon_w:MakeClones(count)
     if not IsServer() then return end
     local caster = self:GetCaster()
     if not caster or caster:IsNull() then return end
+    count = math.max(1, math.floor(tonumber(count) or 1))
     local duration      = self:GetSpecialValueFor("duration")
+    if not duration or duration <= 0 then duration = 10.0 end
     local search_radius = self:GetSpecialValueFor("search_radius")
     local attack_range  = self:GetSpecialValueFor("attack_range")
     local order_iv      = self:GetSpecialValueFor("order_interval")
@@ -64,12 +71,15 @@ function leon_w:MakeClones(count)
     local origin = caster:GetAbsOrigin()
     local illusions = OvervodkaCreateIllusions(caster, caster, {duration = duration, outgoing_damage = outgoing - 100, incoming_damage = incoming - 100}, count, 0, false, false)
     
-    if not illusions then return end
+    if not illusions or #illusions == 0 then return end
+    local playerID = caster.GetPlayerOwnerID and caster:GetPlayerOwnerID() or (caster.GetPlayerID and caster:GetPlayerID() or -1)
     caster:EmitSound("Leon.Clones.Spawn")
     for i = 1, #illusions do
         local illu = illusions[i]
         if illu and not illu:IsNull() then
-            illu:SetControllableByPlayer(caster:GetPlayerID(), false)
+            if playerID and playerID >= 0 then
+                illu:SetControllableByPlayer(playerID, false)
+            end
             illu:SetOwner(caster)
             FindClearSpaceForUnit(illu, origin + RandomVector(150), false)
 
@@ -144,11 +154,12 @@ function modifier_leon_w_illusion_ai:IsPurgable() return false end
 
 function modifier_leon_w_illusion_ai:OnCreated(kv)
     if not IsServer() then return end
+    kv = kv or {}
 
     self.search_radius = tonumber(kv.search_radius) or 4000
     self.attack_range  = tonumber(kv.attack_range) or 300
-    self.order_iv      = tonumber(kv.order_iv) or 0.25
-    self.think_iv      = tonumber(kv.think_iv) or 0.10
+    self.order_iv      = math.max(0.05, tonumber(kv.order_iv) or 0.25)
+    self.think_iv      = math.max(0.03, tonumber(kv.think_iv) or 0.10)
 
     self.target_eidx = tonumber(kv.target_eidx) or -1
 
@@ -174,8 +185,13 @@ function modifier_leon_w_illusion_ai:OnCreated(kv)
     self:StartIntervalThink(self.think_iv)
 end
 
-local function LeonW_IsValidTarget(t)
-    return t ~= nil and not t:IsNull() and t:IsAlive()
+local function LeonW_IsValidTarget(parent, t)
+    if not parent or parent:IsNull() then return false end
+    if not t or t:IsNull() then return false end
+    if not t.IsAlive or not t:IsAlive() then return false end
+    if not t.GetAbsOrigin or not t.GetTeamNumber then return false end
+    if t:GetTeamNumber() == parent:GetTeamNumber() then return false end
+    return true
 end
 
 local function LeonW_CanAttackVisible(attacker, target)
@@ -196,14 +212,13 @@ end
 
 function modifier_leon_w_illusion_ai:FindBestTarget()
     local parent = self:GetParent()
-    local caster = self:GetCaster()
     if not parent or parent:IsNull() then return nil end
-    if not caster or caster:IsNull() then return nil end
 
     local origin = parent:GetAbsOrigin()
+    local team = parent:GetTeamNumber()
 
     local heroes = FindUnitsInRadius(
-        caster:GetTeamNumber(),
+        team,
         origin,
         nil,
         self.search_radius,
@@ -218,7 +233,7 @@ function modifier_leon_w_illusion_ai:FindBestTarget()
     end
 
     local creeps = FindUnitsInRadius(
-        caster:GetTeamNumber(),
+        team,
         origin,
         nil,
         self.search_radius,
@@ -238,7 +253,7 @@ end
 function modifier_leon_w_illusion_ai:GetCurrentTarget()
     if not self.target_eidx or self.target_eidx <= 0 then return nil end
     local t = EntIndexToHScript(self.target_eidx)
-    if not LeonW_IsValidTarget(t) then return nil end
+    if not LeonW_IsValidTarget(self:GetParent(), t) then return nil end
     return t
 end
 
@@ -288,8 +303,8 @@ end
 
 function modifier_leon_w_illusion_ai:_StartCastQ(target)
     local parent = self:GetParent()
-    if not parent or parent:IsNull() then return false end
-    if not LeonW_IsValidTarget(target) then return false end
+    if not parent or parent:IsNull() or (not parent:IsAlive()) then return false end
+    if not LeonW_IsValidTarget(parent, target) then return false end
 
     local q = self._q
     if not q or q:IsNull() then
@@ -327,7 +342,7 @@ function modifier_leon_w_illusion_ai:_StartCastQ(target)
         if not parent or parent:IsNull() or (not parent:IsAlive()) then return end
 
         local t = target
-        if not LeonW_IsValidTarget(t) then return end
+        if not LeonW_IsValidTarget(parent, t) then return end
 
         local myPos = parent:GetAbsOrigin()
         local tPos  = t:GetAbsOrigin()
@@ -375,12 +390,12 @@ function modifier_leon_w_illusion_ai:OnIntervalThink()
     self._nextOrderTime = now + self.order_iv
 
     local target = self:GetCurrentTarget()
-    if not LeonW_IsValidTarget(target) then
+    if not LeonW_IsValidTarget(parent, target) then
         target = self:FindBestTarget()
         self:SetCurrentTarget(target)
     end
 
-    if not LeonW_IsValidTarget(target) then
+    if not LeonW_IsValidTarget(parent, target) then
         parent:Stop()
         return
     end

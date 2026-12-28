@@ -2,6 +2,7 @@ mazellov_q = class({})
 
 function mazellov_q:Precache(context)
     PrecacheResource("soundfile", "soundevents/heroes/mazellov_sounds.vsndevts", context)
+    PrecacheResource("particle", "particles/heroes/mazellov/mazellov_q_destroy.vpcf", context)
 end
 LinkLuaModifier("modifier_factory", "heroes/mazellov/mazellov_q", LUA_MODIFIER_MOTION_NONE)
 LinkLuaModifier("modifier_worker_ai", "heroes/mazellov/mazellov_q", LUA_MODIFIER_MOTION_NONE)
@@ -133,6 +134,14 @@ function modifier_factory:OnIntervalThink()
         return
     end
 
+    local enemies = FindUnitsInRadius(
+        parent:GetTeamNumber(), parent:GetAbsOrigin(), nil,
+        ability:GetSpecialValueFor("worker_spawn_radius"),
+        DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC,
+        DOTA_UNIT_TARGET_FLAG_NONE, FIND_ANY_ORDER, false
+    )
+    if #enemies == 0 then return end
+
     local spawn_pos = self.spawn_attachment > 0 and parent:GetAttachmentOrigin(self.spawn_attachment) or parent:GetAbsOrigin()
 
     local worker = CreateUnitByName("npc_worker", spawn_pos, true, caster, nil, caster:GetTeamNumber())
@@ -150,7 +159,7 @@ function modifier_factory:OnIntervalThink()
     worker:SetBaseMagicalResistanceValue(magres)
     worker:SetBaseMoveSpeed(movespeed)
     worker:AddNewModifier(caster, ability, "modifier_worker_disarmed", {})
-    if not IsValid(worker:AddNewModifier(caster, ability, "modifier_worker_ai", {duration = 10})) then RetireUnit(worker) end
+    if not IsValid(worker:AddNewModifier(caster, ability, "modifier_worker_ai", {duration = ability:GetSpecialValueFor("worker_lifetime")})) then RetireUnit(worker) end
 end
 
 function modifier_factory:DeclareFunctions()
@@ -218,6 +227,12 @@ function modifier_factory:OnDestroy()
     StopSoundOn("mazellov_q_start", self:GetParent())
 
     local factory = self:GetParent()
+    local point = factory:GetAbsOrigin()
+    factory:AddNoDraw()
+    local particle = ParticleManager:CreateParticle("particles/heroes/mazellov/mazellov_q_destroy.vpcf", PATTACH_WORLDORIGIN, nil)
+    ParticleManager:SetParticleControl(particle, 0, point)
+    ParticleManager:SetParticleControl(particle, 3, point)
+    ParticleManager:ReleaseParticleIndex(particle)
     if factory.particle_effects then
         for _, particle in pairs(factory.particle_effects) do
             ParticleManager:DestroyParticle(particle, false)

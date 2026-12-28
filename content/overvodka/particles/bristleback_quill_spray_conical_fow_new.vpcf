@@ -54,7 +54,7 @@
 			m_bDisableChild = true
 		},
 		{
-			m_ChildRef = resource:"particles/bristleback_quill_spray_conical_ring_new.vpcf"
+			m_ChildRef = resource:"particles/common/aoe/quill_spray/quill_spray_ring.vpcf"
 		},
 		{
 			m_ChildRef = resource:"particles/units/heroes/hero_bristleback/bristleback_quill_spray_conical_ring_dust.vpcf"

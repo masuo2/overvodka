@@ -4,21 +4,130 @@ LinkLuaModifier( "modifier_zhenya_r_caster", "heroes/zhenya/zhenya_r",LUA_MODIFI
 LinkLuaModifier( "modifier_zhenya_r_target", "heroes/zhenya/zhenya_r",LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_zhenya_r_start", "heroes/zhenya/zhenya_r",LUA_MODIFIER_MOTION_NONE )
 LinkLuaModifier( "modifier_silence_item", "heroes/zhenya/zhenya_r",LUA_MODIFIER_MOTION_NONE )
+LinkLuaModifier( "modifier_zhenya_r_burger", "heroes/zhenya/zhenya_r",LUA_MODIFIER_MOTION_NONE )
+LinkLuaModifier( "modifier_zhenya_r_burger_spawn", "heroes/zhenya/zhenya_r",LUA_MODIFIER_MOTION_NONE )
 
 function zhenya_r:Precache(context)
     PrecacheResource("particle", "particles/heroes/zhenya/zhenya_r_counter.vpcf", context)
     PrecacheResource("particle", "particles/pudge/pudgerage.vpcf", context)
     PrecacheResource("particle", "particles/heroes/zhenya/zhenya_r_cast.vpcf", context)
     PrecacheResource("particle", "particles/heroes/zhenya/zhenya_r_consume.vpcf", context)
+    PrecacheResource("particle", "particles/units/heroes/hero_ringmaster/ringmaster_hex_poof.vpcf", context)
+    PrecacheResource("particle", "particles/units/heroes/hero_ringmaster/ringmaster_hex_poof_end.vpcf", context)
+    PrecacheResource("model", "models/krabsburger/krabsburger.vmdl", context)
+end
+
+function zhenya_r:GetCastRange(location, target)
+    if IsClient() and self:GetCaster():HasScepter() then
+        return self:GetSpecialValueFor("scepter_hex_radius")
+    end
+    return 0
 end
 
 function zhenya_r:OnSpellStart()
     if not IsServer() then return end
+    local caster = self:GetCaster()
+    if caster:HasScepter() then
+        local enemies = FindUnitsInRadius(caster:GetTeamNumber(), caster:GetAbsOrigin(), nil,
+            self:GetSpecialValueFor("scepter_hex_radius"), DOTA_UNIT_TARGET_TEAM_ENEMY,
+            DOTA_UNIT_TARGET_HERO, DOTA_UNIT_TARGET_FLAG_NONE, FIND_ANY_ORDER, false)
+        for _, enemy in ipairs(enemies) do
+            if IsValid(enemy) and enemy:IsAlive() and not enemy:IsDebuffImmune() then
+                enemy:AddNewModifier(caster, self, "modifier_zhenya_r_burger", {
+                    duration = self:GetSpecialValueFor("scepter_hex_duration") * (1 - enemy:GetStatusResistance())
+                })
+            end
+        end
+    end
     local particle = ParticleManager:CreateParticle("particles/heroes/zhenya/zhenya_r_cast.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetCaster())
     ParticleManager:SetParticleControl(particle, 0, self:GetCaster():GetAbsOrigin())
     ParticleManager:ReleaseParticleIndex(particle)
     self:GetCaster():EmitSound("zhenya_r")
     self:GetCaster():AddNewModifier(self:GetCaster(), self, "modifier_zhenya_r_start", { duration = self:GetSpecialValueFor("start_time") })
+end
+
+modifier_zhenya_r_burger = class({})
+
+function modifier_zhenya_r_burger:IsDebuff() return true end
+function modifier_zhenya_r_burger:IsPurgable() return false end
+function modifier_zhenya_r_burger:IsPurgeException() return true end
+function modifier_zhenya_r_burger:GetPriority() return MODIFIER_PRIORITY_HIGH end
+
+function modifier_zhenya_r_burger:OnCreated()
+    self.movespeed = self:GetAbility():GetSpecialValueFor("scepter_hex_movespeed")
+    if not IsServer() then return end
+    self.original_scale = self:GetParent():GetModelScale()
+    for _, modifier in ipairs(self:GetParent():FindAllModifiersByName("modifier_zhenya_r_burger")) do
+        if modifier ~= self and modifier.original_scale then
+            self.original_scale = modifier.original_scale
+            break
+        end
+    end
+    self:GetParent():SetModelScale(2)
+    self:OnRefresh()
+end
+
+function modifier_zhenya_r_burger:OnRefresh()
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if IsValid(self.spawn_modifier) then self.spawn_modifier:Destroy() end
+    self.spawn_modifier = parent:AddNewModifier(self:GetCaster(), self:GetAbility(), "modifier_zhenya_r_burger_spawn", {
+        duration = 22 / 30
+    })
+    local particle = ParticleManager:CreateParticle("particles/units/heroes/hero_ringmaster/ringmaster_hex_poof.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:ReleaseParticleIndex(particle)
+end
+
+function modifier_zhenya_r_burger:OnDestroy()
+    if not IsServer() then return end
+    local parent = self:GetParent()
+    if IsValid(self.spawn_modifier) then self.spawn_modifier:Destroy() end
+    for _, modifier in ipairs(parent:FindAllModifiersByName("modifier_zhenya_r_burger")) do
+        if modifier ~= self then return end
+    end
+    local p = ParticleManager:CreateParticle("particles/units/heroes/hero_ringmaster/ringmaster_hex_poof_end.vpcf", PATTACH_ABSORIGIN_FOLLOW, parent)
+    ParticleManager:SetParticleControl(p, 1, Vector(110, 110, 110))
+    ParticleManager:ReleaseParticleIndex(p)
+    parent:SetModelScale(self.original_scale)
+end
+
+function modifier_zhenya_r_burger:CheckState()
+    return {
+        [MODIFIER_STATE_HEXED] = true,
+        [MODIFIER_STATE_SILENCED] = true,
+        [MODIFIER_STATE_MUTED] = true,
+        [MODIFIER_STATE_DISARMED] = true,
+    }
+end
+
+function modifier_zhenya_r_burger:DeclareFunctions()
+    return { MODIFIER_PROPERTY_MODEL_CHANGE, MODIFIER_PROPERTY_MOVESPEED_ABSOLUTE }
+end
+
+function modifier_zhenya_r_burger:GetModifierModelChange()
+    return "models/krabsburger/krabsburger.vmdl"
+end
+
+function modifier_zhenya_r_burger:GetModifierMoveSpeed_Absolute()
+    return self.movespeed
+end
+
+modifier_zhenya_r_burger_spawn = class({})
+
+function modifier_zhenya_r_burger_spawn:IsHidden() return true end
+function modifier_zhenya_r_burger_spawn:IsPurgable() return false end
+function modifier_zhenya_r_burger_spawn:GetPriority() return MODIFIER_PRIORITY_HIGH end
+
+function modifier_zhenya_r_burger_spawn:DeclareFunctions()
+    return { MODIFIER_PROPERTY_OVERRIDE_ANIMATION, MODIFIER_PROPERTY_OVERRIDE_ANIMATION_RATE }
+end
+
+function modifier_zhenya_r_burger_spawn:GetOverrideAnimation()
+    return ACT_DOTA_SPAWN
+end
+
+function modifier_zhenya_r_burger_spawn:GetOverrideAnimationRate()
+    return 1
 end
 
 modifier_zhenya_r_start = class ({})
@@ -66,7 +175,7 @@ function zhenya_r:DealDamage(caster, target, tick)
     if not IsServer() then return end
     self.base_damage = self:GetSpecialValueFor("base_damage")
     if self:GetCaster():HasTalent("special_bonus_unique_zhenya_6") then
-        self.base_damage = self.base_damage + self:GetCaster():GetAverageTrueAttackDamage(nil)
+        self.base_damage = self.base_damage + self:GetCaster():GetAverageTrueAttackDamage(nil) * 0.5
     end
     self.strength_damage = self:GetSpecialValueFor("strength_damage") / 100
     self.strength_damage =  self.strength_damage * caster:GetStrength()
@@ -101,6 +210,7 @@ function modifier_zhenya_r_caster:OnCreated()
     ParticleManager:SetParticleControl( self.stack_particle, 1, Vector(0, 0, 0))
     self:AddParticle( self.stack_particle, false, false, -1, false, false)
     self.victims = 0
+    self.spit_angle = RandomFloat(0, 2 * math.pi)
 end
 
 function modifier_zhenya_r_caster:OnDestroy()
@@ -160,7 +270,11 @@ function modifier_zhenya_r_caster:OnAttackStart( params )
     ParticleManager:SetParticleControl(particle, 0, params.target:GetAbsOrigin())
     ParticleManager:SetParticleControl( particle, 1, self:GetParent():GetOrigin() + Vector( 0, 0, 64 ) )
     ParticleManager:ReleaseParticleIndex(particle)
-    params.target:AddNewModifier( self:GetCaster(), self:GetAbility(), "modifier_zhenya_r_target", { duration = duration } )
+    params.target:AddNewModifier( self:GetCaster(), self:GetAbility(), "modifier_zhenya_r_target", {
+        duration = duration,
+        spit_angle = self.spit_angle
+    } )
+    self.spit_angle = self.spit_angle + math.pi * (3 - math.sqrt(5))
 
     self:ChecKTargets(1)
     self:GetCaster():Stop()
@@ -179,20 +293,9 @@ end
 
 modifier_silence_item = class({})
 
-function modifier_silence_item:CheckState()
-    if self:GetParent():HasShard() then return end
-    local state =
-    {
-        [MODIFIER_STATE_MUTED] = true
-    }
-    return state
-end
-
 function modifier_silence_item:OnCreated()
     if not IsServer() then return end
-    if self:GetParent():HasShard() then
-        self:StartIntervalThink(0.1)
-    end
+    self:StartIntervalThink(0.1)
 end
 
 function modifier_silence_item:OnIntervalThink()
@@ -218,6 +321,8 @@ end
 
 function modifier_zhenya_r_target:OnCreated( kv )
     if not IsServer() then return end
+    local angle = tonumber(kv.spit_angle) or RandomFloat(0, 2 * math.pi)
+    self.spit_direction = Vector(math.cos(angle), math.sin(angle), 0)
     self:GetParent():AddEffects( EF_NODRAW )
     self:GetParent():AddNoDraw()
     self.particle = ParticleManager:CreateParticleForPlayer("particles/pudge/pudgerage.vpcf", PATTACH_ABSORIGIN_FOLLOW, self:GetParent(), self:GetParent():GetPlayerOwner())
@@ -251,9 +356,7 @@ function modifier_zhenya_r_target:OnDestroy( kv )
     FindClearSpaceForUnit(self:GetParent(), self:GetCaster():GetAbsOrigin(), true)
     self:GetParent():RemoveEffects( EF_NODRAW )
     self:GetParent():RemoveNoDraw()
-    local distance = (self:GetParent():GetAbsOrigin() - self:GetCaster():GetAbsOrigin()):Length2D()
-    local direction = (self:GetParent():GetAbsOrigin() - self:GetCaster():GetAbsOrigin()):Normalized()
-    local bump_point = self:GetCaster():GetAbsOrigin() - direction * distance
+    local bump_point = self:GetParent():GetAbsOrigin() - self.spit_direction
     local knockbackProperties =
     {
         center_x = bump_point.x,

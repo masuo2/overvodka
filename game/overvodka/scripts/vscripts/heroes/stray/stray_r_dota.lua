@@ -21,7 +21,9 @@ end
 
 function stray_r_dota:OnSpellStart()
     if not IsServer() then return end
-    self:GetCaster():EmitSound("stray_r")
+    if not global_sounds_muted then
+        self:GetCaster():EmitSound("stray_r")
+    end
     StopGlobalSound("stray_scepter")
     local duration = self:GetSpecialValueFor('duration')
     self:GetCaster():AddNewModifier(self:GetCaster(), self, "modifier_stray_r_dota", {duration = duration})
@@ -34,27 +36,43 @@ modifier_stray_r_dota = class({})
 
 function modifier_stray_r_dota:IsPurgable() return false end
 function modifier_stray_r_dota:OnCreated()
+    local ability = self:GetAbility()
+    self.free = (ability and not ability:IsNull() and ability:GetSpecialValueFor("free") == 1) or false
     if not IsServer() then return end
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
     local particle = ParticleManager:CreateParticle("particles/dire_fx/bad_ancient002_destroy_smoke_upper.vpcf", PATTACH_WORLDORIGIN, nil)
-    ParticleManager:SetParticleControl(particle, 0, self:GetParent():GetAbsOrigin())
-    self.free = false
-    if self:GetAbility():GetSpecialValueFor("free") == 1 then
-        self.free = true
+    ParticleManager:SetParticleControl(particle, 0, parent:GetAbsOrigin())
+    ParticleManager:ReleaseParticleIndex(particle)
+    EmitSoundOn("stray_r_tank", parent)
+    self.orig_attack_cap = parent:GetAttackCapability()
+    self.orig_scale = parent:GetModelScale()
+    parent:SetAttackCapability(DOTA_UNIT_CAP_RANGED_ATTACK)
+    if parent:GetUnitName() == "npc_dota_hero_rubick" then
+        parent:SetModelScale(1.8)
     end
-    EmitSoundOn("stray_r_tank", self:GetParent())
-    self:GetParent():SetAttackCapability(DOTA_UNIT_CAP_RANGED_ATTACK)
-    if self:GetParent():GetUnitName() == "npc_dota_hero_rubick" then
-        self:GetParent():SetModelScale(1.8)
-    end
+end
+
+function modifier_stray_r_dota:OnRefresh()
+    local ability = self:GetAbility()
+    self.free = (ability and not ability:IsNull() and ability:GetSpecialValueFor("free") == 1) or false
 end
 
 function modifier_stray_r_dota:OnDestroy()
     if not IsServer() then return end
-    StopSoundOn("stray_r_tank", self:GetParent())
-    if self:GetParent():GetUnitName() ~= "npc_dota_hero_rubick" then
-        self:GetParent():SetAttackCapability(DOTA_UNIT_CAP_MELEE_ATTACK)
-    else
-        self:GetParent():SetModelScale(0.75)
+    local parent = self:GetParent()
+    if not parent or parent:IsNull() then return end
+    StopSoundOn("stray_r_tank", parent)
+    if self.orig_attack_cap then
+        parent:SetAttackCapability(self.orig_attack_cap)
+    elseif parent:GetUnitName() ~= "npc_dota_hero_rubick" then
+        parent:SetAttackCapability(DOTA_UNIT_CAP_MELEE_ATTACK)
+    end
+    if parent:GetUnitName() == "npc_dota_hero_rubick" and self.orig_scale then
+        parent:SetModelScale(self.orig_scale)
+    end
+    if self.free and parent:IsAlive() then
+        FindClearSpaceForUnit(parent, parent:GetAbsOrigin(), true)
     end
 end
 
@@ -85,27 +103,39 @@ function modifier_stray_r_dota:CheckState()
 end
 
 function modifier_stray_r_dota:GetModifierMoveSpeedBonus_Percentage()
-    return self:GetAbility():GetSpecialValueFor('mv')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('mv')
 end
 
 function modifier_stray_r_dota:GetModifierPhysicalArmorBonus()
-    return self:GetAbility():GetSpecialValueFor('armor')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('armor')
 end
 
 function modifier_stray_r_dota:GetModifierMagicalResistanceBonus()
-    return self:GetAbility():GetSpecialValueFor('magic_resist')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('magic_resist')
 end
 
 function modifier_stray_r_dota:GetModifierPreAttack_BonusDamage()
-    return self:GetAbility():GetSpecialValueFor('dmg')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('dmg')
 end
 
 function modifier_stray_r_dota:GetModifierFixedAttackRate()
-    return self:GetAbility():GetSpecialValueFor('bat')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('bat')
 end
 
 function modifier_stray_r_dota:GetModifierAttackRangeBonus()
-    return self:GetAbility():GetSpecialValueFor('range')
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return 0 end
+    return ability:GetSpecialValueFor('range')
 end
 
 function modifier_stray_r_dota:GetModifierModelChange()
@@ -129,9 +159,23 @@ function modifier_stray_r_dota_shard:IsPurgable() return false end
 function modifier_stray_r_dota_shard:IsHidden() return true end
 function modifier_stray_r_dota_shard:OnCreated(params)
     if not IsServer() then return end
-    self.radius = self:GetAbility():GetSpecialValueFor("radius")
-    self.damage = self:GetAbility():GetSpecialValueFor("taran_damage")
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then
+        self:Destroy()
+        return
+    end
+    self.radius = ability:GetSpecialValueFor("radius")
+    self.damage = ability:GetSpecialValueFor("taran_damage")
     self:StartIntervalThink(0.15)
+end
+
+function modifier_stray_r_dota_shard:OnRefresh(params)
+    if not IsServer() then return end
+    local ability = self:GetAbility()
+    if ability and not ability:IsNull() then
+        self.radius = ability:GetSpecialValueFor("radius")
+        self.damage = ability:GetSpecialValueFor("taran_damage")
+    end
 end
 
 function modifier_stray_r_dota_shard:OnDestroy()
@@ -143,8 +187,14 @@ function modifier_stray_r_dota_shard:OnIntervalThink()
     local caster = self:GetCaster()
     local parent = self:GetParent()
     local ability = self:GetAbility()
+    if not caster or caster:IsNull() or not parent or parent:IsNull() or not parent:IsAlive() or not ability or ability:IsNull() then
+        self:Destroy()
+        return
+    end
     local parent_origin = parent:GetAbsOrigin()
-    GridNav:DestroyTreesAroundPoint(caster:GetAbsOrigin(), self.radius, true)
+    if GridNav:IsNearbyTree(parent_origin, self.radius, true) then
+        GridNav:DestroyTreesAroundPoint(parent_origin, self.radius, true)
+    end
     local units = FindUnitsInRadius(caster:GetTeamNumber(), parent_origin, nil, self.radius, DOTA_UNIT_TARGET_TEAM_ENEMY, DOTA_UNIT_TARGET_HERO + DOTA_UNIT_TARGET_BASIC, DOTA_UNIT_TARGET_FLAG_NONE, FIND_ANY_ORDER, false)
     local damage_table = {
         attacker = caster,
@@ -164,20 +214,15 @@ function modifier_stray_r_dota_shard:OnIntervalThink()
     }
     local cooldown_kv = {duration = 0.5}
     for _, unit in pairs(units) do
-        if not unit:IsDebuffImmune() and not unit:IsMagicImmune() and not unit:HasModifier("modifier_stray_r_shard_cooldown") then
+        if unit and not unit:IsNull() and unit:IsAlive() and not unit:IsDebuffImmune() and not unit:IsMagicImmune() and not unit:HasModifier("modifier_stray_r_shard_cooldown") then
             local particle = ParticleManager:CreateParticle( "particles/units/heroes/hero_spirit_breaker/spirit_breaker_greater_bash.vpcf", PATTACH_POINT_FOLLOW, unit )
             ParticleManager:SetParticleControlEnt( particle, 0, unit, PATTACH_POINT_FOLLOW, "attach_hitloc", Vector(0,0,0), true )
             ParticleManager:ReleaseParticleIndex( particle )
             damage_table.victim = unit
             ApplyDamage(damage_table)
-            if unit and not unit:IsNull() then
-                unit:AddNewModifier(
-                    caster,
-                    self,
-                    "modifier_knockback",
-                    knockback_kv
-                )
-                unit:AddNewModifier(caster, self, "modifier_stray_r_shard_cooldown", cooldown_kv)
+            if unit and not unit:IsNull() and unit:IsAlive() then
+                unit:AddNewModifier(caster, ability, "modifier_knockback", knockback_kv)
+                unit:AddNewModifier(caster, ability, "modifier_stray_r_shard_cooldown", cooldown_kv)
             end
         end
     end

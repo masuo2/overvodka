@@ -170,6 +170,8 @@ function CloseDeathHint() {
 
 (function () {
     GameUI.CustomUIConfig().death_hint_event_timers_highlighted = false;
+    if (Game.IsInToolsMode && Game.IsInToolsMode()) return;
+
     GameEvents.Subscribe("new_player_death_hint", ShowDeathHint);
     $.Schedule(0.0, DeathHintThink);
 })();

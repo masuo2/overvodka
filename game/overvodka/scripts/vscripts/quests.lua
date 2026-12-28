@@ -151,8 +151,10 @@ function Quests:FetchPlayerProgress(playerID)
         { SteamID = steamID },
         function(err, body)
             if err then
-                print("[Quests] Fetch progress error:")
-                PrintTable(err)
+                if not err.request_unavailable then
+                    print("[Quests] Fetch progress error:")
+                    PrintTable(err)
+                end
                 return
             end
             
@@ -422,16 +424,15 @@ function Quests:SendRequest(url, data, callback, debugEnabled, attempt)
         end
     end
 
-    ifprint('Sending request to: '..url..' (attempt '..attempt..')')
-    local DataToSend = data or {}
-    DataToSend['GameKey'] = SERVER_KEY
+    local request, err = Server:CreatePostRequest(url, data)
+    if not request then
+        if callback then callback(err, nil) end
+        return
+    end
 
-    local EncodedData = json.encode(DataToSend)
-    local Request = CreateHTTPRequestScriptVM('POST', url)
-    Request:SetHTTPRequestAbsoluteTimeoutMS(SERVER_ONE_TRY_WAIT_TIME)
-    Request:SetHTTPRequestGetOrPostParameter('data', EncodedData)
-    
-    Request:Send(function(Result)
+    ifprint('Sending request to: '..url..' (attempt '..attempt..')')
+    request:Send(function(Result)
+        Result = Result or {}
         if Result.StatusCode ~= 200 then
             ifprint("HTTP error: "..tostring(Result.StatusCode))
             local nextAttempt = attempt + 1
@@ -446,7 +447,7 @@ function Quests:SendRequest(url, data, callback, debugEnabled, attempt)
         end
         
         local success, ResultData = pcall(json.decode, Result.Body)
-        if not success or not ResultData then
+        if not success or type(ResultData) ~= "table" then
             ifprint("JSON decode error")
             local nextAttempt = attempt + 1
             if nextAttempt <= SERVER_MAX_ATTEMPTS then

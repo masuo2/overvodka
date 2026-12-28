@@ -4,18 +4,21 @@ LinkLuaModifier("modifier_kolibri_e_evasion", "heroes/kolibri/kolibri_e", LUA_MO
 kolibri_e = class({})
 
 function kolibri_e:Precache(ctx)
+    PrecacheResource("soundfile", "soundevents/heroes/kolibri_sounds.vsndevts", ctx)
     PrecacheResource("particle", "particles/units/heroes/hero_weaver/weaver_timelapse.vpcf", ctx)
     PrecacheResource("particle", "particles/heroes/kolibri/kolibri_e_impact.vpcf", ctx)
 end
 
 function kolibri_e:GetBehavior()
-	local additive = self:GetCaster():HasTalent("special_bonus_unique_kolibri_7") and 2099200 or 0
+    local caster = self:GetCaster()
+    local additive = (caster and not caster:IsNull() and caster:HasTalent("special_bonus_unique_kolibri_7")) and 2099200 or 0
     local behavior = self.BaseClass.GetBehavior(self)
-    return tonumber(tostring(behavior)) + additive
+    return (tonumber(tostring(behavior)) or 0) + additive
 end
 
 function kolibri_e:GetIntrinsicModifierName()
-    if not self:GetCaster():IsIllusion() then
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() and not caster:IsIllusion() then
         return "modifier_kolibri_e"
     end
 end
@@ -27,14 +30,13 @@ function kolibri_e:OnSpellStart()
     if not caster or caster:IsNull() then return end
     if not caster:IsAlive() then return end
 
-    local intrinsic = caster:FindModifierByName(self:GetIntrinsicModifierName())
+    local intrinsic = caster:FindModifierByName("modifier_kolibri_e")
     self.intrinsic_modifier = intrinsic
 
-    if intrinsic
-        and intrinsic.instances_health and intrinsic.instances_health[1]
-        and intrinsic.instances_mana and intrinsic.instances_mana[1]
-        and intrinsic.instances_position and intrinsic.instances_position[1]
-    then
+    if not intrinsic or intrinsic:IsNull() or not intrinsic.GetOldestSnapshot then return end
+
+    local saved_hp, saved_mana, saved_pos = intrinsic:GetOldestSnapshot()
+    if saved_hp and saved_mana and saved_pos then
         local hp_before = caster:GetHealth()
         local max_hp    = caster:GetMaxHealth()
 
@@ -46,7 +48,7 @@ function kolibri_e:OnSpellStart()
             caster
         )
         ParticleManager:SetParticleControl(time_lapse_particle, 0, caster:GetAbsOrigin())
-        ParticleManager:SetParticleControl(time_lapse_particle, 2, intrinsic.instances_position[1] + Vector(0,0,200))
+        ParticleManager:SetParticleControl(time_lapse_particle, 2, saved_pos + Vector(0,0,200))
         ParticleManager:ReleaseParticleIndex(time_lapse_particle)
 
         local per = ParticleManager:CreateParticle("particles/heroes/kolibri/kolibri_e_impact.vpcf", PATTACH_WORLDORIGIN, caster)
@@ -57,10 +59,12 @@ function kolibri_e:OnSpellStart()
         caster:Purge(false, true, false, true, true)
         caster:Stop()
 
-        local hp_after = math.max(intrinsic.instances_health[1], 1)
+        if not caster or caster:IsNull() or not caster:IsAlive() then return end
+
+        local hp_after = math.max(saved_hp, 1)
         caster:SetHealth(hp_after)
-        caster:SetMana(intrinsic.instances_mana[1])
-        FindClearSpaceForUnit(caster, intrinsic.instances_position[1], true)
+        caster:SetMana(saved_mana)
+        FindClearSpaceForUnit(caster, saved_pos, true)
 
         if self:GetSpecialValueFor("give_evasion") > 0 then
             local hp_after_real = caster:GetHealth()
@@ -82,13 +86,13 @@ function kolibri_e:OnSpellStart()
 
         if caster:HasScepter() then
             local q = caster:FindAbilityByName("kolibri_q")
-            if q then
+            if q and not q:IsNull() then
                 q:EndCooldown()
                 q:RefreshCharges()
             end
 
             local w = caster:FindAbilityByName("kolibri_w")
-            if w then
+            if w and not w:IsNull() then
                 w:EndCooldown()
             end
         end
@@ -107,15 +111,30 @@ function modifier_kolibri_e:OnCreated()
     local ability = self:GetAbility()
     if not ability or ability:IsNull() then return end
 
-    self.lapsed_time        = ability:GetSpecialValueFor("time_back")
+    self.lapsed_time        = ability:GetSpecialValueFor("time_back") or 2
+    self.interval           = 0.05
+    self.total_saved_points = math.max(1, math.floor(self.lapsed_time / self.interval + 0.5))
     self.instances_health   = {}
     self.instances_mana     = {}
     self.instances_position = {}
-    self.interval           = 0.05
-    self.total_saved_points = self.lapsed_time / self.interval
+    self.buf_head           = 1
+    self.buf_count          = 0
 
     self:OnIntervalThink()
     self:StartIntervalThink(self.interval)
+end
+
+function modifier_kolibri_e:OnRefresh()
+    if not IsServer() then return end
+    local ability = self:GetAbility()
+    if not ability or ability:IsNull() then return end
+    self.lapsed_time = ability:GetSpecialValueFor("time_back") or self.lapsed_time or 2
+end
+
+function modifier_kolibri_e:GetOldestSnapshot()
+    if not self.buf_count or self.buf_count <= 0 then return nil end
+    local head = self.buf_head or 1
+    return self.instances_health[head], self.instances_mana[head], self.instances_position[head]
 end
 
 function modifier_kolibri_e:OnIntervalThink()
@@ -123,17 +142,21 @@ function modifier_kolibri_e:OnIntervalThink()
 
     local parent = self:GetParent()
     if not parent or parent:IsNull() then return end
+    if not self.instances_health or not self.total_saved_points then return end
 
     if parent:IsAlive() then
-        table.insert(self.instances_health, parent:GetHealth())
-        table.insert(self.instances_mana, parent:GetMana())
-        table.insert(self.instances_position, parent:GetAbsOrigin())
-
-        if #self.instances_health >= self.total_saved_points then
-            table.remove(self.instances_health, 1)
-            table.remove(self.instances_mana, 1)
-            table.remove(self.instances_position, 1)
+        local cap = self.total_saved_points
+        local idx
+        if self.buf_count < cap then
+            idx = ((self.buf_head - 1 + self.buf_count) % cap) + 1
+            self.buf_count = self.buf_count + 1
+        else
+            idx = self.buf_head
+            self.buf_head = (self.buf_head % cap) + 1
         end
+        self.instances_health[idx]   = parent:GetHealth()
+        self.instances_mana[idx]     = parent:GetMana()
+        self.instances_position[idx] = parent:GetAbsOrigin()
     end
 end
 

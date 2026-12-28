@@ -6,16 +6,22 @@ silvername_e_facet_3 = class({})
 
 
 function silvername_e_facet_3:OnAbilityPhaseStart()
-    if not IsServer() then return end
-    self:GetCaster():EmitSound( "silvername_e_facet_3" )
-    self:GetCaster():EmitSound( "playercard.deal_five" )
+    if not IsServer() then return true end
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        caster:EmitSound( "silvername_e_facet_3" )
+        caster:EmitSound( "playercard.deal_five" )
+    end
     return true
 end
 
 function silvername_e_facet_3:OnAbilityPhaseInterrupted()
     if not IsServer() then return end
-    self:GetCaster():StopSound( "silvername_e_facet_3" )
-    self:GetCaster():StopSound( "playercard.deal_five" )
+    local caster = self:GetCaster()
+    if caster and not caster:IsNull() then
+        caster:StopSound( "silvername_e_facet_3" )
+        caster:StopSound( "playercard.deal_five" )
+    end
 end
 
 function silvername_e_facet_3:OnSpellStart()
@@ -43,6 +49,7 @@ function silvername_e_facet_3:OnProjectileHit( hTarget, vLocation )
     if hTarget:TriggerSpellAbsorb( self ) then return end
 
     local caster = self:GetCaster()
+    if not caster or caster:IsNull() then return end
     local effect = RandomInt( 1, 3 )
     local duration_poison = self:GetSpecialValueFor( "duration_poison" )
     local duration_fire = self:GetSpecialValueFor( "duration_fire" )
@@ -72,17 +79,27 @@ function modifier_silvername_e_facet_3_poison:IsPurgable() return true end
 
 function modifier_silvername_e_facet_3_poison:OnCreated()
     self.ability = self:GetAbility()
-    self.damage = self.ability:GetSpecialValueFor( "damage_poison" )
-    self.slow = self.ability:GetSpecialValueFor( "poison_slow" )
     self.parent = self:GetParent()
     self.caster = self:GetCaster()
+    self.damage = (self.ability and not self.ability:IsNull()) and self.ability:GetSpecialValueFor( "damage_poison" ) or 0
+    self.slow = (self.ability and not self.ability:IsNull()) and self.ability:GetSpecialValueFor( "poison_slow" ) or 0
     self.interval = 0.5
+    if not IsServer() then return end
     self:StartIntervalThink(self.interval)
+end
+
+function modifier_silvername_e_facet_3_poison:OnRefresh()
+    self.ability = self:GetAbility()
+    self.caster = self:GetCaster()
+    if self.ability and not self.ability:IsNull() then
+        self.damage = self.ability:GetSpecialValueFor( "damage_poison" ) or self.damage or 0
+        self.slow = self.ability:GetSpecialValueFor( "poison_slow" ) or self.slow or 0
+    end
 end
 
 function modifier_silvername_e_facet_3_poison:OnIntervalThink()
     if not IsServer() then return end
-    if not self.ability or self.ability:IsNull() then
+    if not self.ability or self.ability:IsNull() or not self.parent or self.parent:IsNull() or not self.parent:IsAlive() or not self.caster or self.caster:IsNull() then
         self:Destroy()
         return
     end
@@ -96,7 +113,7 @@ function modifier_silvername_e_facet_3_poison:DeclareFunctions()
 end
 
 function modifier_silvername_e_facet_3_poison:GetModifierMoveSpeedBonus_Percentage()
-    return -self.slow
+    return -(self.slow or 0)
 end
 
 function modifier_silvername_e_facet_3_poison:GetEffectName()
@@ -115,17 +132,27 @@ function modifier_silvername_e_facet_3_fire:IsPurgable() return true end
 
 function modifier_silvername_e_facet_3_fire:OnCreated()
     self.ability = self:GetAbility()
-    self.damage = self.ability:GetSpecialValueFor( "damage_fire" )
-    self.rest_red = self.ability:GetSpecialValueFor( "fire_rest" )
     self.parent = self:GetParent()
     self.caster = self:GetCaster()
+    self.damage = (self.ability and not self.ability:IsNull()) and self.ability:GetSpecialValueFor( "damage_fire" ) or 0
+    self.rest_red = (self.ability and not self.ability:IsNull()) and self.ability:GetSpecialValueFor( "fire_rest" ) or 0
     self.interval = 0.5
+    if not IsServer() then return end
     self:StartIntervalThink(self.interval)
+end
+
+function modifier_silvername_e_facet_3_fire:OnRefresh()
+    self.ability = self:GetAbility()
+    self.caster = self:GetCaster()
+    if self.ability and not self.ability:IsNull() then
+        self.damage = self.ability:GetSpecialValueFor( "damage_fire" ) or self.damage or 0
+        self.rest_red = self.ability:GetSpecialValueFor( "fire_rest" ) or self.rest_red or 0
+    end
 end
 
 function modifier_silvername_e_facet_3_fire:OnIntervalThink()
     if not IsServer() then return end
-    if not self.ability or self.ability:IsNull() then
+    if not self.ability or self.ability:IsNull() or not self.parent or self.parent:IsNull() or not self.parent:IsAlive() or not self.caster or self.caster:IsNull() then
         self:Destroy()
         return
     end
@@ -143,19 +170,19 @@ function modifier_silvername_e_facet_3_fire:DeclareFunctions()
 end
 
 function modifier_silvername_e_facet_3_fire:GetModifierHealAmplify_PercentageTarget()
-    return -self.rest_red
+    return -(self.rest_red or 0)
 end
 
 function modifier_silvername_e_facet_3_fire:GetModifierHPRegenAmplify_Percentage()
-    return -self.rest_red
+    return -(self.rest_red or 0)
 end
 
 function modifier_silvername_e_facet_3_fire:GetModifierLifestealRegenAmplify_Percentage()
-    return -self.rest_red
+    return -(self.rest_red or 0)
 end
 
 function modifier_silvername_e_facet_3_fire:GetModifierSpellLifestealRegenAmplify_Percentage()
-    return -self.rest_red
+    return -(self.rest_red or 0)
 end
 
 function modifier_silvername_e_facet_3_fire:GetEffectName()

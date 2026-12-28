@@ -2,14 +2,17 @@ LinkLuaModifier( "modifier_cheater_rage", "heroes/cheater/cheater_rage", LUA_MOD
 
 cheater_rage = class({})
 
-
+function cheater_rage:Precache(context)
+	PrecacheResource("soundfile", "soundevents/heroes/cheater_sounds.vsndevts", context)
+end
 
 function cheater_rage:OnSpellStart()
+	if not IsServer() then return end
 	local caster = self:GetCaster()
+	if not caster or caster:IsNull() then return end
 	local duration = self:GetSpecialValueFor( "duration" )
 	caster:AddNewModifier(caster, self, "modifier_cheater_rage", {duration = duration})
-	local sound_cast = "scar_start"
-	EmitSoundOn( sound_cast, caster )
+	EmitSoundOn( "scar_start", caster )
 end
 
 
@@ -21,9 +24,18 @@ function modifier_cheater_rage:IsPurgable() return false end
 function modifier_cheater_rage:GetAttributes() return MODIFIER_ATTRIBUTE_MULTIPLE end
 
 function modifier_cheater_rage:OnCreated()
-	if not IsServer() then return end
-	self.bonus = self:GetAbility():GetSpecialValueFor( "bonus_attack_speed" )
-	self.reduction = self:GetAbility():GetSpecialValueFor( "damage_reduction" )
+	local ability = self:GetAbility()
+	if ability and not ability:IsNull() then
+		self.bonus = ability:GetSpecialValueFor( "bonus_attack_speed" )
+		self.reduction = ability:GetSpecialValueFor( "damage_reduction" )
+	else
+		self.bonus = self.bonus or 0
+		self.reduction = self.reduction or 0
+	end
+end
+
+function modifier_cheater_rage:OnRefresh()
+	self:OnCreated()
 end
 
 function modifier_cheater_rage:DeclareFunctions()
@@ -46,14 +58,16 @@ function modifier_cheater_rage:GetOverrideAnimation()
 end
 
 function modifier_cheater_rage:GetModifierAttackSpeedBonus_Constant()
-	return self.bonus
+	return self.bonus or 0
 end
 
 function modifier_cheater_rage:GetModifierDamageOutgoing_Percentage()
-	return self.reduction
+	return self.reduction or 0
 end
 
 function modifier_cheater_rage:OnAttack( params )
-	if params.attacker~=self:GetParent() then return end
-	self:GetParent():EmitSound("scar")
+	if not IsServer() then return end
+	local parent = self:GetParent()
+	if not parent or parent:IsNull() or params.attacker ~= parent then return end
+	parent:EmitSound("scar")
 end
