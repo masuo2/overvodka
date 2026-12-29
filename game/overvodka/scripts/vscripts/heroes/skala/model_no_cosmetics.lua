@@ -5,12 +5,14 @@ local MODELS = {
     ["models/skala/skala.vmdl"] = "models/skala/skala_game.vmdl",
     ["models/artur/artur.vmdl"] = "models/artur/artur_game.vmdl",
     ["models/hasbulla/hasbulla.vmdl"] = "models/hasbulla/hasbulla_game.vmdl",
+    ["models/ronaldo/ronaldo.vmdl"] = "models/ronaldo/ronaldo_game.vmdl",
 }
 
 local GAME_MODELS = {
     npc_dota_hero_sven = "models/skala/skala_game.vmdl",
     npc_dota_hero_silencer = "models/artur/artur_game.vmdl",
     npc_dota_hero_marci = "models/hasbulla/hasbulla_game.vmdl",
+    npc_dota_hero_windrunner = "models/ronaldo/ronaldo_game.vmdl",
 }
 
 LinkLuaModifier("modifier_model_no_cosmetics", "heroes/skala/model_no_cosmetics", LUA_MODIFIER_MOTION_NONE)

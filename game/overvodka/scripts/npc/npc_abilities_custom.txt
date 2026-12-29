@@ -19090,4 +19090,215 @@
 			"attack_speed"	"60"
 		}
 	}
+	"special_bonus_unique_ronaldo_1"
+	{
+		"BaseClass"			"special_bonus_base"
+		"AbilityType"		"ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_ronaldo_2"
+	{
+		"BaseClass"			"special_bonus_base"
+		"AbilityType"		"ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_ronaldo_3"
+	{
+		"BaseClass"			"special_bonus_base"
+		"AbilityType"		"ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_ronaldo_4"
+	{
+		"BaseClass"			"special_bonus_base"
+		"AbilityType"		"ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_ronaldo_5"
+	{
+		"BaseClass"			"special_bonus_base"
+		"AbilityType"		"ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_ronaldo_6"
+	{
+		"BaseClass"			"special_bonus_base"
+		"AbilityType"		"ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_ronaldo_7"
+	{
+		"BaseClass"			"special_bonus_base"
+		"AbilityType"		"ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"special_bonus_unique_ronaldo_8"
+	{
+		"BaseClass"			"special_bonus_base"
+		"AbilityType"		"ABILITY_TYPE_ATTRIBUTES"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_PASSIVE"
+	}
+	"ronaldo_q"
+	{
+		"BaseClass"						"ability_lua"
+		"ScriptFile"					"heroes/ronaldo/ronaldo_q"
+		"AbilityTextureName"			"ronaldo_q"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_UNIT_TARGET"
+		"AbilityUnitTargetTeam"	"DOTA_UNIT_TARGET_TEAM_ENEMY"
+		"AbilityUnitTargetType"	"DOTA_UNIT_TARGET_HERO | DOTA_UNIT_TARGET_BASIC"
+		"AbilityUnitDamageType"	"DAMAGE_TYPE_PHYSICAL"
+		"SpellImmunityType"	"SPELL_IMMUNITY_ENEMIES_NO"
+		"SpellDispellableType"	"SPELL_DISPELLABLE_YES"
+		"AbilityCastPoint"	"0.27"
+		"AbilityCastAnimation"	"ACT_DOTA_CAST_ABILITY_1"
+		"AbilityCastRange"	"650"
+		"AbilityCooldown"	"12 11 10 9"
+		"AbilityManaCost"	"80 90 100 110"
+		"HasShardUpgrade"	"1"
+		"AbilityValues"
+		{
+			"damage"
+			{
+				"value"	"40 70 100 130"
+				"special_bonus_unique_ronaldo_1"	"+40"
+			}
+			"attack_damage"	"50 60 70 80"
+			"bounces"
+			{
+				"value"	"2 3 4 5"
+				"special_bonus_shard"	"+3"
+			}
+			"bounce_radius"	"550"
+			"slow"	"25"
+			"slow_duration"	"1.5"
+			"speed"	"1300"
+		}
+	}
+	"ronaldo_w"
+	{
+		"BaseClass"						"ability_lua"
+		"ScriptFile"					"heroes/ronaldo/ronaldo_w"
+		"AbilityTextureName"			"ronaldo_w"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_DIRECTIONAL | DOTA_ABILITY_BEHAVIOR_ROOT_DISABLES"
+		"AbilityUnitDamageType"	"DAMAGE_TYPE_MAGICAL"
+		"SpellImmunityType"	"SPELL_IMMUNITY_ENEMIES_NO"
+		"SpellDispellableType"	"SPELL_DISPELLABLE_YES"
+		"AbilityCastPoint"	"0.05"
+		"AbilityCastAnimation"	"ACT_INVALID"
+		"AbilityManaCost"	"60 70 80 90"
+		"AbilityValues"
+		{
+			"AbilityCooldown"
+			{
+				"value"	"18 16 14 12"
+				"special_bonus_unique_ronaldo_2"	"-3"
+			}
+			"distance"
+			{
+				"value"	"450 525 600 675"
+				"special_bonus_unique_ronaldo_4"	"+150"
+			}
+			"damage"	"60 100 140 180"
+			"fooled_duration"	"1.2 1.5 1.8 2.1"
+			"slow"	"25 30 35 40"
+			"trail_duration"	"4"
+			"burn_damage"	"15 25 35 45"
+			"speed"	"1000"
+			"radius"	"140"
+		}
+	}
+	"ronaldo_e"
+	{
+		"BaseClass"						"ability_lua"
+		"ScriptFile"					"heroes/ronaldo/ronaldo_e"
+		"AbilityTextureName"			"ronaldo_e"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_NO_TARGET"
+		"AbilityUnitDamageType"	"DAMAGE_TYPE_MAGICAL"
+		"SpellImmunityType"	"SPELL_IMMUNITY_ENEMIES_NO"
+		"SpellDispellableType"	"SPELL_DISPELLABLE_YES_STRONG"
+		"AbilityCastPoint"	"0"
+		"AbilityCastAnimation"	"ACT_INVALID"
+		"AbilityCooldown"	"18 17 16 15"
+		"AbilityManaCost"	"90 100 110 120"
+		"AbilityValues"
+		{
+			"damage"	"70 120 170 220"
+			"stun_duration"
+			{
+				"value"	"1.0 1.2 1.4 1.6"
+				"special_bonus_unique_ronaldo_5"	"+0.4"
+			}
+			"radius"
+			{
+				"value"	"350"
+				"special_bonus_unique_ronaldo_3"	"+75"
+			}
+		}
+	}
+	"ronaldo_r"
+	{
+		"BaseClass"						"ability_lua"
+		"ScriptFile"					"heroes/ronaldo/ronaldo_r"
+		"AbilityTextureName"			"ronaldo_r"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_POINT | DOTA_ABILITY_BEHAVIOR_DIRECTIONAL | DOTA_ABILITY_BEHAVIOR_CHANNELLED"
+		"AbilityUnitDamageType"	"DAMAGE_TYPE_MAGICAL"
+		"AbilityType"	"ABILITY_TYPE_ULTIMATE"
+		"SpellImmunityType"	"SPELL_IMMUNITY_ENEMIES_NO"
+		"SpellDispellableType"	"SPELL_DISPELLABLE_YES_STRONG"
+		"AbilityCastPoint"	"0"
+		"AbilityCastAnimation"	"ACT_INVALID"
+		"AbilityChannelAnimation"	"ACT_DOTA_CHANNEL_ABILITY_4"
+		"AbilityChannelTime"	"1.0"
+		"AbilityManaCost"	"150 200 250"
+		"HasScepterUpgrade"	"1"
+		"AbilityValues"
+		{
+			"AbilityCooldown"
+			{
+				"value"	"100 85 70"
+				"special_bonus_unique_ronaldo_8"	"-20"
+			}
+			"damage"
+			{
+				"value"	"300 450 600"
+				"special_bonus_unique_ronaldo_7"	"+150"
+			}
+			"stun_duration"	"1.4 1.8 2.2"
+			"radius"	"300"
+			"push_distance"	"250"
+			"creep_damage"	"50"
+			"pierce"
+			{
+				"value"	"0"
+				"special_bonus_scepter"	"+1"
+			}
+			"channel_time"
+			{
+				"value"	"1.0"
+				"special_bonus_scepter"	"-0.4"
+			}
+			"width"	"130"
+			"speed"	"1900"
+		}
+	}
+	"ronaldo_innate"
+	{
+		"BaseClass"						"ability_lua"
+		"ScriptFile"					"heroes/ronaldo/ronaldo_innate"
+		"AbilityTextureName"			"ronaldo_innate"
+		"AbilityBehavior"	"DOTA_ABILITY_BEHAVIOR_PASSIVE | DOTA_ABILITY_BEHAVIOR_NOT_LEARNABLE"
+		"MaxLevel"	"1"
+		"Innate"	"1"
+		"IsBreakable"	"1"
+		"AbilityValues"
+		{
+			"attacks"	"7"
+			"crit"
+			{
+				"value"	"177"
+				"special_bonus_unique_ronaldo_6"	"+50"
+			}
+			"goal_damage"	"3"
+		}
+	}
 }

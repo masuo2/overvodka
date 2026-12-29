@@ -59,6 +59,7 @@ const HEROES_TO_DELETE = [
     "npc_dota_hero_sven",
     "npc_dota_hero_silencer",
     "npc_dota_hero_marci",
+    "npc_dota_hero_windrunner",
 ]
 
 function FixModelScene() {

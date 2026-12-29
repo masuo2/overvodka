@@ -590,6 +590,10 @@ function GetOvervodkaHeroName(HeroName){
     {
         OvervodkaName = "npc_dota_hero_zhenya"
     }
+    if (HeroName == "npc_dota_hero_windrunner")
+    {
+        OvervodkaName = "npc_dota_hero_ronaldo"
+    }
     if (HeroName == "npc_dota_hero_marci")
     {
         OvervodkaName = "npc_dota_hero_hasbulla"

@@ -979,4 +979,18 @@
 			event_type = "1.000000"
 			vsnd_duration = 2.36
 		}
+	"ronaldo_start" =
+	{
+		type = "dota_src1_3d"
+		vsnd_files =
+		[
+			"sounds/abilities/ronaldo_start.vsnd",
+		]
+		volume = "4.000000"
+		pitch = "1.000000"
+		soundlevel = "100.000000"
+		distance_max = "10000.000000"
+		event_type = "1.000000"
+		vsnd_duration = 4.2
+	}
 }
