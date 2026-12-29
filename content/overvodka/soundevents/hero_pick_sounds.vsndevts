@@ -965,4 +965,18 @@
 			event_type = "1.000000"
 			vsnd_duration = 18.74
 		}
+	"hasbulla_start" =
+	{
+			type = "dota_src1_3d"
+			vsnd_files =
+			[
+				"sounds/abilities/hasbulla_v_start.vsnd",
+			]
+			volume = "8.000000"
+			pitch = "1.000000"
+			soundlevel = "100.000000"
+			distance_max = "10000.000000"
+			event_type = "1.000000"
+			vsnd_duration = 2.36
+		}
 }
