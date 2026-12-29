@@ -26,7 +26,10 @@ function artur_w:OnSpellStart()
 
     caster:EmitSound("artur_taxi")
     caster:EmitSound("artur_taxi_voice")
-    ProjectileManager:ProjectileDodge(caster)
+    -- the car of the event catches him in the taxi too, everything else can be dodged
+    if not caster:HasModifier("modifier_overvodka_car_grab_warning") then
+        ProjectileManager:ProjectileDodge(caster)
+    end
     caster:SetForwardVector(direction)
     caster:AddNewModifier(caster, self, "modifier_artur_w", {
         x = direction.x,
