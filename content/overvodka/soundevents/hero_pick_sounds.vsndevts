@@ -993,4 +993,18 @@
 		event_type = "1.000000"
 		vsnd_duration = 4.2
 	}
+	"gotham_start" =
+	{
+		type = "dota_src1_3d"
+		vsnd_files =
+		[
+			"sounds/abilities/gotham_start.vsnd",
+		]
+		volume = "3.000000"
+		pitch = "1.000000"
+		soundlevel = "100.000000"
+		distance_max = "10000.000000"
+		event_type = "1.000000"
+		vsnd_duration = 2.2
+	}
 }
