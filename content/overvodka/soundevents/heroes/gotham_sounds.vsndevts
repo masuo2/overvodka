@@ -96,7 +96,7 @@
 		soundlevel = "90.000000"
 		distance_max = "3500.000000"
 		event_type = "1.000000"
-		vsnd_duration = 1.7
+		vsnd_duration = 1.35
 	}
 	"gotham_mark" =
 	{
