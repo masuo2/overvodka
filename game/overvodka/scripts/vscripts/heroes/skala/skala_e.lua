@@ -28,7 +28,7 @@ function modifier_skala_e:OnAttackLanded(params)
     local target = params.target
     if params.attacker ~= parent or not ability or ability:IsNull() or not ability:IsCooldownReady() then return end
     if parent:IsIllusion() or parent:PassivesDisabled() then return end
-    if not target or target:IsNull() or not target:IsAlive() then return end
+    if not target or target:IsNull() or not target.IsBuilding or not target:IsAlive() then return end
     if target:GetTeamNumber() == parent:GetTeamNumber() or target:IsBuilding() or target:IsOther() then return end
 
     ability:UseResources(false, false, false, true)

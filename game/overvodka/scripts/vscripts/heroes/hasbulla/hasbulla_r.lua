@@ -107,7 +107,7 @@ function modifier_hasbulla_r:OnAttackLanded(event)
     local ability = self:GetAbility()
     local enemy = event.target
     if event.attacker ~= parent or not ability or not enemy or enemy:IsNull() or not enemy:IsAlive() then return end
-    if enemy:IsBuilding() or enemy:IsOther() or enemy:IsMagicImmune() or enemy:GetTeamNumber() == parent:GetTeamNumber() then return end
+    if not enemy.IsBuilding or enemy:IsBuilding() or enemy:IsOther() or enemy:IsMagicImmune() or enemy:GetTeamNumber() == parent:GetTeamNumber() then return end
     -- the same enemy is not pushed by every single punch
     if enemy:HasModifier("modifier_hasbulla_r_pushed") then return end
     enemy:AddNewModifier(parent, ability, "modifier_hasbulla_r_pushed", { duration = ability:GetSpecialValueFor("push_cooldown") })

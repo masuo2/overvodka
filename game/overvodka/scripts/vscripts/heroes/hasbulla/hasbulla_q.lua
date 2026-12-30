@@ -101,7 +101,7 @@ function modifier_hasbulla_q:OnIntervalThink()
     if GameRules:GetGameTime() < self.next_combo or not parent:IsAlive() then return end
     if parent:IsStunned() or parent:IsHexed() or parent:IsDisarmed() or parent:IsCommandRestricted() then return end
     local target = parent:GetAttackTarget() or parent:GetAggroTarget()
-    if not target or target:IsNull() or not target:IsAlive() or not (target:IsHero() or target:IsCreep()) then return end
+    if not target or target:IsNull() or not target:IsAlive() or not target.IsHero or not (target:IsHero() or target:IsCreep()) then return end
     if target:GetTeamNumber() == parent:GetTeamNumber() or target:IsInvulnerable() or target:IsAttackImmune() or not parent:CanEntityBeSeenByMyTeam(target) then return end
     local reach = parent:Script_GetAttackRange() + parent:GetHullRadius() + target:GetHullRadius()
     if (target:GetAbsOrigin() - parent:GetAbsOrigin()):Length2D() > reach then return end

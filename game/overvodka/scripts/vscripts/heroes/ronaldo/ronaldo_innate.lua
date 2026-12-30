@@ -68,7 +68,7 @@ end
 
 function modifier_ronaldo_innate:GetModifierPreAttack_CriticalStrike(event)
     if not IsServer() or not self:Ready() then return end
-    if not event.target or event.target:IsNull() or event.target:IsBuilding() or event.target:IsOther() then return end
+    if not event.target or event.target:IsNull() or not event.target.IsBuilding or event.target:IsBuilding() or event.target:IsOther() then return end
     self.record = event.record
     return self:Value("crit")
 end
@@ -100,7 +100,7 @@ function modifier_ronaldo_innate:OnAttack(event)
     if not IsServer() then return end
     local parent = self:GetParent()
     if event.attacker ~= parent or parent:PassivesDisabled() then return end
-    if not event.target or event.target:IsNull() or event.target:IsBuilding() or event.target:IsOther() then return end
+    if not event.target or event.target:IsNull() or not event.target.IsBuilding or event.target:IsBuilding() or event.target:IsOther() then return end
     if self.record and event.record == self.record then
         parent:EmitSound("ronaldo_kick")
         self:SetCount(0)
