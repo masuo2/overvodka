@@ -101,6 +101,7 @@ function gotham_r:OnSpellStart()
     local caster = self:GetCaster()
     local target = self:GetCursorTarget()
     self.game = nil
+    self.refund = true -- half of the cooldown comes back when there is no mate
     if not target or target:IsNull() or target:TriggerSpellAbsorb(self) then
         self:Stop()
         return
@@ -191,18 +192,22 @@ function gotham_r:OnChannelFinish(interrupted)
     local game = self.game
     caster:RemoveModifierByName("modifier_gotham_r_caster")
     if game then
+        if game.mate then self.refund = false end
         if _G.GothamGames[game.player] == game then _G.GothamGames[game.player] = nil end
         if not game.target:IsNull() then game.target:RemoveModifierByNameAndCaster("modifier_gotham_r_target", caster) end
         if game.mate and caster:IsAlive() and not game.target:IsNull() and game.target:IsAlive() then
-            self:Mate(game)
             self.game = nil
+            self:Mate(game)
             return
         end
         game.frozen:Release()
         if not game.shown then self:Send(interrupted and "gotham_board_hide" or "gotham_board_result", { id = game.id, result = "fail" }) end
         self.game = nil
     end
-    -- no mate: the ultimate is cancelled and comes back sooner
+    -- no mate: the ultimate is cancelled and comes back sooner.
+    -- the stun of the edit can end the channel a second time, so this may happen only once for a cast and never after a mate
+    if not self.refund then return end
+    self.refund = false
     local left = self:GetCooldownTimeRemaining()
     self:EndCooldown()
     self:StartCooldown(left * self:GetSpecialValueFor("cancel_cooldown") / 100)
