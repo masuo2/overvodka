@@ -28,3 +28,7 @@ https://www.myinstants.com/en/search/?name=gothamchess ("Brilliant GothamChess")
 
 "Ladies and gentlemen, welcome back": voice of Levy Rozman, from his video "Magnus Carlsen Won't Stop", no license is stated
 https://www.youtube.com/watch?v=EUZG94JzxxU
+
+
+Mate positions of the ultimate: 280 of the 300 are from the open puzzle base of Lichess, CC0
+https://database.lichess.org/#puzzles
